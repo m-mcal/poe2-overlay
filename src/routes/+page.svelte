@@ -1878,6 +1878,28 @@
     }
   }
 
+  // Title-bar "update now": check for a release and install it straight away
+  // (the app relaunches). If none, flash a tick for a few seconds.
+  let forceUpdateState = $state<'idle' | 'busy' | 'latest'>('idle');
+  async function forceUpdate() {
+    if (forceUpdateState === 'busy' || updateInstalling) return;
+    forceUpdateState = 'busy';
+    try {
+      const u = updateHandle ?? (await checkForUpdate());
+      if (u) {
+        updateHandle = u;
+        await handleInstallUpdate();
+        forceUpdateState = 'idle';
+      } else {
+        forceUpdateState = 'latest';
+        setTimeout(() => { if (forceUpdateState === 'latest') forceUpdateState = 'idle'; }, 3000);
+      }
+    } catch (e) {
+      error = `${m.error_update_failed()} ${String(e).replace(/^Error:\s*/, '')}`;
+      forceUpdateState = 'idle';
+    }
+  }
+
   async function openKofi() {
     try { await openUrl(KOFI_URL); } catch { /* ignore */ }
   }
@@ -1908,7 +1930,12 @@
 <div class="app-shell" class:game-poe1={gameMode.current === 'poe1'}>
 
   <!-- Title bar sits above the frame -->
-  <TitleBar title={appName || m.app_title()} />
+  <TitleBar
+    title={appName || m.app_title()}
+    onUpdate={updateSupported ? forceUpdate : undefined}
+    updateState={updateInstalling || forceUpdateState === 'busy' ? 'busy' : forceUpdateState === 'latest' ? 'latest' : updateHandle ? 'ready' : 'idle'}
+    updateTitle={updateInstalling ? `${m.update_installing()} ${updateProgress}%` : updateHandle ? `Install update v${updateHandle.version}` : forceUpdateState === 'latest' ? m.update_up_to_date() : 'Check for updates and install now'}
+  />
 
   {#if updateHandle && !updateDismissed}
     <div class="update-banner">
@@ -2692,7 +2719,7 @@
                 <section class="about-hero">
                   <div class="about-eyebrow">Overlay Companion</div>
                   <div class="about-title-row">
-                    <span class="about-name">ExileCompass</span>
+                    <span class="about-name">PoE2 Overlay</span>
                     <span class="badge badge-neutral">{m.about_version()} {appVersion || '—'}</span>
                   </div>
                 </section>

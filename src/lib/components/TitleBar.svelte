@@ -6,9 +6,14 @@
     title?: string;
     extra?: Snippet;
     controlsLeft?: Snippet;
+    /** Force-update button: checks for a new release and installs it now. */
+    onUpdate?: () => void;
+    /** 'idle' | 'busy' | 'ready' (update waiting) | 'latest' (just checked, none) */
+    updateState?: 'idle' | 'busy' | 'ready' | 'latest';
+    updateTitle?: string;
   }
 
-  let { title = 'ExileCompass', extra, controlsLeft }: Props = $props();
+  let { title = 'PoE2 Overlay', extra, controlsLeft, onUpdate, updateState = 'idle', updateTitle = 'Update now' }: Props = $props();
 
   // Wordmark: render the "Exile" half bone-white, keep "Compass" red. Falls back
   // to the plain red title for any name that doesn't end in "Compass".
@@ -37,6 +42,26 @@
   <div class="titlebar-controls">
     {#if controlsLeft}
       {@render controlsLeft()}
+    {/if}
+
+    {#if onUpdate}
+      <button
+        class="ctrl-btn ctrl-update"
+        class:busy={updateState === 'busy'}
+        class:ready={updateState === 'ready'}
+        class:latest={updateState === 'latest'}
+        onclick={onUpdate}
+        disabled={updateState === 'busy'}
+        title={updateTitle}
+        aria-label={updateTitle}
+      >
+        {#if updateState === 'latest'}
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 12 10 17 19 7" /></svg>
+        {:else}
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36" /><polyline points="21 3 21 9 15 9" /></svg>
+        {/if}
+        {#if updateState === 'ready'}<span class="update-dot" aria-hidden="true"></span>{/if}
+      </button>
     {/if}
 
     <button class="ctrl-btn ctrl-close" onclick={close} title="Close" aria-label="Close">
@@ -133,6 +158,34 @@
   }
 
   .ctrl-btn:hover { opacity: 1; }
+
+  .ctrl-update {
+    position: relative;
+  }
+  .ctrl-update:hover,
+  .ctrl-update.ready {
+    color: var(--c-red-bright);
+    opacity: 1;
+  }
+  .ctrl-update.latest {
+    color: var(--c-success);
+    opacity: 1;
+  }
+  .ctrl-update.busy svg {
+    animation: ctrl-spin 0.9s linear infinite;
+  }
+  @keyframes ctrl-spin {
+    to { transform: rotate(360deg); }
+  }
+  .update-dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--c-red-bright);
+  }
 
   .ctrl-close:hover {
     color: var(--c-red-bright);
