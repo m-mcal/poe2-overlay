@@ -60,6 +60,9 @@
     if (savedShowLeague !== null) showLeagueMechanics = savedShowLeague === 'true';
     const savedShowOptional = window.localStorage.getItem(SHOW_OPTIONAL_KEY);
     if (savedShowOptional !== null) showOptional = savedShowOptional === 'true';
+    // Saved expand state is restored above; now fold finished acts and open
+    // the one in progress.
+    focusCurrent();
   });
 
   function saveState() {
@@ -147,6 +150,66 @@
     resetAutoProgress();
   }
 
+  // ── Focus on current progress ─────────────────────────────────────────────
+  // Finished acts stay collapsed; the guide opens the act (and zone) you're
+  // actually on. "Finished" = every required objective done ('required' or
+  // 'complete'), same rule as the act's green/yellow state.
+  const visibleObjs = (objs: { id: string; optional?: boolean; league?: boolean }[]) =>
+    objs.filter(isVisibleObjective);
+
+  function actDone(act: (typeof CAMPAIGN_DATA)[number]): boolean {
+    return summarize(visibleObjs(act.zones.flatMap((z) => z.objectives))).status !== 'none';
+  }
+
+  function zoneDone(zone: (typeof CAMPAIGN_DATA)[number]['zones'][number]): boolean {
+    return summarize(visibleObjs(zone.objectives)).status !== 'none';
+  }
+
+  function focusCurrent(scroll = true) {
+    let changed = false;
+    for (const act of CAMPAIGN_DATA) {
+      if (actDone(act) && guideState.expandedActs.has(act.number)) {
+        guideState.expandedActs.delete(act.number);
+        changed = true;
+      }
+    }
+    const autoZone = campaignAutoProgress.enabled ? campaignAutoProgress.activeZoneId : null;
+    const autoAct = autoZone ? CAMPAIGN_DATA.find((a) => a.zones.some((z) => z.id === autoZone)) : undefined;
+    const target = autoAct && !actDone(autoAct) ? autoAct : CAMPAIGN_DATA.find((a) => !actDone(a));
+    if (!target) {
+      if (changed) saveState();
+      return;
+    }
+    if (!guideState.expandedActs.has(target.number)) {
+      guideState.expandedActs.add(target.number);
+      changed = true;
+    }
+    const zone =
+      (autoAct === target && autoZone) ||
+      target.zones.find((z) => !zoneDone(z))?.id;
+    if (zone && !guideState.expandedZones.has(zone)) {
+      guideState.expandedZones.add(zone);
+      changed = true;
+    }
+    if (changed) saveState();
+    if (scroll && zone) {
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => zoneRefs[zone]?.scrollIntoView({ behavior: 'smooth', block: 'center' })),
+      );
+    }
+  }
+
+  // Run once after load, then again whenever an act flips to finished
+  // (e.g. its ✓ button or the last objective), moving on to the next one.
+  let lastDoneCount: number | null = null;
+  $effect(() => {
+    const doneCount = CAMPAIGN_DATA.filter((a) => actDone(a)).length;
+    untrack(() => {
+      if (lastDoneCount === null || doneCount > lastDoneCount) focusCurrent();
+      lastDoneCount = doneCount;
+    });
+  });
+
   // ── Auto-progress: "you are here" marker + auto-scroll/expand ─────────────
   // Position tracking only — never touches completion state above. Mirrors
   // PoE1LevelingGuide.svelte's identical pattern.
@@ -165,8 +228,13 @@
     const activeZoneId = campaignAutoProgress.activeZoneId;
     if (!activeZoneId || !campaignAutoProgress.enabled) return;
 
-    untrack(() => {
+    const skip = untrack(() => {
       const owningAct = CAMPAIGN_DATA.find((a) => a.zones.some((z) => z.id === activeZoneId));
+      // Never re-open a finished act; jump to where progress actually is.
+      if (owningAct && actDone(owningAct)) {
+        focusCurrent();
+        return true;
+      }
       let changed = false;
       if (owningAct && !guideState.expandedActs.has(owningAct.number)) {
         guideState.expandedActs.add(owningAct.number);
@@ -177,7 +245,9 @@
         changed = true;
       }
       if (changed) saveState();
+      return false;
     });
+    if (skip) return;
 
     const rafId = requestAnimationFrame(() => {
       zoneRefs[activeZoneId]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
