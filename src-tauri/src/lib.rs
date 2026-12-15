@@ -8,9 +8,9 @@ fn http_client_redirects() -> Result<&'static reqwest::Client, String> {
         .get_or_init(|| {
             reqwest::Client::builder()
                 .user_agent(concat!(
-                    "ExileCompass/",
+                    "PoE2Overlay/",
                     env!("CARGO_PKG_VERSION"),
-                    " (https://github.com/juddisjudd/exilecompass)"
+                    " (personal build, based on github.com/juddisjudd/exilecompass)"
                 ))
                 .timeout(std::time::Duration::from_secs(60))
                 .build()
@@ -26,9 +26,9 @@ fn http_client_no_redirect() -> Result<&'static reqwest::Client, String> {
         .get_or_init(|| {
             reqwest::Client::builder()
                 .user_agent(concat!(
-                    "ExileCompass/",
+                    "PoE2Overlay/",
                     env!("CARGO_PKG_VERSION"),
-                    " (https://github.com/juddisjudd/exilecompass)"
+                    " (personal build, based on github.com/juddisjudd/exilecompass)"
                 ))
                 .redirect(reqwest::redirect::Policy::none())
                 .timeout(std::time::Duration::from_secs(30))

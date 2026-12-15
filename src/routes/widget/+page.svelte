@@ -1,6 +1,7 @@
 <script lang="ts">
   import WidgetShell from '#lib/components/WidgetShell.svelte';
   import ActDecoderWidget from '#lib/components/ActDecoderWidget.svelte';
+  import ZoneLayoutWidget from '#lib/components/ZoneLayoutWidget.svelte';
 
   // Not using SvelteKit's $app/state page store (unused elsewhere in this
   // app, which treats SvelteKit purely as a static-SPA build tool) — read the
@@ -16,5 +17,7 @@
        Act-Decoder, PoB tree HUD, macro wheel, Labyrinth tracker, ... -->
   {#if widget === 'act-decoder'}
     <ActDecoderWidget />
+  {:else if widget === 'zone-layout'}
+    <ZoneLayoutWidget />
   {/if}
 </WidgetShell>

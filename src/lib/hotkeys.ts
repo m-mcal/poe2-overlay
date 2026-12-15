@@ -25,7 +25,7 @@ export const HOTKEY_ACTIONS: HotkeyAction[] = [
   { id: 'toggleCampaignTimer', description: 'Start/pause run timer', defaultCombo: 'Ctrl+Shift+T' },
   { id: 'campaignCompleteNext', description: 'Complete next campaign objective', defaultCombo: 'Ctrl+Shift+X' },
   { id: 'campaignUndoLast', description: 'Undo last campaign objective', defaultCombo: 'Ctrl+Shift+Z' },
-  { id: 'toggleActDecoder', description: 'Toggle Act-Decoder overlay', defaultCombo: 'Ctrl+Shift+D', game: 'poe1' },
+  { id: 'toggleActDecoder', description: 'Toggle zone layout overlay', defaultCombo: 'Ctrl+Shift+D' },
 ];
 
 const STORAGE_KEY = 'EXILECOMPASS_HOTKEYS_V1';

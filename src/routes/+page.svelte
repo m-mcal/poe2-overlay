@@ -186,6 +186,7 @@
     return `EXILECOMPASS_${game.toUpperCase()}_LOG_FILE_PATH_V1`;
   }
   const ACT_DECODER_ZONE_KEY   = 'EXILECOMPASS_ACT_DECODER_ZONE_V1';
+  const POE2_ZONE_KEY          = 'POE2OVERLAY_ZONE_V1';
   const CT_OPACITY_KEY         = 'EXILECOMPASS_CT_OPACITY_V1';
   const WINDOW_BOUNDS_KEY      = 'EXILECOMPASS_WINDOW_BOUNDS_V1';
   const SETTINGS_GROUPS = ['GENERAL', 'IMPORT', 'ABOUT'] as const;
@@ -1222,6 +1223,13 @@
             void emit('ec-act-decoder-zone', { areaId });
           }
         } else {
+          // PoE2 zone layouts widget (ported from Qutm) keys off the same
+          // internal area id, e.g. "G1_4".
+          if (areaId && areaId !== lastAreaId) {
+            lastAreaId = areaId;
+            void persistSet(POE2_ZONE_KEY, areaId);
+            void emit('poe2-zone', { areaId });
+          }
           for (const s of scenes) {
             campaignTimer.handleScene(s.scene, s.timeMs);
             handleCampaignAutoProgressScene(s.scene);
@@ -1374,9 +1382,10 @@
       if (gameMode.current === 'poe1') levelingUndoLast();
       else campaignProgress.undoLast();
     },
-    // Act-Decoder's bundled layout images are PoE1-only for now.
+    // PoE1: Act-Decoder images. PoE2: Qutm-style zone layout hints.
     toggleActDecoder: () => {
       if (gameMode.current === 'poe1') void toggleWidget('act-decoder');
+      else void toggleWidget('zone-layout');
     },
   };
 

@@ -450,7 +450,7 @@
   "hotkey_toggle_campaign_timer": "Start/pause run timer",
   "hotkey_campaign_complete_next": "Complete next objective (campaign or leveling)",
   "hotkey_campaign_undo_last": "Undo last objective (campaign or leveling)",
-  "hotkey_toggle_act_decoder": "Toggle Act-Decoder overlay",
+  "hotkey_toggle_act_decoder": "Toggle zone layout overlay",
   "build_empty_title": "No build imported",
   "build_render_error": "This build couldn't be displayed.",
   "build_empty_sub": "Import a Path of Building code to see your build here.",
