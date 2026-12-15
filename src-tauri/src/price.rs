@@ -1,6 +1,6 @@
 //! Price check backend, ported from Qutm (github.com/Vyary/qutm, Apache-2.0).
 //!
-//! * `price_copy_item` sends ONE Ctrl+C to the focused window (the game) and
+//! * `price_copy_item` sends ONE Ctrl+Alt+C (advanced copy) to the focused window (the game) and
 //!   returns the copied item text, restoring the previous clipboard. One key
 //!   press from the user = one copy, which is what GGG's tool rules allow.
 //! * `price_http` makes GET/POST requests for the price widget, limited to the
@@ -20,23 +20,31 @@ const MODIFIER: Key = Key::Meta;
 #[cfg(not(target_os = "macos"))]
 const MODIFIER: Key = Key::Control;
 
+#[cfg(target_os = "windows")]
+const C_KEY: Key = Key::Other(0x43); // VK_C, layout-independent
+#[cfg(not(target_os = "windows"))]
+const C_KEY: Key = Key::Unicode('c');
+
 static COPY_LOCK: Mutex<()> = Mutex::new(());
 
 fn send_copy(enigo: &mut Enigo) -> Result<(), String> {
-    // The price-check hotkey is usually Alt+something; let go of modifiers
-    // so the game sees a clean Ctrl+C.
+    // Ctrl+Alt+C = PoE2's "advanced" item copy, which includes the
+    // { Prefix / Suffix Modifier } headers the parser reads mods from.
     let _ = enigo.key(Key::Shift, Direction::Release);
     let _ = enigo.key(Key::Alt, Direction::Release);
 
     enigo.key(MODIFIER, Direction::Press).map_err(|e| e.to_string())?;
+    let alt = enigo.key(Key::Alt, Direction::Press);
     thread::sleep(PRE_DELAY);
-    let pressed_c = (|| {
-        enigo.key(Key::Unicode('c'), Direction::Press)?;
+    let pressed_c = alt.and_then(|_| {
+        enigo.key(C_KEY, Direction::Press)?;
         thread::sleep(MID_DELAY);
-        enigo.key(Key::Unicode('c'), Direction::Release)
-    })();
+        enigo.key(C_KEY, Direction::Release)
+    });
+    let released_alt = enigo.key(Key::Alt, Direction::Release);
     let released = enigo.key(MODIFIER, Direction::Release);
     pressed_c.map_err(|e| e.to_string())?;
+    released_alt.map_err(|e| e.to_string())?;
     released.map_err(|e| e.to_string())
 }
 

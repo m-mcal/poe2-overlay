@@ -181,6 +181,17 @@
 </script>
 
 <div class="price">
+  {#if item}
+    <header class="item-head">
+      <div class="item-name rarity-{(item.TypeFilters.filters.rarity?.value ?? 'normal').toLowerCase()}">
+        {item.name?.value ?? item.type?.value}
+      </div>
+      {#if item.name?.value && item.type?.value}
+        <div class="item-base">{item.type.value}</div>
+      {/if}
+    </header>
+  {/if}
+
   <div class="toolbar">
     <select value={currentLeague} onchange={(e) => changeLeague((e.target as HTMLSelectElement).value)}>
       {#if currentLeague && !leagues.some((l) => l.id === currentLeague)}
@@ -191,15 +202,39 @@
       {/each}
     </select>
     {#if item}
-      <button onclick={search} disabled={busy || waitMs > 0}>Search</button>
+      <button class="btn" onclick={search} disabled={busy || waitMs > 0}>Search</button>
       {#if searchId}
-        <button onclick={() => openUrl(tradeUrl(searchId!))}>Trade site</button>
+        <button class="btn" onclick={() => openUrl(tradeUrl(searchId!))}>Trade ↗</button>
       {/if}
     {/if}
   </div>
 
-  {#if item}
-    <div class="title">{title}</div>
+  {#if item && source !== 'ninja' && (eqFilters.length || modGroups.length)}
+    <div class="filters">
+      {#if eqFilters.length}
+        <div class="chips">
+          {#each eqFilters as [label, f] (label)}
+            <button class="chip" class:active={!f.disabled} onclick={() => toggleFilter(f)}>
+              {label} <span class="chip-val">{f.value.min ?? ''}{f.value.max !== undefined ? `–${f.value.max}` : ''}</span>
+            </button>
+          {/each}
+        </div>
+      {/if}
+      {#each modGroups as [label, list] (label)}
+        {#each list as m, i (i)}
+          <div class="mod" class:off={m.disabled || !m.id} class:unknown={!m.id}>
+            <button class="tick" aria-label="Toggle mod" disabled={!m.id} onclick={() => toggleMod(m)}>
+              {#if !m.disabled && m.id}✓{/if}
+            </button>
+            <span class="mod-text">{m.min !== undefined ? m.mod.replace("#", String(m.min)) : m.mod}</span>
+            {#if m.min !== undefined}
+              <input class="num" type="number" bind:value={m.min} />
+            {/if}
+            <span class="mod-kind">{label}</span>
+          </div>
+        {/each}
+      {/each}
+    </div>
   {/if}
 
   {#if status}
@@ -207,150 +242,220 @@
   {/if}
 
   {#if prices.length}
-    <ul class="prices">
-      {#each prices as p, i (i)}
-        <li>
-          <span class="amount">{round2(p.amount)} {p.currency}</span>
-          <span class="listed">{p.listed}</span>
-        </li>
-      {/each}
-    </ul>
     {#if source === 'trade' && total !== null}
-      <p class="meta">{total} listed{total > 10 ? ', 10 cheapest shown' : ''}</p>
+      <div class="matched">Matched: <span>{total}</span>{total > 10 ? ' · 10 cheapest' : ''}</div>
+    {:else if source === 'ninja'}
+      <div class="matched">poe.ninja average</div>
     {/if}
-  {/if}
-
-  {#if item && source !== 'ninja'}
-    {#if eqFilters.length}
-      <div class="group">
-        {#each eqFilters as [label, f] (label)}
-          <label class="row">
-            <input type="checkbox" checked={!f.disabled} onchange={() => toggleFilter(f)} />
-            <span>{label}: {f.value.min ?? ''}{f.value.max !== undefined ? `–${f.value.max}` : ''}</span>
-          </label>
+    <table class="listings">
+      <thead>
+        <tr><th>Price</th><th class="right">Listed</th></tr>
+      </thead>
+      <tbody>
+        {#each prices as p, i (i)}
+          <tr>
+            <td><span class="amount">{round2(p.amount)}</span> <span class="currency cur-{p.currency}">{p.currency}</span></td>
+            <td class="right listed">{p.listed}</td>
+          </tr>
         {/each}
-      </div>
-    {/if}
-    {#each modGroups as [label, list] (label)}
-      <div class="group">
-        <div class="group-label">{label}</div>
-        {#each list as m, i (i)}
-          <label class="row" class:unknown={!m.id}>
-            <input type="checkbox" checked={!m.disabled && !!m.id} disabled={!m.id} onchange={() => toggleMod(m)} />
-            <span>{m.mod}</span>
-            {#if m.min !== undefined}
-              <input class="num" type="number" bind:value={m.min} />
-            {/if}
-          </label>
-        {/each}
-      </div>
-    {/each}
+      </tbody>
+    </table>
   {/if}
 </div>
 
 <style>
+  /* Layout and colours follow Exiled Exchange 2's price check window:
+     gray-800 body, gray-900 header, rarity-coloured item name, filter chips,
+     striped listing table. */
   .price {
     display: flex;
     flex-direction: column;
-    gap: 4px;
     height: 100%;
     overflow-y: auto;
-    padding: 4px 6px 8px;
-    font-size: 12px;
-    color: var(--c-primary);
+    background: #2d3748;
+    color: #e2e8f0;
+    font-size: 13px;
   }
+  .item-head {
+    background: #1a202c;
+    padding: 6px 10px 5px;
+    text-align: center;
+    border-bottom: 1px solid #4a5568;
+  }
+  .item-name {
+    font-family: 'Fontin', var(--font-ui);
+    font-size: 15px;
+    line-height: 1.2;
+  }
+  .item-base {
+    color: #c8c8c8;
+    font-size: 12px;
+  }
+  .rarity-normal { color: #c8c8c8; }
+  .rarity-magic { color: #8888ff; }
+  .rarity-rare { color: #ffff77; }
+  .rarity-unique { color: #af6025; }
+  .rarity-gem, .rarity-currency { color: #aa9e82; }
+
   .toolbar {
     display: flex;
     gap: 6px;
     align-items: center;
+    padding: 6px 8px;
   }
   .toolbar select {
     flex: 1;
     min-width: 0;
-    background: transparent;
-    color: var(--c-primary);
-    border: 1px solid color-mix(in srgb, var(--c-accent) 35%, transparent);
-    border-radius: 3px;
-    font-size: 11px;
+    background: #1a202c;
+    color: #cbd5e0;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 2px 4px;
+    font-size: 12px;
   }
-  .toolbar select option {
-    background: #1a1a1a;
-  }
-  .toolbar button {
-    background: none;
-    border: 1px solid color-mix(in srgb, var(--c-accent) 35%, transparent);
-    color: var(--c-primary);
+  .btn {
+    background: #4a5568;
+    color: #cbd5e0;
+    border: none;
+    border-radius: 4px;
+    padding: 3px 9px;
+    line-height: 1.2;
+    font-size: 12px;
     cursor: pointer;
-    border-radius: 3px;
-    padding: 1px 8px;
-    font-size: 11px;
   }
-  .toolbar button:hover:not(:disabled) {
-    border-color: var(--c-red);
-    color: var(--c-red-bright);
+  .btn:hover:not(:disabled) {
+    background: #718096;
+    color: #fff;
   }
-  .toolbar button:disabled {
+  .btn:disabled {
     opacity: 0.5;
     cursor: default;
   }
-  .title {
-    font-weight: 600;
-    color: var(--c-accent);
-  }
-  .hint,
-  .meta {
-    margin: 0;
-    color: var(--c-accent);
-    font-size: 11px;
-  }
-  .prices {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .prices li {
-    display: flex;
-    justify-content: space-between;
-    padding: 1px 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--c-accent) 12%, transparent);
-  }
-  .amount {
-    font-weight: 600;
-  }
-  .listed {
-    color: color-mix(in srgb, var(--c-accent) 70%, transparent);
-    font-size: 11px;
-  }
-  .group {
+
+  .filters {
     display: flex;
     flex-direction: column;
-    gap: 1px;
-    padding-top: 4px;
-    border-top: 1px solid color-mix(in srgb, var(--c-accent) 20%, transparent);
+    gap: 2px;
+    padding: 0 8px 6px;
   }
-  .group-label {
-    font-size: 10px;
-    text-transform: uppercase;
-    color: color-mix(in srgb, var(--c-accent) 70%, transparent);
-  }
-  .row {
+  .chips {
     display: flex;
-    align-items: center;
-    gap: 5px;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+  .chip {
+    background: #1a202c;
+    color: #718096;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 1px 7px;
+    font-size: 12px;
     cursor: pointer;
   }
-  .row.unknown {
-    opacity: 0.5;
+  .chip.active {
+    color: #e2e8f0;
+    border-color: #a0aec0;
   }
-  .row span {
+  .chip-val {
+    color: #ffff77;
+  }
+  .mod {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 4px;
+    border-radius: 3px;
+  }
+  .mod:nth-child(odd) {
+    background: #353f52;
+  }
+  .mod.off .mod-text {
+    color: #718096;
+  }
+  .mod.unknown {
+    opacity: 0.55;
+  }
+  .tick {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    background: #1a202c;
+    border: 1px solid #4a5568;
+    border-radius: 3px;
+    color: #68d391;
+    font-size: 11px;
+    line-height: 1;
+    padding: 0;
+    cursor: pointer;
+  }
+  .mod-text {
     flex: 1;
+    color: #8888ff;
+  }
+  .mod-kind {
+    font-size: 10px;
+    color: #718096;
   }
   .num {
-    width: 52px;
-    background: transparent;
-    color: var(--c-primary);
-    border: 1px solid color-mix(in srgb, var(--c-accent) 30%, transparent);
+    width: 44px;
+    background: #1a202c;
+    color: #e2e8f0;
+    border: 1px solid #4a5568;
     border-radius: 3px;
-    font-size: 11px;
+    font-size: 12px;
+    text-align: center;
+  }
+  .hint {
+    margin: 0;
+    padding: 4px 10px;
+    color: #a0aec0;
+    font-size: 12px;
+  }
+  .matched {
+    padding: 2px 10px 4px;
+    color: #718096;
+    font-size: 12px;
+  }
+  .matched span {
+    color: #e2e8f0;
+  }
+  .listings {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .listings th {
+    position: sticky;
+    top: 0;
+    background: #2d3748;
+    color: #718096;
+    font-weight: normal;
+    text-align: left;
+    padding: 2px 10px;
+  }
+  .listings td {
+    padding: 2px 10px;
+  }
+  .listings tbody tr:nth-child(odd) {
+    background: #353f52;
+  }
+  .right {
+    text-align: right !important;
+  }
+  .amount {
+    color: #fff;
+  }
+  .currency {
+    color: #a0aec0;
+  }
+  .cur-divine { color: #f6e05e; }
+  .cur-exalted { color: #90cdf4; }
+  .cur-chaos { color: #fbd38d; }
+  .listed {
+    color: #718096;
+    font-size: 12px;
   }
 </style>

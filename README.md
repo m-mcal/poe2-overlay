@@ -21,6 +21,10 @@ build view, run timer), plus:
   Search to widen it, or open the search on the trade site. League is picked
   in the widget. Item parsing and query building from Qutm.
 
+- **Exchange theme (default).** Look modelled on Exiled Exchange 2: slate
+  panels, Fontin small caps, striped lists. The old look is still under
+  Settings > theme ("Compass"). Fontin fonts as bundled by Exiled Exchange 2.
+
 ## Getting the installer
 
 Every push to `main` runs **Actions > Build Windows installer**. Open the

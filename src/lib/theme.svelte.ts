@@ -14,14 +14,15 @@
 import { persistSet } from '#lib/persist.js';
 import { emit } from '@tauri-apps/api/event';
 
-export type ThemeId = 'default' | 'abyss' | 'breach' | 'ritual' | 'vaal' | 'aldur' | 'mono';
+export type ThemeId = 'exchange' | 'default' | 'abyss' | 'breach' | 'ritual' | 'vaal' | 'aldur' | 'mono';
 
 const KEY = 'EXILECOMPASS_THEME_V1';
 
 // Labels are PoE league names (proper nouns) — deliberately not localized.
 // Swatches feed the settings picker: bg, panel, accent, text.
 export const THEMES: { id: ThemeId; label: string; swatches: string[] }[] = [
-  { id: 'default', label: 'Default', swatches: ['#0a0a0a', '#121212', '#b5102d', '#ededed'] },
+  { id: 'exchange', label: 'Exchange', swatches: ['#1a202c', '#2d3748', '#d69e2e', '#edf2f7'] },
+  { id: 'default', label: 'Compass', swatches: ['#0a0a0a', '#121212', '#b5102d', '#ededed'] },
   { id: 'abyss', label: 'Abyss', swatches: ['#090c0a', '#0f1912', '#35bb58', '#dfece1'] },
   { id: 'breach', label: 'Breach', swatches: ['#100b14', '#1f1228', '#a347ef', '#efe8f5'] },
   { id: 'ritual', label: 'Ritual', swatches: ['#0c0808', '#200e0f', '#ad0445', '#9c9086'] },
@@ -30,7 +31,7 @@ export const THEMES: { id: ThemeId; label: string; swatches: string[] }[] = [
   { id: 'mono', label: 'Mono', swatches: ['#0a0a0a', '#161616', '#9e9e9e', '#ffffff'] },
 ];
 
-let _theme = $state<ThemeId>('default');
+let _theme = $state<ThemeId>('exchange');
 
 export const theme = {
   get current(): ThemeId {

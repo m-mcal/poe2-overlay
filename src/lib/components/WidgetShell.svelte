@@ -135,7 +135,7 @@
     height: 100vh;
     width: 100vw;
     color: var(--c-primary);
-    font-family: 'Inter', sans-serif;
+    font-family: var(--font-ui);
     font-size: 12px;
   }
 

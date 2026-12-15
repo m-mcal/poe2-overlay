@@ -84,6 +84,83 @@
   --focus-ring: 0 0 0 2px var(--c-bg), 0 0 0 3px var(--c-red-bright);
 }
 
+/* ── Exchange theme (default) ──────────────────────────────────────────────
+   Modelled on Exiled Exchange 2's overlay: slate-gray panels, Fontin small
+   caps text (the in-game font), quiet gray buttons and a soft gold accent.
+   Fonts are the ones EE2 ships (github.com/Kvan7/Exiled-Exchange-2). */
+@font-face {
+  font-family: 'FontinSmallCaps';
+  src: url('/fonts/Fontin-SmallCaps-Hinted.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fontin';
+  src: url('/fonts/Fontin-Regular-Hinted.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fontin';
+  font-weight: bold;
+  src: url('/fonts/Fontin-Bold-Hinted.ttf') format('truetype');
+  font-display: swap;
+}
+
+:root[data-theme='exchange'] {
+  --c-bg: #1a202c; /* EE2 gray-900 */
+  --c-mid: #2d3748; /* EE2 gray-800, the main panel colour */
+  --c-muted: #4a5568; /* gray-700 */
+  --c-accent: #a0aec0; /* gray-500 */
+  --c-primary: #edf2f7; /* gray-200 */
+  --c-red: #d69e2e; /* soft gold accent */
+  --c-red-bright: #f6e05e;
+  --c-red-deep: #744210;
+  --c-on-accent: #1a202c;
+  --c-success: #68d391;
+  --c-success-deep: #276749;
+  --font-ui: 'FontinSmallCaps', 'Fontin', 'Inter', system-ui, sans-serif;
+  --shadow-pop: 0 0 0 1px rgba(160, 174, 192, 0.18), 0 10px 24px -8px rgba(0, 0, 0, 0.6);
+}
+:root[data-theme='exchange'] body {
+  font-family: var(--font-ui);
+  letter-spacing: 0.01em;
+}
+/* Small caps already read as capitals; undo the default theme's forced
+   uppercase + wide tracking so labels look like EE2's. */
+:root[data-theme='exchange'] * {
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+:root[data-theme='exchange'] :is(button, input, select, textarea, summary) {
+  font-family: var(--font-ui);
+}
+/* EE2-style panels: flat gray-800 with a faint edge, and striped lists
+   (EE2's .table-stripped uses #353f52 on odd rows). */
+:root[data-theme='exchange'] .ec-panel {
+  border-color: rgba(160, 174, 192, 0.12);
+}
+:root[data-theme='exchange'] .zones-container {
+  background: var(--c-mid);
+  gap: 0;
+}
+:root[data-theme='exchange'] .zone-group {
+  border: none;
+  border-radius: 0;
+  background: #2d3748;
+}
+:root[data-theme='exchange'] .zone-group:nth-child(odd) {
+  background: #353f52;
+}
+:root[data-theme='exchange'] ::-webkit-scrollbar {
+  width: 10px;
+}
+:root[data-theme='exchange'] ::-webkit-scrollbar-thumb {
+  background: #4a5568;
+  border-radius: 5px;
+}
+:root[data-theme='exchange'] ::-webkit-scrollbar-track {
+  background: #1a202c;
+}
+
 /* Keyboard-only focus; mouse users never see it. Selects are excluded —
    Chromium treats a click-opened <select> as :focus-visible, and the native
    popup already signals focus. */
