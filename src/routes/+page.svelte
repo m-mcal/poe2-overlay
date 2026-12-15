@@ -1077,6 +1077,7 @@
     if (actionId === 'campaignCompleteNext') return m.hotkey_campaign_complete_next();
     if (actionId === 'campaignUndoLast') return m.hotkey_campaign_undo_last();
     if (actionId === 'toggleActDecoder') return m.hotkey_toggle_act_decoder();
+    if (actionId === 'priceCheck') return 'Price check hovered item';
     return m.hotkey_toggle_settings();
   }
 
@@ -1383,6 +1384,18 @@
       else campaignProgress.undoLast();
     },
     // PoE1: Act-Decoder images. PoE2: Qutm-style zone layout hints.
+    // One Ctrl+C to the game per press, then show the price widget.
+    priceCheck: async () => {
+      if (gameMode.current !== 'poe2') return;
+      try {
+        const text = await invoke<string>('price_copy_item');
+        await persistSet('POE2OVERLAY_PRICE_ITEM_V1', text);
+        await openWidget('price-check');
+        void emit('price-item', { text });
+      } catch (e) {
+        console.warn('price check copy failed', e);
+      }
+    },
     toggleActDecoder: () => {
       if (gameMode.current === 'poe1') void toggleWidget('act-decoder');
       else void toggleWidget('zone-layout');

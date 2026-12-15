@@ -2,6 +2,7 @@
   import WidgetShell from '#lib/components/WidgetShell.svelte';
   import ActDecoderWidget from '#lib/components/ActDecoderWidget.svelte';
   import ZoneLayoutWidget from '#lib/components/ZoneLayoutWidget.svelte';
+  import PriceCheckWidget from '#lib/components/PriceCheckWidget.svelte';
 
   // Not using SvelteKit's $app/state page store (unused elsewhere in this
   // app, which treats SvelteKit purely as a static-SPA build tool) — read the
@@ -19,5 +20,7 @@
     <ActDecoderWidget />
   {:else if widget === 'zone-layout'}
     <ZoneLayoutWidget />
+  {:else if widget === 'price-check'}
+    <PriceCheckWidget />
   {/if}
 </WidgetShell>

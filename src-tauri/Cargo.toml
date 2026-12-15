@@ -52,6 +52,8 @@ tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 tauri-plugin-single-instance = "2"
 arboard = { version = "3", default-features = false }
+# Price check: one Ctrl+C to the game per hotkey press (ported from Qutm).
+enigo = "0.6"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Registry", "Win32_System_Threading"] }

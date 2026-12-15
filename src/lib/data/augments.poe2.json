@@ -1,0 +1,309 @@
+{
+  "Martial Weapon": {
+    "Adds 4 to 6 Fire Damage": "Lesser Desert Rune",
+    "Adds 7 to 11 Fire Damage": "Desert Rune",
+    "Adds 13 to 16 Fire Damage": "Greater Desert Rune",
+    "Adds 17 to 20 Fire Damage": "Perfect Desert Rune",
+    "Adds 3 to 5 Cold Damage": "Lesser Glacial Rune",
+    "Adds 6 to 10 Cold Damage": "Glacial Rune",
+    "Adds 9 to 15 Cold Damage": "Greater Glacial Rune",
+    "Adds 16 to 20 Cold Damage": "Perfect Glacial Rune",
+    "Adds 1 to 10 Lightning Damage": "Lesser Storm Rune",
+    "Adds 1 to 20 Lightning Damage": "Storm Rune",
+    "Adds 1 to 30 Lightning Damage": "Greater Storm Rune",
+    "Adds 1 to 40 Lightning Damage": "Perfect Storm Rune",
+    "14% increased Physical Damage": "Lesser Iron Rune",
+    "16% increased Physical Damage": "Iron Rune",
+    "18% increased Physical Damage": "Greater Iron Rune",
+    "20% increased Physical Damage": "Perfect Iron Rune",
+    "Leeches 5% of Physical Damage as Life": "Lesser Body Rune",
+    "Leeches 6% of Physical Damage as Life": "Body Rune",
+    "Leeches 7% of Physical Damage as Life": "Greater Body Rune",
+    "Leeches 8% of Physical Damage as Life": "Perfect Body Rune",
+    "Leeches 5% of Physical Damage as Mana": "Lesser Mind Rune",
+    "Leeches 6% of Physical Damage as Mana": "Mind Rune",
+    "Leeches 7% of Physical Damage as Mana": "Greater Mind Rune",
+    "Leeches 8% of Physical Damage as Mana": "Perfect Mind Rune",
+    "Gain 15 Life per enemy killed": "Lesser Rebirth Rune",
+    "Gain 25 Life per enemy killed": "Rebirth Rune",
+    "Gain 35 Life per enemy killed": "Greater Rebirth Rune",
+    "Gain 45 Life per enemy killed": "Perfect Rebirth Rune",
+    "Gain 10 Mana per enemy killed": "Lesser Inspiration Rune",
+    "Gain 20 Mana per enemy killed": "Inspiration Rune",
+    "Gain 30 Mana per enemy killed": "Greater Inspiration Rune",
+    "Gain 40 Mana per enemy killed": "Perfect Inspiration Rune",
+    "Causes 20% increased Stun Buildup": "Lesser Stone Rune",
+    "Causes 30% increased Stun Buildup": "Stone Rune",
+    "Causes 40% increased Stun Buildup": "Greater Stone Rune",
+    "Causes 50% increased Stun Buildup": "Perfect Stone Rune",
+    "+60 to Accuracy Rating": "Lesser Vision Rune",
+    "+90 to Accuracy Rating": "Vision Rune",
+    "+120 to Accuracy Rating": "Greater Vision Rune",
+    "+150 to Accuracy Rating": "Perfect Vision Rune",
+    "Minions Gain 10% of their Physical Damage as Extra Lightning Damage": "Greater Rune of Leadership",
+    "Meta Skills gain 10% increased Energy": "Greater Rune of Tithing",
+    "8% increased Skill Speed": "Greater Rune of Alacrity",
+    "Attacks with this Weapon have 10% chance to inflict Exposure": "Greater Rune of Nobility",
+    "Adds 3 to 4 Physical Damage": "Lesser Tempered Rune",
+    "Adds 6 to 9 Physical Damage": "Tempered Rune",
+    "Adds 9 to 12 Physical Damage": "Greater Tempered Rune",
+    "Gain 5% of Damage as Extra Damage of all Elements": "Saqawal's Rune of the Sky",
+    "Gain 13% of Damage as Extra Chaos Damage": "Fenumus' Rune of Agony",
+    "50% increased Attack Damage against Rare or Unique Enemies": "Farrul's Rune of the Hunt",
+    "Adds 23 to 34 Fire Damage to Attacks against Ignited Enemies": "Thane Myrk's Rune of Summer",
+    "Adds 19 to 28 Cold Damage against Chilled Enemies": "Lady Hestra's Rune of Winter",
+    "Adds 1 to 60 Lightning Damage against Shocked Enemies": "Thane Leld's Rune of Spring",
+    "Attacks Break Armour equal to 15% of maximum Runic Ward": "Warding Rune of Disintegration",
+    "Attacks spend 5% of your maximum Runic Ward if possible to gain that much added Physical damage": "Warding Rune of Annihilation",
+    "Gain maximum Runic Ward equal to 15% of this Weapon's maximum damage": "Warding Rune of Armature"
+  },
+  "Wand or Staff": {
+    "Gain 12% of Damage as Extra Fire Damage": "Lesser Desert Rune",
+    "Gain 14% of Damage as Extra Fire Damage": "Desert Rune",
+    "Gain 16% of Damage as Extra Fire Damage": "Greater Desert Rune",
+    "Gain 18% of Damage as Extra Fire Damage": "Perfect Desert Rune",
+    "Gain 12% of Damage as Extra Cold Damage": "Lesser Glacial Rune",
+    "Gain 14% of Damage as Extra Cold Damage": "Glacial Rune",
+    "Gain 16% of Damage as Extra Cold Damage": "Greater Glacial Rune",
+    "Gain 18% of Damage as Extra Cold Damage": "Perfect Glacial Rune",
+    "Gain 12% of Damage as Extra Lightning Damage": "Lesser Storm Rune",
+    "Gain 14% of Damage as Extra Lightning Damage": "Storm Rune",
+    "Gain 16% of Damage as Extra Lightning Damage": "Greater Storm Rune",
+    "Gain 18% of Damage as Extra Lightning Damage": "Perfect Storm Rune",
+    "25% increased Spell Damage": "Lesser Iron Rune",
+    "40% increased Spell Damage": "Iron Rune",
+    "50% increased Spell Damage": "Greater Iron Rune",
+    "60% increased Spell Damage": "Perfect Iron Rune",
+    "+30 to maximum Energy Shield": "Lesser Body Rune",
+    "+45 to maximum Energy Shield": "Body Rune",
+    "+60 to maximum Energy Shield": "Greater Body Rune",
+    "+75 to maximum Energy Shield": "Perfect Body Rune",
+    "+45 to maximum Mana": "Lesser Mind Rune",
+    "+60 to maximum Mana": "Mind Rune",
+    "+75 to maximum Mana": "Greater Mind Rune",
+    "+90 to maximum Mana": "Perfect Mind Rune",
+    "6% increased Energy Shield Recharge Rate": "Lesser Rebirth Rune",
+    "8% increased Energy Shield Recharge Rate": "Rebirth Rune",
+    "10% increased Energy Shield Recharge Rate": "Greater Rebirth Rune",
+    "12% increased Energy Shield Recharge Rate": "Perfect Rebirth Rune",
+    "20% increased Mana Regeneration Rate": "Lesser Inspiration Rune",
+    "25% increased Mana Regeneration Rate": "Inspiration Rune",
+    "30% increased Mana Regeneration Rate": "Greater Inspiration Rune",
+    "35% increased Mana Regeneration Rate": "Perfect Inspiration Rune",
+    "Add 10% of maximum Energy Shield to your Stun Threshold": "Lesser Stone Rune",
+    "Add 12% of maximum Energy Shield to your Stun Threshold": "Stone Rune",
+    "Add 14% of maximum Energy Shield to your Stun Threshold": "Greater Stone Rune",
+    "Add 16% of maximum Energy Shield to your Stun Threshold": "Perfect Stone Rune",
+    "16% increased Critical Hit Chance for Spells": "Lesser Vision Rune",
+    "20% increased Critical Hit Chance for Spells": "Vision Rune",
+    "24% increased Critical Hit Chance for Spells": "Greater Vision Rune",
+    "28% increased Critical Hit Chance for Spells": "Perfect Vision Rune",
+    "+1 to Level of all Spell Skills": "Hedgewitch Assandra's Rune of Wisdom",
+    "Gain 7% of Damage as Extra Damage of all Elements": "Saqawal's Rune of the Sky",
+    "Gain 13% of Damage as Extra Chaos Damage": "Fenumus' Rune of Agony",
+    "25% chance for Spell Skills to fire 2 additional Projectiles": "Thane Girt's Rune of Wildness",
+    "Spell damage Penetrates 25% of enemy Elemental Resistances while on Low Runic Ward": "Warding Rune of Desperation",
+    "Remnants you create have 25% reduced effect, Remnants can be collected from 50% further away": "Rune of Reach"
+  },
+  "Armour": {
+    "+10% to Fire Resistance": "Lesser Desert Rune",
+    "+14% to Fire Resistance": "Desert Rune",
+    "+18% to Fire Resistance": "Greater Desert Rune",
+    "+22% to Fire Resistance": "Perfect Desert Rune",
+    "+10% to Cold Resistance": "Lesser Glacial Rune",
+    "+14% to Cold Resistance": "Glacial Rune",
+    "+18% to Cold Resistance": "Greater Glacial Rune",
+    "+22% to Cold Resistance": "Perfect Glacial Rune",
+    "+10% to Lightning Resistance": "Lesser Storm Rune",
+    "+14% to Lightning Resistance": "Storm Rune",
+    "+18% to Lightning Resistance": "Greater Storm Rune",
+    "+22% to Lightning Resistance": "Perfect Storm Rune",
+    "14% increased Armour, Evasion and Energy Shield": "Lesser Iron Rune",
+    "16% increased Armour, Evasion and Energy Shield": "Iron Rune",
+    "18% increased Armour, Evasion and Energy Shield": "Greater Iron Rune",
+    "20% increased Armour, Evasion and Energy Shield": "Perfect Iron Rune",
+    "+30 to maximum Life": "Lesser Body Rune",
+    "+60 to maximum Life": "Body Rune",
+    "+75 to maximum Life": "Greater Body Rune",
+    "+90 to maximum Life": "Perfect Body Rune",
+    "+20 to maximum Mana": "Lesser Mind Rune",
+    "+30 to maximum Mana": "Mind Rune",
+    "+40 to maximum Mana": "Greater Mind Rune",
+    "+50 to maximum Mana": "Perfect Mind Rune",
+    "Regenerate 0.35% of maximum Life per second": "Lesser Rebirth Rune",
+    "Regenerate 0.4% of maximum Life per second": "Rebirth Rune",
+    "Regenerate 0.45% of maximum Life per second": "Greater Rebirth Rune",
+    "Regenerate 0.5% of maximum Life per second": "Perfect Rebirth Rune",
+    "12% increased Mana Regeneration Rate": "Lesser Inspiration Rune",
+    "15% increased Mana Regeneration Rate": "Inspiration Rune",
+    "18% increased Mana Regeneration Rate": "Greater Inspiration Rune",
+    "21% increased Mana Regeneration Rate": "Perfect Inspiration Rune",
+    "+50 to Stun and Ailment Threshold": "Lesser Stone Rune",
+    "+80 to Stun and Ailment Threshold": "Stone Rune",
+    "+110 to Stun and Ailment Threshold": "Greater Stone Rune",
+    "+140 to Stun and Ailment Threshold": "Perfect Stone Rune",
+    "8% increased Life and Mana Recovery from Flasks": "Lesser Vision Rune",
+    "12% increased Life and Mana Recovery from Flasks": "Vision Rune",
+    "16% increased Life and Mana Recovery from Flasks": "Greater Vision Rune",
+    "20% increased Life and Mana Recovery from Flasks": "Perfect Vision Rune",
+    "Minions take 10% of Physical Damage as Lightning Damage": "Greater Rune of Leadership",
+    "1 to 100 Lightning Thorns damage": "Greater Rune of Tithing",
+    "Debuffs on you expire 8% faster": "Greater Rune of Alacrity",
+    "10% reduced effect of Shock on you": "Greater Rune of Nobility",
+    "6 to 9 Physical Thorns damage": "Lesser Tempered Rune",
+    "14 to 21 Physical Thorns damage": "Tempered Rune",
+    "31 to 52 Physical Thorns damage": "Greater Tempered Rune",
+    "+15 to maximum Runic Ward": "Lesser Ward Rune",
+    "+20 to maximum Runic Ward": "Ward Rune",
+    "+25 to maximum Runic Ward": "Greater Ward Rune",
+    "+30 to maximum Runic Ward": "Perfect Ward Rune",
+    "8% increased Runic Ward Regeneration Rate": "Lesser Charging Rune",
+    "12% increased Runic Ward Regeneration Rate": "Charging Rune",
+    "16% increased Runic Ward Regeneration Rate": "Greater Charging Rune",
+    "20% increased Runic Ward Regeneration Rate": "Perfect Charging Rune",
+    "20% increased Runic Ward": "Warding Rune of Reinforcement",
+    "Every 4 seconds, gain Guard equal to 20% of maximum Runic Ward for 2 seconds": "Warding Rune of Protection",
+    "15% Life Recovery from Flasks also applies to Runic Ward": "Warding Rune of Nourishment"
+  },
+  "All Equipment": {
+    "+6 to Strength": "Lesser Robust Rune",
+    "+9 to Strength": "Robust Rune",
+    "+12 to Strength": "Greater Robust Rune",
+    "+15 to Strength": "Perfect Robust Rune",
+    "+6 to Dexterity": "Lesser Adept Rune",
+    "+9 to Dexterity": "Adept Rune",
+    "+12 to Dexterity": "Greater Adept Rune",
+    "+15 to Dexterity": "Perfect Adept Rune",
+    "+6 to Intelligence": "Lesser Resolve Rune",
+    "+9 to Intelligence": "Resolve Rune",
+    "+12 to Intelligence": "Greater Resolve Rune",
+    "+15 to Intelligence": "Perfect Resolve Rune",
+    "Upgrades a socketed Rune": "Masterwork Rune",
+    "+1 Suffix Modifier allowed, local maximum mods allowed + [1]": "Serle's Triumph",
+    "Can have 1 additional Crafted Modifiers": "Astrid's Creativity",
+    "When socketed into a Unique Kalguuran or Ezomyte item, destroys the item to create a Rune imbued with that item's power": "Aldur's Legacy"
+  },
+  "Boots": {
+    "8% increased Deflection Rating while moving": "Farrul's Rune of Grace",
+    "5% increased Movement Speed": "Farrul's Rune of the Chase",
+    "1% increased Energy Shield Recharge Rate per 30 maximum Runic Ward": "Warding Rune of Symbiosis",
+    "8% increased Movement Speed while Sprinting": "Rune of the Hunt",
+    "+0.3 metres to Dodge Roll distance": "Rune of Liberation",
+    "Can roll Chronomancy modifiers": "Uhtred's Sidereus"
+  },
+  "Body Armours": {
+    "50% reduced effect of Curses on you": "Craiceann's Rune of Warding",
+    "30% increased Energy Shield Recharge Rate": "Craiceann's Rune of Recovery",
+    "15% of Damage is taken from Mana before Life": "The Greatwolf's Rune of Willpower",
+    "+3 to Deflection Rating per 10 maximum Runic Ward": "Warding Rune of Glancing",
+    "Gain 5% of maximum Life as Extra maximum Runic Ward": "Warding Rune of Heart",
+    "+30 to Armour, +30 to Evasion Rating, +10 to maximum Energy Shield": "Rune of Foundations",
+    "-10% to all Maximum Elemental Resistances, +20% to all Elemental Resistances": "Rune of the Prism",
+    "+50 to Spirit, -1 to Spirit per 2 Levels": "Rune of the Blossom",
+    "Can roll Soul modifiers": "Medved's Tending",
+    "250% of Melee Physical Damage taken reflected to Attacker": "Aldur's Legacy"
+  },
+  "Helmets": {
+    "2% increased Experience gain": "Saqawal's Rune of Memory",
+    "25% increased Exposure Effect": "Saqawal's Rune of Erosion",
+    "25% increased Armour and Evasion Rating while on Low Runic Ward": "Warding Rune of Courage",
+    "200% increased Critical Hit Chance, You have no Critical Damage Bonus": "Rune of Consistency",
+    "Remnants you create have 15% increased effect": "Rune of Reach",
+    "Can roll Berserking modifiers": "Vorana's Carnage"
+  },
+  "Gloves": {
+    "20% increased Magnitude of Damaging Ailments you inflict": "Courtesan Mannan's Rune of Cruelty",
+    "30% increased Magnitude of Non-Damaging Ailments you inflict": "Thane Grannell's Rune of Mastery",
+    "8% increased Cast Speed": "Fenumus' Rune of Spinning",
+    "20% increased Withered Magnitude": "Fenumus' Rune of Draining",
+    "Adds 5 to 12 Physical Damage to Attacks": "The Greatwolf's Rune of Claws",
+    "50% chance to build an additional Combo on Hit": "Rune of Culmination",
+    "50% increased Glory generation": "Rune of Renown",
+    "Gain 3 Life per Enemy Hit with Attacks, Gain 1 Mana per Enemy Hit with Attacks": "Rune of Accumulation",
+    "Destroys all Augment Sockets on the item to create a Jewel Socket": "Cadigan's Epiphany",
+    "Can roll Marksman modifiers": "Kolr's Hunt",
+    "Can roll Decay modifiers": "Katla's Gloom"
+  },
+  "Bows": {
+    "Bow Attacks fire 1 additional Arrows": "Countess Seske's Rune of Archery",
+    "Bow Attacks have +50% Surpassing chance to fire an additional Projectile": "Ancient Rune of Splinters"
+  },
+  "Shields": {
+    "+4 to Stun Threshold per 10 maximum Runic Ward": "Warding Rune of Stability",
+    "8% increased Attack Speed if you have Blocked Recently": "Ancient Rune of Retaliation",
+    "Recover 15 Life when you Block": "Rune of Vitality"
+  },
+  "Wands": {
+    "All damage taken bypasses Runic Ward, Runic Ward Regeneration Rate is doubled": "Warding Rune of Obsession",
+    "25% increased Withered Magnitude": "Ancient Rune of Decay"
+  },
+  "Caster Weapon": {
+    "60% less Mana Regeneration Rate, Mana Recovery from Regeneration is also applied to Runic Ward": "Warding Rune of Equinox",
+    "Gain 15% of maximum Life as Extra maximum Runic Ward, 15% less maximum Life": "Warding Rune of Hollowing",
+    "Archon recovery period expires 30% faster": "Rune of Renown",
+    "50% increased Spell Damage while your Companion is in your Presence": "Rune of Consistency"
+  },
+  "Sceptres": {
+    "Recover 3% of maximum Runic Ward when one of your Reviving Minions is Killed": "Warding Rune of Salvaging",
+    "Minions in your Presence have Onslaught while you are on Low Runic Ward": "Warding Rune of Bodyguards",
+    "Minions have 8% increased Attack and Cast Speed": "Ancient Rune of the Horde",
+    "Companions deal 30% increased Damage": "Rune of the Hunt"
+  },
+  "Weapon": {
+    "Transforms all Cold and Lightning modifiers on the item into equivalent Fire modifiers": "Passion of Aldur",
+    "When socketed, transforms all Fire and Lightning modifiers to equivalent Cold modifiers": "Breath of Aldur",
+    "Transforms all Fire and Cold modifiers on the item into equivalent Lightning modifiers": "Ire of Aldur",
+    "Transforms all Fire, Cold and Lightning modifiers on the item into equivalent Chaos modifiers": "Betrayal of Aldur",
+    "+80 to maximum Life": "Rune of Vitality",
+    "+1 Charm Slots": "Rune of Liberation",
+    "Can roll Destruction modifiers": "Thrud's Might"
+  },
+  "Parrying Shields": {
+    "30% increased Parried Debuff Magnitude": "Ancient Rune of Dueling"
+  },
+  "Two Hand Maces": {
+    "10% Surpassing chance for Slam Skills you use yourself to cause an Aftershock": "Ancient Rune of the Titan"
+  },
+  "One Hand Maces": {
+    "40% increased effect of Fully Broken Armour": "Ancient Rune of Shattering"
+  },
+  "Spears": {
+    "30% chance when you gain a Charge to gain an additional Charge": "Ancient Rune of Prowess"
+  },
+  "Quarterstaves": {
+    "50% increased Immobilisation Buildup": "Ancient Rune of Control"
+  },
+  "Staves": {
+    "30% chance to create an additional Remnant": "Ancient Rune of Discovery"
+  },
+  "Foci": {
+    "40% increased Area of Effect of Curses": "Ancient Rune of Witchcraft"
+  },
+  "Talismans": {
+    "Gain 2 Druidic Prowess when you Heavy Stun a Rare or Unique Enemy": "Ancient Rune of Animosity"
+  },
+  "Crossbows": {
+    "Grenades have 10% chance to activate a second time": "Ancient Rune of Detonation"
+  },
+  "One Hand Mace or Quarterstaff": {
+    "Rolls only the minimum or maximum Damage value for Physical Damage": "Rune of Culmination"
+  },
+  "Crossbow, Bow or Spear": {
+    "On Hitting an enemy, gains maximum added Cold damage equal to the enemy's Power for 20 seconds, up to a total of 32": "Rune of Accumulation"
+  },
+  "One Hand Mace, Two Hand Mace or Talisman": {
+    "Adds 13 to 16 Fire Damage, 15% of Skill Mana Costs Converted to Life Costs": "Rune of Vital Flame"
+  },
+  "Quarterstaff or Spear": {
+    "Gain 4 Rage on Melee Hit, -10 to Maximum Rage": "Rune of Confrontation"
+  },
+  "Daggers": {
+    "30% Surpassing chance to extract an additional Impale": "Ancient Rune of Extraction"
+  },
+  "Sword": {
+    "20% reduced Movement Speed Penalty while Readied": "Ancient Rune of Blades"
+  },
+  "Traps": {
+    "Traps have 15% Surpassing Chance to Rearm": "Ancient Rune of Mechanism"
+  }
+}

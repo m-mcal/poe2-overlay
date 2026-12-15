@@ -14,7 +14,12 @@ build view, run timer), plus:
   waypoint and points of interest usually are in the campaign zone you just
   entered. Toggle with `Ctrl+Shift+D`. Data and icons from Qutm.
 
-Planned: Qutm's hover price check.
+- **Price check (PoE2).** Hover an item in game and press `Alt+D`. The
+  overlay sends one Ctrl+C to the game, then shows poe.ninja's price for
+  currency and uniques, or the 10 cheapest matching listings from the official
+  trade site for everything else. Untick mods or edit minimums and press
+  Search to widen it, or open the search on the trade site. League is picked
+  in the widget. Item parsing and query building from Qutm.
 
 ## Getting the installer
 
