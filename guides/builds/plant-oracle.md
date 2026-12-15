@@ -1,0 +1,246 @@
+# Plant Oracle 1.0 levelling tree
+
+2026-12-13 · Mark
+
+This is the one Plant Oracle levelling guide for PoE2 1.0: passive tree, skills, ascendancy, Spirit and the 1.0 changes that matter. It follows ConquestCapped's 1.0 guide as reworked on 13 Dec 2026, with paths taken from the real 1.0 passive tree data. All 18 campaign notables cost 80 points, which you reach around level 61, near the end of Act 6.
+
+## How to use it
+
+Paste the code below into Path of Building (PoE2), under Import/Export Build, then Import from code. It holds eight tree sets, one per stage, so you can flip between them from the tree set dropdown and see exactly which nodes are lit. The tables below list the same nodes point by point.
+
+- Lvl 9: Wasting Casts
+- Lvl 15: Wildsurge Incantation (end of Act 1)
+- Lvl 21: Act 2, after the first trial (The Lesser Harm)
+- Lvl 30: end of Act 2
+- Lvl 41: Act 3, after the second trial (Forced Outcome)
+- Lvl 50: Act 4
+- Lvl 61: all 18 campaign notables (end of Acts 5-6)
+- Endgame: the endgame notables plus all four ascendancy notables
+
+Every attribute node in the code is set to Intelligence. Swap some to Strength in game if a gem or staff asks for it. The levels assume you take all 24 campaign passive points, so you may run a level or two behind them. The in-game planner file in the project folder has the same order, with each node's point number on hover.
+
+## Points 1-18: Act 1
+
+Head for Wasting Casts first for early spell damage, then run the attribute path to Wildsurge Incantation, which makes plant and storm spells deal 50% more and cost 50% less. That keystone is the guide's top priority.
+
+| Point | Level (approx.) | Node | What it gives |
+|---|---|---|---|
+| 1 | 2 | Spell and Attack Damage | 10% increased Spell Damage / 10% increased Attack Damage |
+| 2 | 3 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 3 | 4 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 4 | 5 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 5 | 6 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 6 | 7 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 7 | 7 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 8 | 7 | Spell Damage | 10% increased Spell Damage |
+| 9 | 8 | Spell Hinder | 10% chance to Hinder Enemies on Hit with Spells |
+| 10 | 9 | **Wasting Casts** | 25% increased Damage with Hits against Hindered Enemies / 15% chance to Hinder Enemies on Hit with Spells |
+| 11 | 10 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 12 | 10 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 13 | 10 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 14 | 11 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 15 | 12 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 16 | 13 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 17 | 14 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 18 | 15 | **Wildsurge Incantation** (keystone) | Storm and Plant Spells: deal 50% more damage, cost 50% less, have 75% less duration |
+
+## Points 19-37: Act 2
+
+Pick up the seven Act 2 notables. In game, Druid sees two of them under different names: the guide's Relentless Vindicator shows as Guardian of the Wilds, and Bolstering Presence shows as Harbinger of Disaster.
+
+| Point | Level (approx.) | Node | What it gives |
+|---|---|---|---|
+| 19 | 16 | **Guardian of the Wilds** | Gain 5% of Damage as Extra Damage of a random Element / 10% increased Damage / +5 to Strength and Intelligence |
+| 20 | 17 | Spell Damage | 12% increased Spell Damage |
+| 21 | 18 | **Lasting Incantations** | 20% increased Spell Damage / 15% increased Skill Effect Duration |
+| 22 | 19 | Area of Effect | 5% increased Area of Effect |
+| 23 | 20 | Aura Effect | Aura Skills have 5% increased Magnitudes |
+| 24 | 21 | **Harbinger of Disaster** | 10% increased Damage / 10% increased Area Damage |
+| 25 | 21 | Physical Damage | 12% increased Physical Damage |
+| 26 | 21 | Physical Damage | 12% increased Physical Damage |
+| 27 | 23 | Physical Damage | 12% increased Physical Damage |
+| 28 | 23 | **Constricting** | Debuffs you inflict have 5% increased Slow Magnitude / 25% increased Physical Damage |
+| 29 | 24 | Physical Damage and Increased Duration | 4% increased Skill Effect Duration / 8% increased Physical Damage |
+| 30 | 25 | Physical Damage and Increased Duration | 4% increased Skill Effect Duration / 8% increased Physical Damage |
+| 31 | 26 | **Boundless Growth** | Plants have a 20% chance to immediately Overgrow |
+| 32 | 27 | Plant Skill Damage | 12% increased Damage with Plant Skills |
+| 33 | 27 | Plant Skill Damage | 12% increased Damage with Plant Skills |
+| 34 | 27 | Plant Skill Damage | 12% increased Damage with Plant Skills |
+| 35 | 28 | **Dangerous Blossom** | Gain 10% of Damage as Extra Physical Damage |
+| 36 | 29 | Plant Skill Damage | 12% increased Damage with Plant Skills |
+| 37 | 30 | **Return to Nature** | 25% increased Damage if you've Killed Recently / 20% increased Skill Effect Duration for Plant Skills |
+
+## Points 38-63: Acts 3 and 4
+
+Aspiring Genius and Ossification are the Act 3 notables. Radial Force, Shredding Force and Excruciation are listed for Acts 5-6, but they sit right on your path, so you pick them up early. Act 4 is mostly attributes and Pin damage on the way to the bone cluster.
+
+| Point | Level (approx.) | Node | What it gives |
+|---|---|---|---|
+| 38 | 31 | Mana Regeneration | 10% increased Mana Regeneration Rate |
+| 39 | 32 | Mana Regeneration and Arcane Surge Effect | 8% increased Mana Regeneration Rate / 8% increased effect of Arcane Surge on you |
+| 40 | 33 | Mana Regeneration and Arcane Surge Effect | 8% increased Mana Regeneration Rate / 8% increased effect of Arcane Surge on you |
+| 41 | 34 | **Aspiring Genius** | 20% increased Mana Regeneration Rate / 10% chance to Gain Arcane Surge when you deal a Critical Hit |
+| 42 | 35 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 43 | 35 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 44 | 35 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 45 | 36 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 46 | 37 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 47 | 38 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 48 | 39 | Physical Damage | 12% increased Physical Damage |
+| 49 | 40 | Spell Critical Damage | 15% increased Critical Spell Damage Bonus |
+| 50 | 41 | Spell Critical Damage | 15% increased Critical Spell Damage Bonus |
+| 51 | 41 | **Ossification** | Gain 15% of Damage as Extra Physical Damage against Pinned Enemies / 25% increased Physical Damage |
+| 52 | 41 | **Radial Force** | 10% increased Area of Effect / 12% increased Immobilisation Buildup |
+| 53 | 42 | Spell Critical Damage | 15% increased Critical Spell Damage Bonus |
+| 54 | 43 | **Shredding Force** | 10% increased Critical Damage Bonus for each Enemy you've Pinned in the past 8 seconds |
+| 55 | 44 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 56 | 45 | Damage against Pinned Enemies | 15% increased Damage with Hits against Pinned Enemies |
+| 57 | 46 | Damage against Pinned Enemies | 15% increased Damage with Hits against Pinned Enemies |
+| 58 | 47 | **Excruciation** | 30% increased Damage with Hits against Pinned Enemies / Impales inflicted on targets Pinned by you have 50% increased Magnitude |
+| 59 | 48 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 60 | 48 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 61 | 48 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 62 | 49 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 63 | 50 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+
+## Points 64-80: Acts 5 and 6
+
+The last four campaign notables: Crypt Keeper, Touch of the Grave, Might of the Ossuary and Tempered Mind. Touch of the Grave lets your physical spell crits build Pin, and Might of the Ossuary makes your hits ignore Pinned monsters' physical damage reduction.
+
+| Point | Level (approx.) | Node | What it gives |
+|---|---|---|---|
+| 64 | 51 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 65 | 51 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 66 | 51 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 67 | 52 | Physical Damage | 12% increased Physical Damage |
+| 68 | 53 | Physical Damage | 12% increased Physical Damage |
+| 69 | 54 | **Crypt Keeper** | Every 3 seconds, Consume a Corpse in your Presence to gain 1 Defiler |
+| 70 | 55 | Physical Damage | 12% increased Physical Damage |
+| 71 | 56 | **Touch of the Grave** | Physical Spell Critical Hits build Pin |
+| 72 | 56 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 73 | 56 | Attribute | +5 Intelligence (Strength if a gem needs it) |
+| 74 | 57 | Damage against Pinned Enemies | 15% increased Damage with Hits against Pinned Enemies |
+| 75 | 58 | Pin Buildup | 10% increased Pin Buildup |
+| 76 | 58 | **Might of the Ossuary** | Hits ignore Physical Damage Reduction of Pinned Enemy Monsters |
+| 77 | 58 | Physical Damage | 10% increased Physical Damage |
+| 78 | 59 | Physical Damage | 10% increased Physical Damage |
+| 79 | 60 | Physical Damage | 10% increased Physical Damage |
+| 80 | 61 | **Tempered Mind** | 15% increased effect of Fully Broken Armour / +10 to Strength / 20% increased Physical Damage |
+
+## Endgame notables
+
+Once you hit maps, keep going to these nine, in this order, and refund Boundless Growth. They lean into Energy Shield and crits once Forced Outcome makes every hit crit. The endgame tree set in the code has them all.
+
+| Notable | Reached at point | What it gives |
+|---|---|---|
+| **Heavy Buffer** | 83 | 40% increased maximum Energy Shield / 5% of Damage taken bypasses Energy Shield |
+| **Hallowed** | 85 | Add 20% of maximum Energy Shield to your Stun Threshold / Add 20% of maximum Energy Shield to your Ailment Threshold |
+| **Illuminated Crown** | 87 | 20% increased Light Radius / 70% increased Energy Shield from Equipped Helmet |
+| **Arcane Nature** | 91 | 12% increased Area of Effect while you have Arcane Surge / 30% increased Spell Damage while you have Arcane Surge |
+| **Comradery** | 95 | 30% increased Damage / Minions deal 30% increased Damage |
+| **Power of the Storm** | 99 | 50% increased Damage if you've Triggered a Skill Recently |
+| **Desensitisation** | 105 | 25% increased Critical Damage Bonus / Hits against you have 25% reduced Critical Damage Bonus |
+| **Sudden Escalation** | 112 | 8% increased Cast Speed if you've dealt a Critical Hit Recently / 25% increased Spell Damage if you've dealt a Critical Hit Recently |
+| **Cut to the Bone** | 120 | 25% increased Critical Spell Damage Bonus / 40% increased Magnitude of Impales inflicted with Spells |
+
+## Skills by stage
+
+Entangle is your main skill the whole way. Thunderstorm, Thrashing Vines and Bonestorm go on top of it as you get them. Gem levels and supports below are from Raxx's 1.0 setup (written up by Ninth Sky), which matches ConquestCapped's. Level up gems in this order: Entangle, then Thrashing Vines, then Thunderstorm.
+
+| Stage | Get | Gems and supports | Clear packs | Bosses |
+|---|---|---|---|---|
+| Act 1 | Entangle (Renly's quest), Contagion, Volcano, Frost Bomb; Ravenous Swarm (level 4 Spirit gem, after the King in the Mists); Bonestorm at level 14 (Executioner's level 5 gem) | Entangle 5: Unleash, Brutality I. Contagion 5: Unleash, Swift Affliction I. Volcano 4: Burgeon I, Controlled Destruction. Frost Bomb 3: none. Ravenous Swarm 4: Armour Demolisher I, Brutality I. Bonestorm 5 takes Volcano's supports. | Contagion on the weakest enemy, then Entangle the pack | Frost Bomb for Exposure, Entangle, then channel Volcano or Bonestorm fully |
+| Act 2 | Accelerated Growth support, level 2 (Vastiri Outskirts camp); Thunderstorm (Zarka, after Rathbreaker); a Storm Rune for Shock | Entangle 8: Zenith I, Accelerated Growth. Thunderstorm 8: Magnified Area I, Shock. Ravenous Swarm 8: Armour Demolisher I, Brutality II. Bonestorm 8: Burgeon I, Controlled Destruction. Contagion 8 until Entangle and Thunderstorm clear alone. Wildsurge Incantation (point 18) makes Entangle and Thunderstorm cost 50% less. | Entangle, then Thunderstorm on top so the plants overgrow and burst | Same layering, with Bonestorm for burst |
+| Act 3 | Thrashing Vines from your first level 9 uncut gem; 30 Spirit from the Bog Witch; Lesser Jeweller's Orb (Sandswept Marsh camp) | Entangle 11: Zenith II, Accelerated Growth, Rapid Casting I. Thrashing Vines 11: Accelerated Growth, Concentrated Area, Rapid Casting I. Thunderstorm 11: Magnified Area I, Shock. Ravenous Swarm: Armour Demolisher II, Feeding Frenzy I. Attrition 10 on the Bog Witch's Spirit. Vulnerability: Efficiency I, Prolonged Duration II. Drop Bonestorm. | Entangle, Thunderstorm, Thrashing Vines | Vulnerability against armoured bosses, then Thrashing Vines |
+| Act 4 | Greater Jeweller's Orb (Ngakanu); +30% Energy Shield from the Great White One | Entangle 20: Zenith II, Accelerated Growth, Rapid Casting II, Considered Casting. Thrashing Vines 20: Concentrated Area, Accelerated Growth, Rapid Casting II. Thunderstorm 20: Magnified Area II, Shock. Ravenous Swarm 20: Armour Demolisher II, Feeding Frenzy II. | Same as Act 3 | Same as Act 3 |
+| Acts 5-6 | Cast on Critical; 40 Spirit from The Blighted (optional Act 5 quest, Blighted Crypt) | Cast on Critical + Thunderstorm, Magnified Area II, Shock, so storms water your plants by themselves; aim for Thunderstorm level 18 including + spell levels. Entangle: Zenith II, Accelerated Growth, Heft, Physical Mastery. Thrashing Vines: Concentrated Area, Rapid Casting II, Heft, Physical Mastery. | Entangle; Cast on Critical handles the storms | Thrashing Vines, with Vulnerability |
+| Maps | Sigil of Power | Same gems. Screamcatcher is the cheap unique staff. | Same | One Thrashing Vines per boss, then three Entangles per Vines, standing in Sigil of Power |
+
+**Weapons while levelling:** a staff, or a wand and focus, with + levels to physical or all spells. In 1.0 staves top out at +4 to all spells (was +6), wands at +3 and a focus at +1. Then look for spell damage, damage as extra lightning, cast speed, life, and whichever resistance the next boss needs. A Voltaic Staff (Lightning Bolt) helps on early bosses.
+
+**Spirit (100 total in the campaign):** 30 from the King in the Mists (Act 1) runs Ravenous Swarm. 30 from the Bog Witch (Act 3) runs Attrition. 40 from The Blighted in Act 5 is optional, so don't skip it.
+
+## Gear and resistances by act
+
+Raxx levels with a Voltaic Staff the whole campaign and swaps to Screamcatcher at the end. These are the rough targets his 1.0 guide gives for each act.
+
+| Stage | Staff | Runes | Life | Resistances |
+|---|---|---|---|---|
+| Act 1 | Voltaic Staff, 14% cast speed, +1 spell levels | 1 Lesser Iron Rune | +20 | 11% |
+| Act 2 | Voltaic Staff, 19% cast speed, 44% spell damage, +2 physical spell levels | 2 Lesser Iron Runes | +40 | 16% |
+| Act 3 | Voltaic Staff, 24% cast speed, 51% spell damage, +3 physical spell levels | 2 Iron Runes | +80 | 21% |
+| Act 4 | Voltaic Staff, 29% cast speed, 58% spell damage, +3 spell levels | 2 Iron Runes | +42 | 31% |
+| Acts 5-6 | Screamcatcher | 2 Greater Iron Runes | +42 | 31% |
+
+**Boss checks:** the Act 1 end boss hits with cold, so stack Cold Resistance, take a Sapphire Charm and aim for level 14. Jamanra in Act 2 is lightning, so bring a Topaz Charm and have about 30% in all three resistances by the end of Act 2. A Changeling Talisman with Pounce on weapon set 2 is an optional movement skill.
+
+## Campaign route
+
+For the zone-by-zone route through all six acts, use [poe2leveling.com](https://poe2leveling.com/). The passive points this tree's levels assume come from these kills and quests in the later acts: The Blind Beast (Act 4, Isle of Kin), Armando (Act 5, Den of Pleasure), Oriana and Doryani (Act 6, Ziggurat Refuge). Each gives 2 points.
+
+## Ascendancy
+
+Each trial gives 2 points, and each notable needs one small node in front of it. Acts 5 and 6 have no trial, so the 3rd and 4th come from endgame trials.
+
+| Trial | When | Take |
+|---|---|---|
+| 1st | Act 2, Trial of the Sekhemas (area level 22) | Critical Damage Bonus on You, then **The Lesser Harm** |
+| 2nd | Act 3, Temple of Chaos (area level 38) | Critical Hit Chance, then **Forced Outcome** (Inevitable Critical Hits) |
+| 3rd | Endgame trial | Passive Point (+1 tree point), then **The Unseen Path** |
+| 4th | Endgame trial | Spell Damage, then **Fateful Vision** (grants Align Fate) |
+
+## Where the 1.0 guides differ
+
+The three 1.0 guides agree on the core, but differ on a few picks. This guide follows ConquestCapped and Raxx, so treat these as options.
+
+| Topic | This guide | Other options |
+|---|---|---|
+| Notable timing | Crypt Keeper, Touch of the Grave and Might of the Ossuary around levels 54-58 | Raxx takes those three plus Shredding Force in Act 4, then Radial Force, Excruciation and Tempered Mind in Acts 5-6. Same notables, slightly different order. |
+| First ascendancy | The Lesser Harm | Raxx says Fateful Vision first is also fine |
+| 3rd and 4th ascendancy | The Unseen Path, then Fateful Vision | PoE Source takes Fateful Vision 3rd and Converging Paths 4th |
+| Ravenous Swarm supports | Armour Demolisher, then Feeding Frenzy | PoE Source uses Comorbidity and Corrosion |
+| Bog Witch Spirit | Attrition, with Vulnerability on bosses | PoE Source uses Blasphemy with Enfeeble |
+| Level 5 gem from the Executioner | Bonestorm at level 14 | PoE Source cuts Thunderstorm from it at level 14 instead |
+| First passives | Wasting Casts, then respec to Wildsurge | PoE Source takes Raw Power first, then Wildsurge at level 14 |
+
+## What changed from older guides
+
+Pre-1.0 guides (like Raxx's 0.5 guide on Mobalytics) still have the right shape, but these details are different in 1.0.
+
+| Older guides said | In 1.0 |
+|---|---|
+| Branching Fissures on Entangle | Removed from the game; use Rapid Casting I |
+| Accelerated Growth II | Renamed Malignant Growth |
+| Drop Ravenous Swarm in Act 3 | Keep it: it attacks 40% faster, no longer expires, and breaks Armour from gem level 4 |
+| Blasphemy with a curse on the Bog Witch's Spirit | Attrition, with Vulnerability for armoured bosses |
+| Fateful Vision first, Forced Outcome second | The Lesser Harm, Forced Outcome, The Unseen Path, Fateful Vision. Forced Outcome now has 50% less crit bonus per missed crit. |
+| 3rd and 4th ascendancy from Interlude trials | Interludes are gone; those points come from endgame trials |
+| +40 Spirit at Kriar Village (Interlude) | Same skull, now from The Blighted (Act 5) |
+| Cast on Critical in Act 4 | Arrives in Acts 5-6; its buff gives 10% crit chance (was 20%) |
+| Staves up to +6 to spells | Up to +4 (wands +3, focus +1) |
+| Acts 1-4 plus three Interludes | Acts 1-6, area levels up to 64; campaign XP adjusted so you fall behind less |
+| Contagion quality: 50% more area | 20% more area |
+| Bonestorm quality: chance to keep charges | 60% more Impale magnitude |
+
+Flask recovery and charge passives are roughly 2 to 2.5 times stronger, and belts can have up to 6 charm slots, so flask nodes near your path are worth a point. The patch summaries don't list changes to Entangle, Wildsurge Incantation or Thunderstorm, so they look unchanged.
+
+## Verified vs my own pathing
+
+- **Verified:** every node name, stat line and connection comes from the 1.0 passive tree file in Path of Building's PoE2 repository (tree version 1\_0, pulled 15 Dec 2026). The Druid names for the two switched notables come from that file too.
+- **From the guide:** which notables to take, the act they belong to, the Wildsurge priority, the skill setup and the ascendancy order are from ConquestCapped's 1.0 guide (13 Dec 2026 rework).
+- **My own choice:** the exact route between notables (shortest path, with ties broken toward spell, plant, mana and ES nodes), taking Wasting Casts before Wildsurge, and the order inside each act.
+- **Estimates:** the level column assumes all 24 campaign passive points, collected around the usual point in each act. Act area levels are from outputlag's 1.0 campaign page.
+- **Not tested:** I built the import code to Path of Building's format but could not open it in Path of Building here. If it fails to import, the tables still work on their own.
+
+## Sources
+
+- [ConquestCapped: Plant Oracle build (1.0)](https://conquestcapped.com/guides/path-of-exile-2/plants-oracle-build/)
+- [Ninth Sky: Plant Oracle Druid (Raxx's 1.0 build)](https://ninthskygames.com/en/poe2/guides/plant-oracle-druid) (gem levels, supports, gear and boss checks per act)
+- [PoE2 Source: Plant Oracle Druid (1.0)](https://poe2source.com/build-guides/plant-oracle-druid) (Act 1 supports and alternatives)
+- [poe2leveling.com](https://poe2leveling.com/) (Acts 1-6 route and passive point sources)
+- [ConquestCapped: 1.0 patch notes summary](https://conquestcapped.com/guides/path-of-exile-2/patch-notes-1-0/)
+- [ConquestCapped: 1.0 campaign](https://conquestcapped.com/guides/path-of-exile-2/campaign/) and [campaign passive points](https://conquestcapped.com/guides/path-of-exile-2/permanent-stats/)
+- [outputlag: 1.0 patch notes](https://outputlag.com/guides/path-of-exile-2-1-0-patch-notes-changes/), [1.0 campaign acts and levels](https://outputlag.com/guides/path-of-exile-2-1-0-campaign-acts-zones-bosses/) and [1.0 Spirit sources](https://outputlag.com/guides/path-of-exile-2-how-to-increase-spirit-1-0/)
+- [Exiles Base: searchable 1.0 patch notes](https://exilesbase.com/poe2/patch-notes/1.0.0)
+- [Mobalytics: Raxx 0.5 Plant Oracle levelling](https://mobalytics.gg/poe-2/builds/plant-oracle-druid-leveling-build-guide) (pre-1.0, compared)
+- [Path of Building PoE2 (tree data)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)

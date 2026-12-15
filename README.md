@@ -25,6 +25,12 @@ build view, run timer), plus:
   panels, Fontin small caps, striped lists. The old look is still under
   Settings > theme ("Compass"). Fontin fonts as bundled by Exiled Exchange 2.
 
+- **Guide tab (PoE2).** The Plant Oracle levelling guide, rendered from
+  `guides/builds/plant-oracle.md`. The app fetches that file from GitHub each
+  time the tab opens, so updating the guide is just a push (no release).
+  To refresh it from the Claude Doc: read the doc tab node, save its `xml`
+  to a file, then `python3 -I tools/doc-xml-to-md.py doc.xml > guides/builds/plant-oracle.md`.
+
 ## Getting the installer
 
 Every push to `main` runs **Actions > Build Windows installer**. Open the

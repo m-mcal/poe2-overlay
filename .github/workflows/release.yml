@@ -9,6 +9,10 @@ on:
   push:
     branches:
       - main
+    # Guide text is fetched live by the app, so guide-only pushes don't need a release.
+    paths-ignore:
+      - 'guides/builds/**'
+      - 'tools/doc-xml-to-md.py'
   workflow_dispatch:
 
 permissions:

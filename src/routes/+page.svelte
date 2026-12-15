@@ -10,6 +10,7 @@
   import { account } from '#lib/account.svelte.js';
   import PoeFrame from '#lib/components/PoeFrame.svelte';
   import CampaignGuide from '#lib/components/CampaignGuide.svelte';
+  import BuildGuide from '#lib/components/BuildGuide.svelte';
   import PermanentRewards from '#lib/components/PermanentRewards.svelte';
   import StashRegex from '#lib/components/StashRegex.svelte';
   import PoE1Regex from '#lib/components/PoE1Regex.svelte';
@@ -158,6 +159,7 @@
   const ADDONS_LABEL = 'Add-ons';
   type MainViewId =
     | 'campaign'
+    | 'guide'
     | 'rewards'
     | 'stash'
     | 'crafting'
@@ -174,7 +176,7 @@
   // guide (+ addons, which are game-agnostic) plus its own auto-split timer
   // (poe1CampaignTimer, driven by area-id act prefixes rather than PoE2's
   // scene-name table — see SpeedrunTimer.svelte for the gameMode branch).
-  const POE2_TABS: MainViewId[] = ['campaign', 'rewards', 'stash', 'crafting', 'timer', 'build', 'addons'];
+  const POE2_TABS: MainViewId[] = ['campaign', 'guide', 'rewards', 'stash', 'crafting', 'timer', 'build', 'addons'];
   const POE1_TABS: MainViewId[] = ['leveling', 'gems', 'tree', 'stash', 'timer', 'addons'];
   const visibleTabs = $derived<MainViewId[]>(gameMode.current === 'poe1' ? POE1_TABS : POE2_TABS);
 
@@ -2787,6 +2789,15 @@
               type="button"
             >{m.nav_campaign()}</button>
           {/if}
+          {#if visibleTabs.includes('guide')}
+            <button
+              class="view-tab"
+              class:active={mainView === 'guide'}
+              onclick={() => (mainView = 'guide')}
+              title="Plant Oracle levelling guide"
+              type="button"
+            >Guide</button>
+          {/if}
           {#if visibleTabs.includes('leveling')}
             <button
               class="view-tab"
@@ -2919,10 +2930,12 @@
         <!-- Tab content -->
         <div
           class="view-content"
-          class:hide-scrollbar={mainView === 'campaign' || mainView === 'rewards' || mainView === 'crafting' || mainView === 'leveling'}
+          class:hide-scrollbar={mainView === 'guide' || mainView === 'campaign' || mainView === 'rewards' || mainView === 'crafting' || mainView === 'leveling'}
         >
           {#if mainView === 'campaign'}
             <CampaignGuide />
+          {:else if mainView === 'guide'}
+            <BuildGuide />
           {:else if mainView === 'leveling'}
             <PoE1LevelingGuide />
           {:else if mainView === 'tree'}
