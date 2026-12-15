@@ -32,7 +32,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZFNzU2RDJEN0IwNTNEMTIKUldRU1BRVjdMVzExYm56bjl5Q2JDS2dFTitkUXo4SzRCZUlXdFhMVDlUdmhWQ2QwRGFyYVQ3MDgK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDAyNjc4NTJEMERGRkNGNjIKUldSaXovOE5MWVZuQWlPelNadzBBMitNRU9mOWVVTFNCZmx5a3NQU0xDMjFJc0RQTGFIK1pSTG4K",
       "endpoints": [
         "https://github.com/m-mcal/poe2-overlay/releases/latest/download/latest.json"
       ]
