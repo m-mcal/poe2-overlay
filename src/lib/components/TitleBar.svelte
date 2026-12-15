@@ -18,7 +18,7 @@
   // Wordmark: render the "Exile" half bone-white, keep "Compass" red. Falls back
   // to the plain red title for any name that doesn't end in "Compass".
   const wordmark = $derived.by(() => {
-    const m = title.match(/^(.*?)(compass|overlay)$/i);
+    const m = title.replace(/^PoE2Overlay$/, 'PoE2 Overlay').match(/^(.*?)(compass|overlay)$/i);
     return m ? { lead: m[1], rest: m[2] } : { lead: '', rest: title };
   });
 

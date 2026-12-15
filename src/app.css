@@ -150,6 +150,68 @@
 :root[data-theme='exchange'] .zone-group:nth-child(odd) {
   background: #353f52;
 }
+/* ── Exchange layout: compact chrome ──────────────────────────────── */
+/* Slim title bar (48px -> 32px) with a smaller wordmark. */
+:root[data-theme='exchange'] .titlebar {
+  height: 32px;
+  padding: 0 4px 0 10px;
+  background: #1a202c;
+  border-bottom-color: #2d3748;
+}
+:root[data-theme='exchange'] .titlebar .app-title {
+  font-family: 'Fontin', var(--font-ui);
+  font-size: 13px;
+  font-weight: bold;
+}
+:root[data-theme='exchange'] .titlebar .brand-mark {
+  width: 13px;
+  height: 13px;
+}
+:root[data-theme='exchange'] .titlebar .ctrl-btn {
+  width: 26px;
+  height: 26px;
+}
+/* No double frame around the content; tighter page padding. */
+:root[data-theme='exchange'] .pf-root {
+  border: none;
+}
+:root[data-theme='exchange'] .content {
+  padding: 8px 10px 8px;
+}
+:root[data-theme='exchange'] .view-wrapper {
+  gap: 8px;
+}
+/* EE2-style tabs: flat text tabs on a strip, active one lifted and
+   underlined in the accent, instead of a row of filled boxes. */
+:root[data-theme='exchange'] .view-tabs {
+  gap: 0;
+  background: #1a202c;
+  border-bottom: 1px solid #4a5568;
+  border-radius: 4px 4px 0 0;
+}
+:root[data-theme='exchange'] .view-tab {
+  height: 30px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: #a0aec0;
+  font-size: 13px;
+  font-weight: normal;
+  margin-bottom: -1px;
+}
+:root[data-theme='exchange'] .view-tab:hover {
+  color: #edf2f7;
+  background: #2d3748;
+}
+:root[data-theme='exchange'] .view-tab.active {
+  color: #f6e05e;
+  background: #2d3748;
+  border-bottom-color: #d69e2e;
+}
+:root[data-theme='exchange'] .tab-options-btn {
+  height: 30px;
+}
 :root[data-theme='exchange'] ::-webkit-scrollbar {
   width: 10px;
 }
