@@ -290,7 +290,8 @@
         {
           "id": "dsh_5",
           "text": "Interact with the Runestone, summon Farrow and talk to him",
-          "optional": true
+          "optional": true,
+          "notes": ["Part of Farrow's Runeseeker quest, which stays in 1.0: finishing it in Act 4 unlocks the Verisium Anvil for runeforging"]
         },
         {
           "id": "dsh_6",
