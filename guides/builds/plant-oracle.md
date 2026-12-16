@@ -143,6 +143,45 @@ Once you hit maps, keep going to these nine, in this order, and refund Boundless
 | **Sudden Escalation** | 112 | 8% increased Cast Speed if you've dealt a Critical Hit Recently / 25% increased Spell Damage if you've dealt a Critical Hit Recently |
 | **Cut to the Bone** | 120 | 25% increased Critical Spell Damage Bonus / 40% increased Magnitude of Impales inflicted with Spells |
 
+## Endgame reference builds
+
+As of 16 Dec 2026, the only 1.0 endgame Plant Oracle with a full tree and per-slot gear is [Ninth Sky’s write-up of Raxx’s build](https://ninthskygames.com/en/poe2/guides/plant-oracle-druid) (cheap tier, updated 13 Dec). Its 26 non-ascendancy notables are exactly the ones in this guide’s endgame tree set, and it uses the same ascendancy order. No 1.0 guide uses a shield.
+
+| Guide | Version | What it covers for endgame | Main hand / offhand |
+|---|---|---|---|
+| [Ninth Sky (Raxx), cheap tier](https://ninthskygames.com/en/poe2/guides/plant-oracle-druid) | 1.0, 13 Dec | Tree (121 of 124 points), gems, per-slot gear, runes, jewels, charms | Druidic Staff; says a wand + offhand with the same stats also works |
+| [Ninth Sky (Raxx), expensive and mirror tiers](https://ninthskygames.com/en/poe2/guides/plant-oracle-druid) | 0.5, not valid on the 1.0 tree | Headhunter, Kalandra’s Touch and other chase uniques | Bone Wand + Tasalian Focus |
+| [ConquestCapped](https://conquestcapped.com/guides/path-of-exile-2/plants-oracle-build/) | 1.0, 13 Dec | Endgame notables and stat priority, no per-slot gear or jewels | Staff, or wand + focus |
+| [PoE Source](https://poe2source.com/build-guides/plant-oracle-druid) | 1.0, 13 Dec | Stops at early maps | Staff, or wand + focus |
+| [Raxx on Mobalytics](https://mobalytics.gg/poe-2/builds/plant-druid-oracle-endgame-guide) | Retitled 1.0 | Could not be read from here; the cached copy is still the 0.5 page | Not checked |
+
+This guide’s endgame set still has Boundless Growth allocated even though the notes above say to refund it. It is a dead end on the tree, so refunding it frees one point with no pathing change.
+
+### Raxx 1.0 gear targets (Ninth Sky, cheap tier)
+
+| Slot | Base | Mods to aim for |
+|---|---|---|
+| Weapon set 1 | Druidic Staff (or Screamcatcher, cheap, but no Shock) | +5 Physical Spell levels, 88% more Spell Damage, 55% damage as extra Lightning, 43% Cast Speed, 90% Spell Crit Chance, 53% Crit Spell Damage Bonus |
+| Weapon set 2 | Chiming Staff | +5 all Spell levels, Cast Speed (only for Sigil of Power) |
+| Helmet | Ancestral Tiara | ES, 35% crit chance, ES recharge, mana, rarity |
+| Body | Sacramental Robe | ES, +57 Spirit, Chaos and Lightning res, 48% less crit damage taken |
+| Gloves | Sirenscale Gloves | ES, 35% crit chance, 35% crit damage bonus, +180 mana, rarity |
+| Boots | Sekhema Sandals | 35% movement speed, ES, Chaos res, ES recharge, rarity |
+| Amulet | Lunar Amulet, anoint Acceleration | +3 all Spell levels, Spell Damage, Cast Speed, crit damage bonus, ES |
+| Ring 1 | Amethyst Ring | Chaos res, life, mana, 28% Cast Speed, rarity |
+| Ring 2 | Amethyst Ring | All three elemental res, life, mana, rarity |
+| Belt | Linen Belt | +225 life, all three elemental res, +180 mana, armour |
+
+- **Runes:** Hedgewitch Assandra’s Rune of Wisdom or Saqawal’s Rune of the Sky in the weapon, Idol of Eeshta or Perfect Iron Rune in the helmet, two Perfect Iron Runes in the body, Fenumus’ Rune of Spinning or Thane Grannell’s Rune of Mastery in the gloves, Farrul’s Rune of the Chase or Perfect Iron Rune in the boots.
+- **Jewels:** four rare Sapphires with 8-12% Spell Damage, 5-15% Plant Skill damage, 2-4% Cast Speed and 12-18% Crit Spell Damage Bonus.
+- **Charms and flasks:** Stone, Thawing and Staunching Charms, Ultimate Life Flask, Lavianga’s Spirits (its effect is always on).
+- **Gems:** Entangle with Zenith II, Accelerated Growth, Heft, Physical Mastery, Rapid Casting II. Thrashing Vines with Rapid Casting II, Physical Mastery, Considered Casting, Concentrated Area, Heft. Cast on Critical + Thunderstorm (level 18 after your + levels) with Shock, Efficiency II, Boundless Energy II, Zenith II. Mana Remnants with Clarity II, Harmonic Remnants II, Remnant Potency I. Sigil of Power on weapon set 2. Vulnerability with Heightened Curse, Prolonged Duration III, Efficiency II. Spirit used: 130.
+- **ConquestCapped differs on:** Ravenous Swarm with Armour Demolisher I and Attrition from the Bog Witch’s Spirit, and Brutality I on Entangle unless your gear has damage gained as extra elements. Its gear advice is life and resistances first, then ES, with chaos resistance pushed toward 75%.
+
+### On wand + shield
+
+Every damage roll on the staff above has to come from the wand alone, because a shield rolls block, defences, life and resistances, not the spell mods a focus gets. Sigil of Power still works, since it sits on the Chiming Staff in weapon set 2. No 1.0 guide has tested a shield setup yet, so expect less damage than these numbers in exchange for block.
+
 ## Skills by stage
 
 Entangle is your main skill the whole way. Thunderstorm, Thrashing Vines and Bonestorm go on top of it as you get them. Gem levels and supports below are from Raxx's 1.0 setup (written up by Ninth Sky), which matches ConquestCapped's. Level up gems in this order: Entangle, then Thrashing Vines, then Thunderstorm.
