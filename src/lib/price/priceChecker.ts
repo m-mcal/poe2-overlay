@@ -1,5 +1,5 @@
 // Ported from Qutm (github.com/Vyary/qutm, Apache-2.0). See LICENSES/qutm-Apache-2.0.txt.
-import { priceHttp } from './http.js';
+import { tradeHttp } from './tradeHttp.js';
 import { debug } from './log.js';
 import { league } from './league.js';
 import { RateLimiter, updateTimes } from './rateLimiter.js';
@@ -55,7 +55,8 @@ export async function priceCheck(query: string): Promise<PriceCheckResult> {
   const wait = RateLimiter();
   if (wait) return { prices: [], timeout: wait };
 
-  const search = await priceHttp(
+  const search = await tradeHttp(
+    'trade search',
     'POST',
     `https://www.pathofexile.com/api/trade2/search/poe2/${encodeURIComponent(league())}`,
     query,
@@ -69,7 +70,8 @@ export async function priceCheck(query: string): Promise<PriceCheckResult> {
   const sq: SearchResult = JSON.parse(search.body);
   if (!sq.result?.length) return { prices: [], timeout: 0, searchId: sq.id, total: 0 };
 
-  const fetched = await priceHttp(
+  const fetched = await tradeHttp(
+    'trade fetch',
     'GET',
     `https://www.pathofexile.com/api/trade2/fetch/${sq.result.slice(0, 10).join(',')}?query=${sq.id}`,
   );
