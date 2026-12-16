@@ -2145,9 +2145,11 @@ async fn create_widget_window(
     }
 
     let url = tauri::WebviewUrl::App(format!("widget?widget={widget}").into());
+    // The zone layout widget also lists the zone's campaign notes under the map.
+    let (w, h) = if widget == "zone-layout" { (340.0, 600.0) } else { (320.0, 260.0) };
     let window = tauri::WebviewWindowBuilder::new(&app, &label, url)
         .title(APP_NAME)
-        .inner_size(320.0, 260.0)
+        .inner_size(w, h)
         .decorations(false)
         .transparent(want_transparent())
         .always_on_top(true)

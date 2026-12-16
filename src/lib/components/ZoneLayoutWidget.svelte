@@ -7,6 +7,7 @@
   import { listen } from '@tauri-apps/api/event';
   import { persistGet, persistSet } from '#lib/persist.js';
   import layoutsJson from '#lib/data/zoneLayouts.poe2.json';
+  import ZoneNotes from './ZoneNotes.svelte';
 
   interface LayoutIcon {
     id: string;
@@ -134,6 +135,7 @@
       </div>
     </div>
   {/if}
+  <ZoneNotes />
 </div>
 
 <style>
@@ -141,6 +143,17 @@
     display: flex;
     flex-direction: column;
     height: 100%;
+  }
+
+  .zone-layout > :global(.zone-notes) {
+    flex: 0 1 auto;
+    max-height: 55%;
+  }
+
+  .zone-layout > :global(.zone-notes:first-child),
+  .zone-layout > .hint + :global(.zone-notes) {
+    max-height: none;
+    flex: 1;
   }
 
   .hint {
