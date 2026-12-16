@@ -241,6 +241,20 @@ Raxx levels with a Voltaic Staff the whole campaign and swaps to Screamcatcher a
 
 For the zone-by-zone route through all six acts, use [poe2leveling.com](https://poe2leveling.com/). The passive points this tree's levels assume come from these kills and quests in the later acts: The Blind Beast (Act 4, Isle of Kin), Armando (Act 5, Den of Pleasure), Oriana and Doryani (Act 6, Ziggurat Refuge). Each gives 2 points.
 
+## Campaign choices
+
+The 1.0 campaign has five permanent choices, all in Acts 2 to 4. Act 1, Act 5 and Act 6 have none. Guides disagree on whether the Venom Draught, Shark Fin and tattoo picks can be changed later, so treat those three as final. Options are from [ConquestCapped's permanent stats page](https://conquestcapped.com/guides/path-of-exile-2/permanent-stats/) and [outputlag's buff checklist](https://outputlag.com/guides/path-of-exile-2-permanent-campaign-buffs-rewards-checklist/); the picks are mine, based on how this build plays.
+
+| Act | Where | Options | Pick for this build | Why |
+|---|---|---|---|---|
+| 2 | Valley of the Titans altar (place the Kabala and Sun Clan relics) | +1 charm slot, plus 30% increased charm charges gained or 30% increased charm effect duration | **Charm charges gained** | Your charms fire more often. You can swap it at the altar later. |
+| 3 | The Venom Crypts (give the Corpse-snake Venom to Servi) | 25% increased Stun Threshold, 30% increased Elemental Ailment Threshold, or 25% increased Mana Regeneration Rate | **Mana Regeneration** | Entangle, Thunderstorm and Thrashing Vines all cost mana, and the tree's Aspiring Genius path already builds into mana regen. |
+| 4 | Abandoned Prison chapel (Goddess of Justice, needs the Chapel Key) | 30% increased Life or Mana recovery from flasks | **Mana** | Keeps you casting during long boss fights. You can swap it later. |
+| 4 | Whakapanu Island (kill the Great White One, give the Shark Fin to Kaimana) | Kaom's Lesson: 30% increased Armour, Evasion and Energy Shield. Rakiata's Lesson: elemental Armour, Deflection and faster Energy Shield recharge. | **Kaom's Lesson** | This is the +30% Energy Shield that Raxx takes, and the build moves into Energy Shield gear. |
+| 4 | Halls of the Dead (Tawhoa's, Tasalio's and Ngamahu's Tests) | Each tattoo: +5 to an attribute or +5% to a resistance (Dexterity or Lightning, Intelligence or Cold, Strength or Fire) | **All three resistances** | Resistances are tight through Acts 4-6, and the tree's attribute nodes cover your Intelligence and Strength. Take Intelligence on Tasalio's only if a gem or staff is short on it. |
+
+**Don't miss these (no choice, but optional):** +40 Spirit from The Blighted in the Blighted Crypt, and 5% increased maximum Life from the Mysterious Vial in The Cisterns, both in Act 5.
+
 ## Ascendancy
 
 Each trial gives 2 points, and each notable needs one small node in front of it. Acts 5 and 6 have no trial, so the 3rd and 4th come from endgame trials.
