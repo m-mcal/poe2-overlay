@@ -172,6 +172,12 @@
         guideState.expandedActs.delete(act.number);
         changed = true;
       }
+      for (const z of act.zones) {
+        if (zoneDone(z) && guideState.expandedZones.has(z.id)) {
+          guideState.expandedZones.delete(z.id);
+          changed = true;
+        }
+      }
     }
     const autoZone = campaignAutoProgress.enabled ? campaignAutoProgress.activeZoneId : null;
     const autoAct = autoZone ? CAMPAIGN_DATA.find((a) => a.zones.some((z) => z.id === autoZone)) : undefined;
@@ -184,8 +190,10 @@
       guideState.expandedActs.add(target.number);
       changed = true;
     }
+    const autoZoneOpen =
+      autoAct === target && autoZone && !zoneDone(target.zones.find((z) => z.id === autoZone)!);
     const zone =
-      (autoAct === target && autoZone) ||
+      (autoZoneOpen && autoZone) ||
       target.zones.find((z) => !zoneDone(z))?.id;
     if (zone && !guideState.expandedZones.has(zone)) {
       guideState.expandedZones.add(zone);
@@ -199,11 +207,15 @@
     }
   }
 
-  // Run once after load, then again whenever an act flips to finished
-  // (e.g. its ✓ button or the last objective), moving on to the next one.
+  // Run once after load, then again whenever a zone or act flips to finished
+  // (its ✓ button, the last objective, or auto-tick): finished sections fold
+  // shut and the guide moves on to the next one.
   let lastDoneCount: number | null = null;
   $effect(() => {
-    const doneCount = CAMPAIGN_DATA.filter((a) => actDone(a)).length;
+    const doneCount = CAMPAIGN_DATA.reduce(
+      (n, a) => n + (actDone(a) ? 1 : 0) + a.zones.filter((z) => zoneDone(z)).length,
+      0,
+    );
     untrack(() => {
       if (lastDoneCount === null || doneCount > lastDoneCount) focusCurrent();
       lastDoneCount = doneCount;
@@ -239,6 +251,12 @@
       if (owningAct && !guideState.expandedActs.has(owningAct.number)) {
         guideState.expandedActs.add(owningAct.number);
         changed = true;
+      }
+      const activeZone = owningAct?.zones.find((z) => z.id === activeZoneId);
+      if (activeZone && zoneDone(activeZone)) {
+        if (changed) saveState();
+        focusCurrent();
+        return true;
       }
       if (!guideState.expandedZones.has(activeZoneId)) {
         guideState.expandedZones.add(activeZoneId);
