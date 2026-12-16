@@ -147,14 +147,77 @@ Once you hit maps, keep going to these nine, in this order, and refund Boundless
 
 Entangle is your main skill the whole way. Thunderstorm, Thrashing Vines and Bonestorm go on top of it as you get them. Gem levels and supports below are from Raxx's 1.0 setup (written up by Ninth Sky), which matches ConquestCapped's. Level up gems in this order: Entangle, then Thrashing Vines, then Thunderstorm.
 
-| Stage | Get | Gems and supports | Clear packs | Bosses |
-|---|---|---|---|---|
-| Act 1 | Entangle (Renly's quest), Contagion, Volcano, Frost Bomb; Ravenous Swarm (level 4 Spirit gem, after the King in the Mists); Bonestorm at level 14 (Executioner's level 5 gem) | Entangle 5: Unleash, Brutality I. Contagion 5: Unleash, Swift Affliction I. Volcano 4: Burgeon I, Controlled Destruction. Frost Bomb 3: none. Ravenous Swarm 4: Armour Demolisher I, Brutality I. Bonestorm 5 takes Volcano's supports. | Contagion on the weakest enemy, then Entangle the pack | Frost Bomb for Exposure, Entangle, then channel Volcano or Bonestorm fully |
-| Act 2 | Accelerated Growth support, level 2 (Vastiri Outskirts camp); Thunderstorm (Zarka, after Rathbreaker); a Storm Rune for Shock | Entangle 8: Zenith I, Accelerated Growth. Thunderstorm 8: Magnified Area I, Shock. Ravenous Swarm 8: Armour Demolisher I, Brutality II. Bonestorm 8: Burgeon I, Controlled Destruction. Contagion 8 until Entangle and Thunderstorm clear alone. Wildsurge Incantation (point 18) makes Entangle and Thunderstorm cost 50% less. | Entangle, then Thunderstorm on top so the plants overgrow and burst | Same layering, with Bonestorm for burst |
-| Act 3 | Thrashing Vines from your first level 9 uncut gem; 30 Spirit from the Bog Witch; Lesser Jeweller's Orb (Sandswept Marsh camp) | Entangle 11: Zenith II, Accelerated Growth, Rapid Casting I. Thrashing Vines 11: Accelerated Growth, Concentrated Area, Rapid Casting I. Thunderstorm 11: Magnified Area I, Shock. Ravenous Swarm: Armour Demolisher II, Feeding Frenzy I. Attrition 10 on the Bog Witch's Spirit. Vulnerability: Efficiency I, Prolonged Duration II. Drop Bonestorm. | Entangle, Thunderstorm, Thrashing Vines | Vulnerability against armoured bosses, then Thrashing Vines |
-| Act 4 | Greater Jeweller's Orb (Ngakanu); +30% Energy Shield from the Great White One | Entangle 20: Zenith II, Accelerated Growth, Rapid Casting II, Considered Casting. Thrashing Vines 20: Concentrated Area, Accelerated Growth, Rapid Casting II. Thunderstorm 20: Magnified Area II, Shock. Ravenous Swarm 20: Armour Demolisher II, Feeding Frenzy II. | Same as Act 3 | Same as Act 3 |
-| Acts 5-6 | Cast on Critical; 40 Spirit from The Blighted (optional Act 5 quest, Blighted Crypt) | Cast on Critical + Thunderstorm, Magnified Area II, Shock, so storms water your plants by themselves; aim for Thunderstorm level 18 including + spell levels. Entangle: Zenith II, Accelerated Growth, Heft, Physical Mastery. Thrashing Vines: Concentrated Area, Rapid Casting II, Heft, Physical Mastery. | Entangle; Cast on Critical handles the storms | Thrashing Vines, with Vulnerability |
-| Maps | Sigil of Power | Same gems. Screamcatcher is the cheap unique staff. | Same | One Thrashing Vines per boss, then three Entangles per Vines, standing in Sigil of Power |
+### Act 1
+
+**New this act:** Entangle (Renly's quest), Contagion, Volcano, Frost Bomb. Ravenous Swarm from the level 4 Spirit gem after the King in the Mists. Bonestorm at level 14 from the Executioner's level 5 gem.
+
+| Skill | Gem level | Supports | Use it for |
+|---|---|---|---|
+| Entangle | 5 | Unleash, Brutality I | Main skill, clears packs |
+| Contagion | 5 | Unleash, Swift Affliction I | Cast on the weakest enemy first |
+| Volcano | 4 | Burgeon I, Controlled Destruction | Boss damage, channel fully |
+| Frost Bomb | 3 | None | Exposure on bosses |
+| Ravenous Swarm | 4 | Armour Demolisher I, Brutality I | Breaks Armour on elites and bosses you stand near |
+| Bonestorm | 5 | Burgeon I, Controlled Destruction | Replaces Volcano at level 14 |
+
+**Packs:** Contagion on the weakest enemy, then Entangle. **Bosses:** Frost Bomb, Entangle, then channel Volcano or Bonestorm.
+
+### Act 2
+
+**New this act:** Accelerated Growth support, level 2 (Vastiri Outskirts camp). Thunderstorm (Zarka, after Rathbreaker). A Storm Rune for Shock. Wildsurge Incantation (point 18) makes Entangle and Thunderstorm cost 50% less.
+
+| Skill | Gem level | Supports | Use it for |
+|---|---|---|---|
+| Entangle | 8 | Zenith I, Accelerated Growth | Main skill |
+| Thunderstorm | 8 | Magnified Area I, Shock | Cast on top of plants so they overgrow and burst |
+| Ravenous Swarm | 8 | Armour Demolisher I, Brutality II | Armour Break |
+| Bonestorm | 8 | Burgeon I, Controlled Destruction | Boss burst |
+| Contagion | 8 | Unleash, Swift Affliction I | Drop once Entangle and Thunderstorm clear alone |
+
+**Packs and bosses:** Entangle, then Thunderstorm on top. Bonestorm for extra boss damage.
+
+### Act 3
+
+**New this act:** Thrashing Vines from your first level 9 uncut gem. 30 Spirit from the Bog Witch. Lesser Jeweller's Orb (Sandswept Marsh camp) for a third support on Entangle. Drop Bonestorm.
+
+| Skill | Gem level | Supports | Use it for |
+|---|---|---|---|
+| Entangle | 11 | Zenith II, Accelerated Growth, Rapid Casting I | Main skill |
+| Thrashing Vines | 11 | Accelerated Growth, Concentrated Area, Rapid Casting I | Single-target boss damage |
+| Thunderstorm | 11 | Magnified Area I, Shock | On top of plants |
+| Ravenous Swarm | Any (guide gives none) | Armour Demolisher II, Feeding Frenzy I | Armour Break |
+| Attrition | 10 | None (Spirit) | Runs all the time on the Bog Witch's Spirit |
+| Vulnerability | Any (guide gives none) | Efficiency I, Prolonged Duration II | Armoured bosses |
+
+**Bosses:** Vulnerability, then Thrashing Vines, weaving in Entangle and Thunderstorm. Level gems in this order: Entangle, Thrashing Vines, Thunderstorm.
+
+### Act 4
+
+**New this act:** Greater Jeweller's Orb (Ngakanu) for a fourth support on Entangle. Take +30% Energy Shield from the Great White One.
+
+| Skill | Gem level | Supports | Use it for |
+|---|---|---|---|
+| Entangle | 20 | Zenith II, Accelerated Growth, Rapid Casting II, Considered Casting | Main skill |
+| Thrashing Vines | 20 | Concentrated Area, Accelerated Growth, Rapid Casting II | Bosses |
+| Thunderstorm | 20 | Magnified Area II, Shock | On top of plants |
+| Ravenous Swarm | 20 | Armour Demolisher II, Feeding Frenzy II | Armour Break |
+| Attrition | 10 | None (Spirit) | Always on |
+
+### Acts 5-6
+
+**New this act:** Cast on Critical. 40 Spirit from The Blighted (optional Act 5 quest, Blighted Crypt), so don't skip it.
+
+| Skill | Gem level | Supports | Use it for |
+|---|---|---|---|
+| Entangle | 20 | Zenith II, Accelerated Growth, Heft, Physical Mastery | Main skill |
+| Thrashing Vines | 20 | Concentrated Area, Rapid Casting II, Heft, Physical Mastery | Bosses |
+| Cast on Critical | Spirit gem | Thunderstorm, Magnified Area II, Shock | Casts Thunderstorm for you, so plants get watered on their own. Aim for Thunderstorm level 18 including + spell levels. |
+| Ravenous Swarm | 20 | Armour Demolisher II, Feeding Frenzy II | Armour Break |
+| Attrition | 10 | None (Spirit) | Always on |
+
+### Maps
+
+Same gems. Screamcatcher is the cheap unique staff. On bosses, stand in Sigil of Power and cast one Thrashing Vines, then three Entangles per Vines.
 
 **Weapons while levelling:** a staff, or a wand and focus, with + levels to physical or all spells. In 1.0 staves top out at +4 to all spells (was +6), wands at +3 and a focus at +1. Then look for spell damage, damage as extra lightning, cast speed, life, and whichever resistance the next boss needs. A Voltaic Staff (Lightning Bolt) helps on early bosses.
 
