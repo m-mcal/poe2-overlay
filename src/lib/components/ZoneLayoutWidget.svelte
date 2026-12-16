@@ -117,8 +117,8 @@
                 y1={pct(from.y)}
                 x2={pct(to.x)}
                 y2={pct(to.y)}
-                stroke="rgba(255,255,255,0.45)"
-                stroke-width="1"
+                stroke="rgba(255,235,180,0.8)"
+                stroke-width="2"
                 stroke-linecap="round"
               />
             {/if}
@@ -201,6 +201,7 @@
 
   .map-wrap {
     flex: 1;
+    background: rgba(8, 8, 10, 0.55);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -243,10 +244,13 @@
     top: 100%;
     transform: translateX(-50%);
     white-space: nowrap;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 500;
-    color: rgba(255, 255, 255, 0.85);
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+    color: #fff;
+    padding: 0 3px;
+    border-radius: 2px;
+    background: rgba(8, 8, 10, 0.7);
+    text-shadow: 0 1px 2px #000;
     user-select: none;
   }
 </style>

@@ -137,10 +137,12 @@
           <div class="step-body">
             <span class="text">{o.text}</span>
             {#if o.optional}<span class="tag">optional</span>{/if}
-            {#if o.reward}<span class="reward">{o.reward}</span>{/if}
-            {#each o.notes ?? [] as note, i (i)}
-              <div class="note">{note}</div>
-            {/each}
+            {#if !done.has(o.id)}
+              {#if o.reward}<span class="reward">{o.reward}</span>{/if}
+              {#each o.notes ?? [] as note, i (i)}
+                <div class="note">{note}</div>
+              {/each}
+            {/if}
           </div>
         </li>
       {/each}
@@ -166,10 +168,12 @@
 <style>
   .zone-notes {
     overflow-y: auto;
-    padding: 6px 8px 8px;
-    font-size: 12px;
-    line-height: 1.35;
-    color: var(--c-primary);
+    padding: 8px 10px 10px;
+    font-size: 13.5px;
+    line-height: 1.4;
+    color: #f2ede4;
+    background: rgba(10, 10, 12, 0.9);
+    text-shadow: 0 1px 1px #000;
     border-top: 1px solid color-mix(in srgb, var(--c-accent) 20%, transparent);
   }
   .hint {
@@ -178,18 +182,20 @@
   }
   .zone-head {
     display: flex;
+    padding-bottom: 4px;
+    border-bottom: 1px solid color-mix(in srgb, var(--c-accent) 30%, transparent);
     align-items: baseline;
     gap: 8px;
     margin-bottom: 4px;
   }
   .zone-name {
     color: var(--c-accent);
-    font-size: 13px;
+    font-size: 15px;
   }
   .act-name {
     margin-left: auto;
-    font-size: 10px;
-    opacity: 0.6;
+    font-size: 11px;
+    opacity: 0.75;
   }
   .steps {
     list-style: none;
@@ -202,10 +208,7 @@
     padding: 3px 0;
   }
   .steps li.done {
-    opacity: 0.45;
-  }
-  .steps li.done .text {
-    text-decoration: line-through;
+    opacity: 0.5;
   }
   .steps li.next .text {
     color: var(--c-accent);
@@ -217,21 +220,21 @@
   }
   .tag {
     margin-left: 4px;
-    font-size: 10px;
-    opacity: 0.6;
+    font-size: 11px;
+    opacity: 0.7;
   }
   .reward {
     display: inline-block;
     margin-left: 4px;
     padding: 0 4px;
-    font-size: 10px;
+    font-size: 11px;
     border: 1px solid color-mix(in srgb, var(--c-accent) 40%, transparent);
     border-radius: 3px;
     color: var(--c-accent);
   }
   .note {
-    font-size: 11px;
-    opacity: 0.75;
+    font-size: 12.5px;
+    color: #cfc8bb;
     padding-left: 2px;
   }
   .note::before {
@@ -244,12 +247,12 @@
     padding: 2px 0;
     color: var(--c-accent);
     font: inherit;
-    font-size: 12px;
+    font-size: 13.5px;
     cursor: pointer;
   }
   .build p {
-    margin: 3px 0;
-    font-size: 11px;
+    margin: 4px 0;
+    font-size: 12.5px;
   }
   .build :global(strong) {
     color: var(--c-accent);
