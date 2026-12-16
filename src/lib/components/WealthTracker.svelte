@@ -4,7 +4,7 @@
   // wealth.svelte.ts), priced live from poe.ninja.
   import { onMount } from 'svelte';
   import {
-    divineInEx, logNow, logToCsv, priceDiv, refreshPrices, removeSnapshot, setAccount, setExtraDiv,
+    divineInEx, logNow, logToCsv, refreshPrices, valueItems, removeSnapshot, setAccount, setExtraDiv,
     startWealthSync, syncNow, totalDiv, wealth,
   } from '#lib/wealth.svelte.js';
 
@@ -17,11 +17,13 @@
   const total = $derived.by(() => { void wealth.priceTick; return totalDiv(wealth.holdings); });
   const rows = $derived.by(() => {
     void wealth.priceTick;
-    return Object.entries(wealth.holdings.items)
-      .map(([name, count]) => ({ name, count, each: priceDiv(name) }))
+    return valueItems(wealth.holdings)
       .sort((a, b) => b.count * (b.each ?? 0) - a.count * (a.each ?? 0) || a.name.localeCompare(b.name));
   });
   const unpriced = $derived(rows.filter((r) => r.each === null).length);
+  const askingTotal = $derived(
+    rows.filter((r) => r.source === 'asking').reduce((sum, r) => sum + r.count * (r.each ?? 0), 0),
+  );
   const log = $derived(wealth.log);
   const first = $derived(log[0]);
   const last = $derived(log[log.length - 1]);
@@ -66,23 +68,74 @@
   });
 
   // ── chart ───────────────────────────────────────────────────────────────
-  const W = 320;
-  const H = 90;
-  const chart = $derived.by(() => {
-    if (log.length < 2) return null;
-    const vals = log.map((s) => (unit === 'ex' ? s.div * s.divEx : s.div));
-    const t0 = log[0].t;
-    const t1 = log[log.length - 1].t;
-    const lo = Math.min(...vals);
-    const hi = Math.max(...vals);
-    // A flat line sits mid-chart instead of on the floor.
-    const span = hi - lo || Math.abs(hi) || 1;
-    const base = hi === lo ? lo - span / 2 : lo;
-    const x = (t: number) => 4 + ((t - t0) / (t1 - t0 || 1)) * (W - 8);
-    const y = (v: number) => H - 6 - ((v - base) / span) * (H - 12);
-    const pts = log.map((s, i) => ({ x: x(s.t), y: y(vals[i]), s }));
-    return { pts, line: pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') };
+  // Points come from every background sync (wealth.series), the logged
+  // snapshots, and the live total as the last point.
+  type Range = '24h' | '7d' | '30d' | 'all';
+  const RANGES: { id: Range; ms: number }[] = [
+    { id: '24h', ms: 24 * 3600e3 },
+    { id: '7d', ms: 7 * 24 * 3600e3 },
+    { id: '30d', ms: 30 * 24 * 3600e3 },
+    { id: 'all', ms: Infinity },
+  ];
+  let range = $state<Range>('7d');
+  let hover = $state<number | null>(null);
+  let svgEl: SVGSVGElement | undefined = $state();
+
+  const W = 400;
+  const H = 150;
+  const PAD = { l: 4, r: 4, t: 18, b: 16 };
+
+  const points = $derived.by(() => {
+    void wealth.priceTick;
+    const byT = new Map<number, { t: number; div: number; divEx: number }>();
+    for (const [t, div, divEx] of wealth.series) byT.set(t, { t, div, divEx });
+    for (const s of wealth.log) byT.set(s.t, { t: s.t, div: s.div, divEx: s.divEx });
+    const pts = [...byT.values()].sort((x, y) => x.t - y.t);
+    if (divEx && wealth.holdings.syncedAt) pts.push({ t: Date.now(), div: total, divEx });
+    const ms = RANGES.find((r) => r.id === range)!.ms;
+    const from = Date.now() - ms;
+    return pts.filter((p) => p.t >= from);
   });
+
+  const chart = $derived.by(() => {
+    if (!points.length) return null;
+    const vals = points.map((p) => (unit === 'ex' ? p.div * p.divEx : p.div));
+    const t0 = points[0].t;
+    const t1 = Math.max(points[points.length - 1].t, t0 + 60e3);
+    let lo = Math.min(...vals);
+    let hi = Math.max(...vals);
+    if (hi - lo < Math.abs(hi) * 0.02 || hi === lo) {
+      // Flat (or nearly): give it some room so it sits mid-chart.
+      const pad = Math.abs(hi) * 0.05 || 1;
+      lo -= pad;
+      hi += pad;
+    }
+    const x = (t: number) => PAD.l + ((t - t0) / (t1 - t0)) * (W - PAD.l - PAD.r);
+    const y = (v: number) => PAD.t + (1 - (v - lo) / (hi - lo)) * (H - PAD.t - PAD.b);
+    const pts = points.map((p, i) => ({ x: x(p.t), y: y(vals[i]), v: vals[i], t: p.t, div: p.div }));
+    const line = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+    const area = `${pts[0].x.toFixed(1)},${H - PAD.b} ${line} ${pts[pts.length - 1].x.toFixed(1)},${H - PAD.b}`;
+    return { pts, line, area, lo, hi, t0, t1 };
+  });
+
+  function onMove(e: MouseEvent) {
+    if (!chart || !svgEl) return;
+    const r = svgEl.getBoundingClientRect();
+    const mx = ((e.clientX - r.left) / r.width) * W;
+    let best = 0;
+    for (let i = 1; i < chart.pts.length; i++) {
+      if (Math.abs(chart.pts[i].x - mx) < Math.abs(chart.pts[best].x - mx)) best = i;
+    }
+    hover = best;
+  }
+  const hovered = $derived(chart && hover !== null ? chart.pts[Math.min(hover, chart.pts.length - 1)] : null);
+  const axisVal = (v: number) => (unit === 'ex' ? fmt(v / (divEx || 1)) : fmt(v));
+  function axisTime(t: number): string {
+    const span = chart ? chart.t1 - chart.t0 : 0;
+    return span < 36 * 3600e3
+      ? new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+      : new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  }
 </script>
 
 <div class="wealth">
@@ -130,16 +183,56 @@
       </div>
     {/if}
 
-    {#if chart}
-      <svg class="w-chart" viewBox="0 0 {W} {H}" preserveAspectRatio="none" role="img" aria-label="Worth over time">
-        <polyline points={chart.line} fill="none" stroke="var(--c-red-bright)" stroke-width="1.5" vector-effect="non-scaling-stroke" />
-        {#each chart.pts as p (p.s.t)}
-          <circle cx={p.x} cy={p.y} r="2" fill={p.s.auto ? 'var(--c-accent)' : 'var(--c-red-bright)'}>
-            <title>{when(p.s.t)}: {fmt(p.s.div)}</title>
-          </circle>
+    <div class="w-chart-box">
+      <div class="w-ranges">
+        {#each RANGES as r (r.id)}
+          <button class="w-range" class:active={range === r.id} onclick={() => (range = r.id)}>{r.id === 'all' ? 'League' : r.id}</button>
         {/each}
-      </svg>
-    {/if}
+      </div>
+      {#if chart}
+        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <svg
+          class="w-chart"
+          viewBox="0 0 {W} {H}"
+          preserveAspectRatio="none"
+          bind:this={svgEl}
+          onmousemove={onMove}
+          onmouseleave={() => (hover = null)}
+          role="img"
+          aria-label="Account worth over time"
+        >
+          <line class="w-grid" x1={PAD.l} x2={W - PAD.r} y1={PAD.t} y2={PAD.t} />
+          <line class="w-grid" x1={PAD.l} x2={W - PAD.r} y1={H - PAD.b} y2={H - PAD.b} />
+          {#if chart.pts.length > 1}
+            <polygon class="w-area" points={chart.area} />
+            <polyline class="w-line" points={chart.line} vector-effect="non-scaling-stroke" />
+          {/if}
+          {#if hovered}
+            <line class="w-guide" x1={hovered.x} x2={hovered.x} y1={PAD.t} y2={H - PAD.b} vector-effect="non-scaling-stroke" />
+          {/if}
+        </svg>
+        <!-- Dots and labels as HTML so they don't stretch with the SVG. -->
+        {#each chart.pts as p, i (p.t)}
+          {#if chart.pts.length === 1 || i === chart.pts.length - 1 || (hovered && hovered.t === p.t)}
+            <span class="w-dot" style="left: {(p.x / W) * 100}%; top: {(p.y / H) * 100}%"></span>
+          {/if}
+        {/each}
+        <span class="w-ax w-ax-top">{axisVal(chart.hi)}</span>
+        <span class="w-ax w-ax-bottom">{axisVal(chart.lo)}</span>
+        <span class="w-ax w-ax-left">{axisTime(chart.t0)}</span>
+        <span class="w-ax w-ax-right">{axisTime(chart.t1)}</span>
+        {#if hovered}
+          <span class="w-tip" style="left: {Math.min(Math.max((hovered.x / W) * 100, 12), 88)}%">
+            <b>{fmt(hovered.div)}</b> · {when(hovered.t)}
+          </span>
+        {/if}
+        {#if chart.pts.length < 3}
+          <span class="w-chart-note">The line fills in as the overlay re-reads your tabs every 15 minutes.</span>
+        {/if}
+      {:else}
+        <div class="w-chart-empty">No data in this range yet.</div>
+      {/if}
+    </div>
 
     <div class="w-body">
       <table class="w-table">
@@ -149,7 +242,9 @@
         <tbody>
           {#each rows as r (r.name)}
             <tr class:unpriced={r.each === null}>
-              <td class="name" title={r.each === null ? 'poe.ninja has no price for this item' : ''}>{r.name}</td>
+              <td class="name" title={r.source === 'asking' ? 'Valued at your asking price (no poe.ninja price)' : r.each === null ? 'No poe.ninja price and no asking price' : ''}>
+                {r.name}{#if r.source === 'asking'}<span class="w-tag">for sale</span>{/if}
+              </td>
               <td class="num">{r.count.toLocaleString()}</td>
               <td class="num w-dim">{r.each === null ? '—' : fmt(r.each)}</td>
               <td class="num">{r.each ? fmt(r.count * r.each) : ''}</td>
@@ -174,6 +269,7 @@
           </tr>
         </tbody>
       </table>
+      {#if askingTotal}<p class="w-dim w-note">Includes {fmt(askingTotal)} of items for sale, valued at your asking prices.</p>{/if}
       {#if unpriced}<p class="w-dim w-note">{unpriced} item{unpriced === 1 ? '' : 's'} without a poe.ninja price {unpriced === 1 ? 'is' : 'are'} not counted.</p>{/if}
 
       {#if log.length}
@@ -323,12 +419,111 @@
   .down {
     color: var(--c-red-bright);
   }
-  .w-chart {
-    width: 100%;
-    height: 90px;
+  .w-chart-box {
+    position: relative;
+    height: 160px;
+    flex-shrink: 0;
     background: var(--c-mid);
     border-radius: 4px;
-    flex-shrink: 0;
+  }
+  .w-chart {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .w-grid {
+    stroke: var(--c-muted);
+    stroke-width: 0.5;
+    stroke-dasharray: 2 3;
+  }
+  .w-area {
+    fill: color-mix(in srgb, var(--c-red-bright) 14%, transparent);
+  }
+  .w-line {
+    fill: none;
+    stroke: var(--c-red-bright);
+    stroke-width: 2;
+  }
+  .w-guide {
+    stroke: var(--c-accent);
+    stroke-width: 1;
+  }
+  .w-dot {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    margin: -3.5px 0 0 -3.5px;
+    border-radius: 50%;
+    background: var(--c-red-bright);
+    box-shadow: 0 0 0 2px var(--c-mid);
+    pointer-events: none;
+  }
+  .w-ax {
+    position: absolute;
+    font-size: 10px;
+    color: var(--c-accent);
+    pointer-events: none;
+  }
+  .w-ax-top {
+    top: 3px;
+    right: 6px;
+  }
+  .w-ax-bottom {
+    bottom: 17px;
+    right: 6px;
+  }
+  .w-ax-left {
+    bottom: 2px;
+    left: 6px;
+  }
+  .w-ax-right {
+    bottom: 2px;
+    right: 6px;
+  }
+  .w-ranges {
+    position: absolute;
+    top: 3px;
+    left: 4px;
+    display: flex;
+    gap: 2px;
+    z-index: 1;
+  }
+  .w-range {
+    background: none;
+    border: none;
+    color: var(--c-accent);
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .w-range.active {
+    background: var(--c-muted);
+    color: var(--c-primary);
+  }
+  .w-tip {
+    position: absolute;
+    top: 20px;
+    transform: translateX(-50%);
+    background: var(--c-bg);
+    color: var(--c-primary);
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .w-chart-note,
+  .w-chart-empty {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 40%;
+    text-align: center;
+    font-size: 11px;
+    color: var(--c-accent);
+    pointer-events: none;
   }
   .w-body {
     flex: 1;
@@ -362,6 +557,11 @@
   .num {
     text-align: right;
     white-space: nowrap;
+  }
+  .w-tag {
+    margin-left: 6px;
+    font-size: 10px;
+    color: var(--c-info);
   }
   .w-note {
     margin: 6px 4px 0;
