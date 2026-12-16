@@ -12,6 +12,7 @@
   import { loadMods } from '#lib/price/mods.js';
   import { fetchLeagues, league, loadLeague, setLeague, type LeagueInfo } from '#lib/price/league.js';
   import { overviewPrice, priceCheck, tradeUrl } from '#lib/price/priceChecker.js';
+  import { TradeServerError } from '#lib/price/tradeHttp.js';
   import type { Item, ItemMod, Prices, Toggleable, MinMax } from '#lib/price/types.js';
 
   const ITEM_KEY = 'POE2OVERLAY_PRICE_ITEM_V1';
@@ -118,7 +119,9 @@
       total = r.total ?? null;
       status = r.prices.length ? '' : 'No listings match. Untick some mods and search again.';
     } catch (e) {
-      status = `Search failed: ${e}`;
+      status = e instanceof TradeServerError
+        ? `${e.message} Try again in a minute.`
+        : `Search failed: ${e instanceof Error ? e.message : e}`;
     } finally {
       busy = false;
     }

@@ -169,7 +169,7 @@
       </div>
       <div class="w-actions">
         <button class="w-btn" onclick={() => (unit = unit === 'div' ? 'ex' : 'div')} title="Switch between divines and exalted">{unit}</button>
-        <button class="w-btn" onclick={() => void syncNow()} disabled={wealth.syncing} title="Re-read your public tabs and prices now">↻</button>
+        <button class="w-btn" onclick={() => void syncNow(true)} disabled={wealth.syncing} title="Re-read your public tabs and prices now">↻</button>
         <button class="w-btn w-primary" onclick={() => void logNow()} disabled={!divEx} title="Add a dated snapshot of your current worth to the log">Log now</button>
       </div>
     </div>

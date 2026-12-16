@@ -9,6 +9,7 @@ import { persistGet, persistSet } from '#lib/persist.js';
 import { checkOverviews, overviews } from '#lib/price/overviews.js';
 import { league, loadLeague } from '#lib/price/league.js';
 import { countByName, fetchPublicItems, RateLimited } from '#lib/publicStash.js';
+import { TradeServerError } from '#lib/price/tradeHttp.js';
 
 export interface Holdings {
   /** Item name (as poe.ninja names it) → count, from the last sync. */
@@ -254,18 +255,34 @@ export async function setExtraDiv(v: number): Promise<void> {
 export async function setAccount(name: string): Promise<void> {
   wealth.account = name.trim();
   await persistSet(ACCOUNT_KEY, wealth.account);
-  if (wealth.account) await syncNow();
+  if (wealth.account) await syncNow(true);
 }
 
+/** Don't call the trade site before this (rate limit or error backoff). */
 let retryAt = 0;
+/** True while retryAt comes from a trade-site rate limit. */
+let rateLimited = false;
+/** Failed syncs in a row, for the error backoff. */
+let failures = 0;
+/** Wait after the first failed sync; doubles each time, up to SYNC_MS. */
+const ERROR_BACKOFF_MS = 2 * 60 * 1000;
 
-/** Re-read the public tabs now (unless the trade site asked us to wait). */
-export async function syncNow(): Promise<void> {
+function minutes(ms: number): string {
+  const m = Math.max(1, Math.round(ms / 60000));
+  return m === 1 ? '1 minute' : `${m} minutes`;
+}
+
+/** Re-read the public tabs now (unless the trade site asked us to wait).
+ *  `manual` (the ↻ button) skips the error backoff but not a rate limit. */
+export async function syncNow(manual = false): Promise<void> {
   if (!wealth.account || !wealth.league || wealth.syncing) return;
-  if (Date.now() < retryAt) return;
+  if (Date.now() < retryAt && !(manual && !rateLimited)) return;
   wealth.syncing = true;
   try {
     const items = await fetchPublicItems(wealth.league, wealth.account);
+    failures = 0;
+    retryAt = 0;
+    rateLimited = false;
     wealth.holdings.items = countByName(items);
     wealth.holdings.listings = items
       .filter((it) => it.price && !isPlaceholderPrice(it.price.amount, it.price.currency))
@@ -277,8 +294,21 @@ export async function syncNow(): Promise<void> {
     if (items.length) await recordPoint();
     if (items.length && autoSnapshotDue(wealth.log)) await logNow(true);
   } catch (e) {
-    if (e instanceof RateLimited) retryAt = Date.now() + e.waitMs;
-    wealth.error = String(e instanceof Error ? e.message : e);
+    if (e instanceof RateLimited) {
+      rateLimited = true;
+      retryAt = Date.now() + e.waitMs;
+      wealth.error = e.message;
+    } else {
+      // Back off instead of retrying every minute while the trade site is down.
+      failures++;
+      const wait = Math.min(ERROR_BACKOFF_MS * 2 ** (failures - 1), SYNC_MS);
+      retryAt = Date.now() + wait;
+      const msg = e instanceof Error ? e.message : String(e);
+      const kept = wealth.holdings.syncedAt ? ' Showing your last synced numbers.' : '';
+      wealth.error = e instanceof TradeServerError
+        ? `${msg}${kept} Next try in ${minutes(wait)}.`
+        : `Sync failed: ${msg}${kept} Next try in ${minutes(wait)}.`;
+    }
   } finally {
     wealth.syncing = false;
   }
