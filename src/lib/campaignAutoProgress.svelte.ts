@@ -1,8 +1,9 @@
 // "You are here" position for the PoE2 Campaign Guide. Lives outside the
-// component so it tracks across tab switches. Position only — never touches
-// objective completion (campaignProgress.svelte.ts).
+// component so it tracks across tab switches. Moving forward also ticks off
+// every required objective behind the new position (campaignProgress.svelte.ts).
 
 import { CAMPAIGN_DATA } from '#lib/campaign.js';
+import { campaignProgress } from '#lib/campaignProgress.svelte.js';
 import SCENES from './data/campaign/scenes.json';
 import { buildEdges, matchDialogue, matchScene, type CampaignEdge } from './campaignEdges';
 
@@ -75,16 +76,30 @@ function setIndex(i: number) {
   }
 }
 
+// Only log-driven forward moves tick objectives; manual jumps and in-act
+// backtracking just move the marker.
+function advanceTo(i: number) {
+  const forward = i > _activeEdgeIndex;
+  setIndex(i);
+  if (!forward) return;
+  const e = EDGES[i];
+  campaignProgress.load();
+  campaignProgress.completeRequiredBefore({
+    zoneId: e.zoneId,
+    objectiveId: e.kind === 'dialogue' ? e.objectiveId : null,
+  });
+}
+
 export function handleScene(scene: string) {
   if (!_enabled) return;
   const i = matchScene(EDGES, _activeEdgeIndex, scene);
-  if (i !== null && i !== _activeEdgeIndex) setIndex(i);
+  if (i !== null && i !== _activeEdgeIndex) advanceTo(i);
 }
 
 export function handleDialogue(speaker: string, text: string) {
   if (!_enabled) return;
   const i = matchDialogue(EDGES, _activeEdgeIndex, speaker, text);
-  if (i !== null && i !== _activeEdgeIndex) setIndex(i);
+  if (i !== null && i !== _activeEdgeIndex) advanceTo(i);
 }
 
 export function jumpToEdge(index: number) {

@@ -323,7 +323,7 @@
   "campaign_show_optional_toggle_title": "Show optional objectives, and include them in Next / Undo (hotkeys and voice)",
   "campaign_tips_title": "Speedrun Tips",
   "campaign_cfg_auto_progress": "Auto-Progress",
-  "campaign_auto_progress_toggle_title": "Track your current zone from the game log and follow it automatically",
+  "campaign_auto_progress_toggle_title": "Track your current zone from the game log, follow it automatically, and tick off required steps you have moved past",
   "campaign_auto_progress_jump": "Jump to this zone",
   "campaign_auto_progress_jump_objective": "Jump to this objective",
   "campaign_character_level": "Lv {level}",

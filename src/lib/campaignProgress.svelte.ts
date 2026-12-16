@@ -30,14 +30,14 @@ function showOptional(): boolean {
 // "undo last" hotkeys. Whatever the guide currently shows is what gets walked:
 // league objectives follow the League Mechs toggle, other optional ones the
 // Optional toggle.
-interface OrderedObjective { id: string; optional: boolean; league: boolean; }
+interface OrderedObjective { id: string; zoneId: string; optional: boolean; league: boolean; }
 const ORDERED: OrderedObjective[] = (() => {
   const out: OrderedObjective[] = [];
   for (const act of CAMPAIGN_DATA) {
     for (const zone of act.zones) {
       for (const obj of zone.objectives) {
         const o = obj as { optional?: boolean; league?: boolean };
-        out.push({ id: obj.id, optional: !!o.optional, league: !!o.league });
+        out.push({ id: obj.id, zoneId: zone.id, optional: !!o.optional, league: !!o.league });
       }
     }
   }
@@ -101,6 +101,27 @@ class CampaignProgress {
       else this.completed.delete(id);
     }
     this.#save();
+  }
+
+  /** Tick every required objective that comes before `objectiveId` (or, with
+   *  only a zone, before that zone's first objective) in guide order. Used by
+   *  auto-progress when the game log shows you've moved further along, so
+   *  everything behind you gets checked off. Optional ones are left alone.
+   *  Returns how many were newly ticked. */
+  completeRequiredBefore(target: { zoneId: string; objectiveId?: string | null }): number {
+    let stop = -1;
+    if (target.objectiveId) stop = ORDERED.findIndex((o) => o.id === target.objectiveId);
+    if (stop < 0) stop = ORDERED.findIndex((o) => o.zoneId === target.zoneId);
+    if (stop < 0) return 0;
+    let n = 0;
+    for (let i = 0; i < stop; i++) {
+      const o = ORDERED[i];
+      if (o.optional || o.league || this.completed.has(o.id)) continue;
+      this.completed.add(o.id);
+      n++;
+    }
+    if (n) this.#save();
+    return n;
   }
 
   /** Id of the objective `completeNext()` would mark next, without marking it. */
