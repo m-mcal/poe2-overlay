@@ -12,6 +12,7 @@
   import CampaignGuide from '#lib/components/CampaignGuide.svelte';
   import BuildGuide from '#lib/components/BuildGuide.svelte';
   import WealthTracker from '#lib/components/WealthTracker.svelte';
+  import { startWealthSync } from '#lib/wealth.svelte.js';
   import PermanentRewards from '#lib/components/PermanentRewards.svelte';
   import StashRegex from '#lib/components/StashRegex.svelte';
   import PoE1Regex from '#lib/components/PoE1Regex.svelte';
@@ -1088,6 +1089,10 @@
   onMount(() => {
     let cancelled = false;
     let pollTimer: ReturnType<typeof setInterval> | undefined;
+
+    // Wealth tab: keep syncing public stash tabs and logging daily in the
+    // background, not only while the tab is open.
+    void startWealthSync();
 
     // Linux WebKitGTK can paint a blank first frame if the window is shown too
     // early. Ask Rust to reveal the window after first paint, with a timeout
