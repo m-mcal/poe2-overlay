@@ -167,13 +167,6 @@
           "reward": "Magic Amulet"
         },
         {
-          "id": "chm_7",
-          "text": "Ezomyte Remnant — inscribe runes, fight the waves",
-          "optional": true,
-          "league": true,
-          "reward": "Level 9 Uncut Skill Gem"
-        },
-        {
           "id": "chm_3",
           "text": "Enter Temple of Chaos → take waypoint → return",
           "notes": ["Run the Trial of Chaos for your 2nd Ascendancy whenever ready"],
@@ -445,13 +438,6 @@
           "id": "agg_2",
           "text": "Place the Sacrificial Heart, stab it with the Dagger",
           "reward": "2 Skill Points"
-        },
-        {
-          "id": "agg_3",
-          "text": "League mechanic (Crag Tooth)",
-          "optional": true,
-          "league": true,
-          "reward": "Vaal Orb"
         },
         { "id": "agg_4", "text": "Enter The Black Chambers (top left of map)" }
       ]

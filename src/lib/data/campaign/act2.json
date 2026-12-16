@@ -141,13 +141,6 @@
           "reward": "Level 2 Uncut Support Gem"
         },
         {
-          "id": "mb_3",
-          "text": "Ezomyte Remnant — inscribe runes, fight the waves",
-          "optional": true,
-          "league": true,
-          "reward": "Regal Orb"
-        },
-        {
           "id": "mb_4",
           "text": "Enter The Bone Pits",
           "notes": ["Run Mastodon before Keth so Kabala drops a Lvl 7 gem"]
@@ -185,13 +178,6 @@
           "text": "Abandoned Prayer (down the stairs)",
           "optional": true,
           "reward": "Magic Amulet"
-        },
-        {
-          "id": "kth_2",
-          "text": "Ezomyte Remnant — inscribe runes, fight the waves",
-          "optional": true,
-          "league": true,
-          "reward": "Gem Cutter's Prism"
         },
         {
           "id": "kth_3",
@@ -265,13 +251,6 @@
       "name": "Valley of the Titans",
       "objectives": [
         { "id": "vl_1", "text": "Find 3 Ancient Seals around the perimeter" },
-        {
-          "id": "vl_2",
-          "text": "Ezomyte Remnant — inscribe runes, fight the waves",
-          "optional": true,
-          "league": true,
-          "reward": "Random Unique"
-        },
         {
           "id": "vl_3",
           "text": "Find the Medallion at the Relic Altar, place both relics, choose a buff",
@@ -364,13 +343,6 @@
           "id": "sp_1",
           "text": "Interact with the Sisters of Garukhan shrine",
           "reward": "Permanent 10% Lightning Resistance"
-        },
-        {
-          "id": "sp_2",
-          "text": "Ezomyte Remnant — inscribe runes, fight the waves",
-          "optional": true,
-          "league": true,
-          "reward": "Gem Cutter's Prism"
         },
         {
           "id": "sp_3",
