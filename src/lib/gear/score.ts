@@ -176,3 +176,67 @@ export function statDiff(before: SetEval, after: SetEval): { key: StatKey; label
   const order = (k: StatKey) => ['defence', 'resist', 'offence', 'utility'].indexOf(STAT_BY_KEY[k]?.group ?? 'utility');
   return out.sort((a, b) => order(a.key) - order(b.key) || Math.abs(b.delta) - Math.abs(a.delta));
 }
+
+export interface ItemComparison {
+  /** Where each candidate would go, and what it replaces. */
+  placed: { item: GearItem; slot: GearSlot; replaces?: GearItem }[];
+  /** Items taken off without a candidate in their slot (e.g. a focus when trying a staff). */
+  removed: GearItem[];
+  before: SetEval;
+  after: SetEval;
+  /** after.value − before.value, in score points. */
+  delta: number;
+  /** Change as a share of the current set's score. */
+  deltaPct: number;
+  diff: { key: StatKey; label: string; delta: number }[];
+  notes: string[];
+}
+
+/** Score what happens if the candidates replace what is worn now. Rings go in
+ *  whichever ring slot gains more; a two-hander takes the off hand off. */
+export function compareItems(
+  set: Partial<Record<GearSlot, GearItem>>,
+  candidates: GearItem[],
+  p: BuildProfile,
+  base: CharacterBase,
+): ItemComparison {
+  const evalOf = (s: Partial<Record<GearSlot, GearItem>>) => evalSet(activeSlots(s, p).map((k) => s[k]), p, base);
+  const next: Partial<Record<GearSlot, GearItem>> = { ...set };
+  const placed: ItemComparison['placed'] = [];
+  const used = new Set<GearSlot>();
+  for (const item of candidates) {
+    let slot = item.slot;
+    if (slot === 'ring1' || slot === 'ring2') {
+      const free = (['ring1', 'ring2'] as GearSlot[]).filter((r) => !used.has(r));
+      slot = free.length > 1
+        ? (evalOf({ ...next, ring1: { ...item, slot: 'ring1' } }).value >= evalOf({ ...next, ring2: { ...item, slot: 'ring2' } }).value ? 'ring1' : 'ring2')
+        : (free[0] ?? 'ring1');
+    }
+    used.add(slot);
+    placed.push({ item: { ...item, slot }, slot, replaces: set[slot] });
+    next[slot] = { ...item, slot };
+  }
+  const removed: GearItem[] = [];
+  const notes: string[] = [];
+  const newWeapon = placed.find((x) => x.slot === 'weapon1')?.item;
+  if (newWeapon && TWO_HANDED.test(newWeapon.itemClass ?? '') && !used.has('offhand') && next.offhand) {
+    removed.push(next.offhand);
+    delete next.offhand;
+  }
+  const oldTwoHander = TWO_HANDED.test(set.weapon1?.itemClass ?? '');
+  if (newWeapon && oldTwoHander && !TWO_HANDED.test(newWeapon.itemClass ?? '') && !used.has('offhand') && !next.offhand) {
+    notes.push('Your off hand is empty with this weapon. Paste a focus too to see the full wand + focus swap.');
+  }
+  if (used.has('offhand') && !used.has('weapon1') && oldTwoHander) {
+    notes.push(`You can't hold this with your two-handed ${set.weapon1?.name ?? 'weapon'}. Paste a one-handed weapon too.`);
+  }
+  const before = evalOf(set);
+  const after = evalOf(next);
+  for (const k of RES_KEYS) {
+    const b = before.res[k as 'fireRes'];
+    const a = after.res[k as 'fireRes'];
+    if (a < p.resCap && a < b) notes.push(`${k === 'fireRes' ? 'Fire' : k === 'coldRes' ? 'Cold' : 'Lightning'} resistance drops to ${Math.round(a)}% (cap ${p.resCap}%).`);
+  }
+  const delta = after.value - before.value;
+  return { placed, removed, before, after, delta, deltaPct: before.value > 0 ? delta / before.value : 0, diff: statDiff(before, after), notes };
+}
