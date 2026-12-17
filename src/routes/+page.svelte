@@ -2868,7 +2868,7 @@
               class="view-tab"
               class:active={mainView === 'wealth'}
               onclick={() => (mainView = 'wealth')}
-              title="Track your account's worth over the league"
+              title="Your account's worth, and currency rates, over the league"
               type="button"
             >Wealth</button>
           {/if}
