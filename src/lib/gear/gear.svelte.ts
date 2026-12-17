@@ -8,7 +8,7 @@ import { CAMPAIGN_DATA } from '#lib/campaign.js';
 import { campaignProgress } from '#lib/campaignProgress.svelte.js';
 import { importBuild, resolveCode, zlibInflate } from '#lib/pob.js';
 import { league, loadLeague } from '#lib/price/league.js';
-import { checkOverviews } from '#lib/price/overviews.js';
+import { checkOverviews, overviews } from '#lib/price/overviews.js';
 import { currencyDiv, divineInEx, totalDiv, wealth } from '#lib/wealth.svelte.js';
 import {
   classForBase, fromPobItem, fromTradeItem, GEAR_SLOTS, loadBaseClasses, parseGameItem,
@@ -92,6 +92,7 @@ export const gear = $state({
   pob: { folder: '', lastPath: '', lastModified: 0 } as PobWatch,
   /** Item pictures seen before, by unique name and by base type, so gear from PoB gets them too. */
   icons: {} as Record<string, string>,
+  iconTick: 0,
   pobStatus: { found: '' as string, checkedAt: 0, error: '' },
   /** Account sync status for the Gear tab. */
   sync: {
@@ -207,10 +208,26 @@ export function rememberIcons(items: (GearItem | undefined)[]) {
   if (added) void save();
 }
 
-/** Best picture for an item: its own, else one seen for the same unique or base. */
+/** Best picture for an item: its own, else one seen for the same unique or
+ *  base, else poe.ninja's picture of that unique (so PoB gear has pictures
+ *  without an account sync). */
 export function iconFor(it: GearItem | undefined): string | undefined {
   if (!it) return undefined;
-  return it.icon ?? (it.rarity === 'Unique' ? gear.icons[`name:${it.name}`] : undefined) ?? gear.icons[`base:${it.base}`];
+  void gear.iconTick;
+  const ninja = it.rarity === 'Unique' ? overviews[it.name]?.image : undefined;
+  return it.icon
+    ?? (it.rarity === 'Unique' ? gear.icons[`name:${it.name}`] : undefined)
+    ?? (ninja ? (ninja.startsWith('/') ? `https://web.poecdn.com${ninja}` : ninja) : undefined)
+    ?? gear.icons[`base:${it.base}`];
+}
+
+/** Load poe.ninja's unique list (for pictures) and redraw when it arrives. */
+export async function loadUniqueIcons(): Promise<void> {
+  try {
+    if (!league()) await loadLeague();
+    await checkOverviews();
+  } catch { /* pictures are optional */ }
+  gear.iconTick++;
 }
 
 function onGearChanged() {

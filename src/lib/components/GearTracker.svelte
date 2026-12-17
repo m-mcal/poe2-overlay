@@ -10,7 +10,7 @@
   import {
     budgetDiv, followCharacter, gear, importPob, loadGear, moveItem, recordItemText, removeItem,
     runUpgradeScan, saveBudget, setActive, setPools, setProfile, setSheetResists, viewChar,
-    autoSync, syncFromAccount, syncFromPob, startPobWatch, setPobFolder, pobFolder, iconFor,
+    autoSync, syncFromAccount, syncFromPob, startPobWatch, setPobFolder, pobFolder, iconFor, loadUniqueIcons,
   } from '#lib/gear/gear.svelte.js';
   import { GEAR_SLOT_LABEL, GEAR_SLOTS, parseGameItem, type GearItem, type GearSlot } from '#lib/gear/items.js';
   import { DEFENCE_LABEL, PRESETS, presetById, type DefenceStyle } from '#lib/gear/profiles.js';
@@ -173,6 +173,7 @@
       await loadGear();
       await followCharacter(activeCharacter.current?.name, activeCharacter.current?.level);
       startPobWatch();
+      void loadUniqueIcons();
       pobDir = await pobFolder();
       void autoSync();
       await refreshPrices();
