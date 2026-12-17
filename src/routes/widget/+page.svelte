@@ -3,6 +3,7 @@
   import ActDecoderWidget from '#lib/components/ActDecoderWidget.svelte';
   import ZoneLayoutWidget from '#lib/components/ZoneLayoutWidget.svelte';
   import PriceCheckWidget from '#lib/components/PriceCheckWidget.svelte';
+  import RemnantPrices from '#lib/components/RemnantPrices.svelte';
 
   // Not using SvelteKit's $app/state page store (unused elsewhere in this
   // app, which treats SvelteKit purely as a static-SPA build tool) — read the
@@ -13,6 +14,10 @@
   }
 </script>
 
+{#if widget === 'remnant-prices'}
+  <!-- Full-game-size, click-through price layer: no widget chrome. -->
+  <RemnantPrices />
+{:else}
 <WidgetShell>
   <!-- Widget content is picked by `widget` id here as each one is built:
        Act-Decoder, PoB tree HUD, macro wheel, Labyrinth tracker, ... -->
@@ -24,3 +29,4 @@
     <PriceCheckWidget />
   {/if}
 </WidgetShell>
+{/if}

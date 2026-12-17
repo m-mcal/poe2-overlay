@@ -81,6 +81,7 @@ use voice::{
 
 mod chat;
 mod price;
+mod remnant;
 mod poe_account;
 mod tts_offline;
 use tts_offline::{
@@ -2423,6 +2424,11 @@ pub fn run() {
             chat::chat_send,
             price::price_copy_item,
             price::price_http,
+            remnant::remnant_scan,
+            remnant::remnant_watch_set,
+            remnant::remnant_overlay_show,
+            remnant::remnant_overlay_hide,
+            remnant::remnant_overlay_visible,
             poe_account::poe_account_open,
             poe_account::poe_account_show,
             poe_account::poe_account_close,

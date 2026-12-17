@@ -8,7 +8,8 @@ export type HotkeyActionId =
   | 'campaignUndoLast'
   | 'toggleActDecoder'
   | 'priceCheck'
-  | 'recordGear';
+  | 'recordGear'
+  | 'remnantPrices';
 
 export interface HotkeyAction {
   id: HotkeyActionId;
@@ -30,6 +31,7 @@ export const HOTKEY_ACTIONS: HotkeyAction[] = [
   { id: 'toggleActDecoder', description: 'Toggle zone layout overlay', defaultCombo: 'Ctrl+Shift+D' },
   { id: 'priceCheck', description: 'Price check hovered item', defaultCombo: 'Alt+D', game: 'poe2' },
   { id: 'recordGear', description: 'Record hovered equipped item (Gear tab)', defaultCombo: 'Alt+G', game: 'poe2' },
+  { id: 'remnantPrices', description: 'Turn Verisium Remnant reward prices on/off', defaultCombo: 'Alt+V', game: 'poe2' },
 ];
 
 const STORAGE_KEY = 'EXILECOMPASS_HOTKEYS_V1';

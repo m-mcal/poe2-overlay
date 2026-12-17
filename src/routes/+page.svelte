@@ -17,6 +17,7 @@
   import GearTracker from '#lib/components/GearTracker.svelte';
   import { followCharacter, recordItemText } from '#lib/gear/gear.svelte.js';
   import { startWealthSync } from '#lib/wealth.svelte.js';
+  import { startRemnantWatch, toggleRemnantPrices } from '#lib/price/remnantScan.js';
   import PermanentRewards from '#lib/components/PermanentRewards.svelte';
   import StashRegex from '#lib/components/StashRegex.svelte';
   import PoE1Regex from '#lib/components/PoE1Regex.svelte';
@@ -1089,6 +1090,7 @@
     if (actionId === 'toggleActDecoder') return m.hotkey_toggle_act_decoder();
     if (actionId === 'priceCheck') return 'Price check hovered item';
     if (actionId === 'recordGear') return 'Record hovered equipped item (Gear tab)';
+    if (actionId === 'remnantPrices') return 'Turn Verisium Remnant reward prices on/off';
     return m.hotkey_toggle_settings();
   }
 
@@ -1099,6 +1101,8 @@
     // Wealth tab: keep syncing public stash tabs and logging daily in the
     // background, not only while the tab is open.
     void startWealthSync();
+    // Verisium Remnant prices: watch for a Remnant's reward list (on by default).
+    void startRemnantWatch();
 
     // Linux WebKitGTK can paint a blank first frame if the window is shown too
     // early. Ask Rust to reveal the window after first paint, with a timeout
@@ -1425,6 +1429,11 @@
       } catch (e) {
         console.warn('gear record copy failed', e);
       }
+    },
+    // Verisium Remnant prices pop up by themselves; the hotkey turns that on/off.
+    remnantPrices: () => {
+      if (gameMode.current !== 'poe2') return;
+      return toggleRemnantPrices();
     },
     toggleActDecoder: () => {
       if (gameMode.current === 'poe1') void toggleWidget('act-decoder');
