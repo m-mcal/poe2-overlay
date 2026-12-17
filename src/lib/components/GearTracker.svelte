@@ -1,0 +1,754 @@
+<script lang="ts">
+  // Gear tab: what your character wears, how each slot rates for your build,
+  // and trade-site upgrades within a share of your account worth.
+  import { onMount } from 'svelte';
+  import { openUrl } from '@tauri-apps/plugin-opener';
+  import { activeCharacter } from '#lib/activeCharacter.svelte.js';
+  import { tradeUrl } from '#lib/price/priceChecker.js';
+  import { divineInEx, refreshPrices, totalDiv, wealth } from '#lib/wealth.svelte.js';
+  import { BUILD_CHANGED_EVENT, loadStoredBuild, RARITY_COLOR, type PobItem } from '#lib/pob.js';
+  import {
+    budgetDiv, followCharacter, gear, importPob, loadGear, moveItem, recordItemText, removeItem,
+    runUpgradeScan, saveBudget, setActive, setPools, setProfile, setSheetResists, viewChar,
+  } from '#lib/gear/gear.svelte.js';
+  import { GEAR_SLOT_LABEL, GEAR_SLOTS, type GearSlot } from '#lib/gear/items.js';
+  import { DEFENCE_LABEL, PRESETS, presetById, type DefenceStyle } from '#lib/gear/profiles.js';
+  import { activeSlots, evalSet, rateSlots } from '#lib/gear/score.js';
+  import { STATS, type StatKey } from '#lib/gear/stats.js';
+  import type { Swap } from '#lib/gear/upgrades.js';
+
+  type Section = 'gear' | 'upgrades' | 'progress' | 'build';
+  let section = $state<Section>('gear');
+  let pobInput = $state('');
+  let pasteInput = $state('');
+  let pasteSlot = $state<GearSlot | ''>('');
+  let busy = $state(false);
+  let error = $state('');
+  let sheet = $state({ fireRes: 0, coldRes: 0, lightRes: 0, chaosRes: 0 });
+  let editingSheet = $state(false);
+  let expanded = $state<GearSlot | null>(null);
+  let copiedId = $state('');
+  // Items planned in the build imported on the Build tab (PoB item set), by slot.
+  let planned = $state<Record<string, PobItem>>({});
+  function loadPlanned() {
+    const b = loadStoredBuild();
+    const set = b?.itemSets[b.activeItemSet] ?? b?.itemSets[0];
+    planned = Object.fromEntries((set?.items ?? []).map((it) => [it.slot, it]));
+  }
+
+  const char = $derived.by(() => { void gear.active; void gear.characters; return viewChar(); });
+  const slots = $derived(activeSlots(char.set));
+  const ratings = $derived(rateSlots(char.set, gear.profile, char.base, slots));
+  const setEval = $derived(evalSet(slots.map((s) => char.set[s]), gear.profile, char.base));
+  const filled = $derived(ratings.filter((r) => r.item));
+  const weakest = $derived([...ratings].sort((a, b) => a.rating - b.rating)[0]?.slot);
+  const divEx = $derived.by(() => { void wealth.priceTick; return divineInEx(); });
+  const worth = $derived.by(() => { void wealth.priceTick; return totalDiv(wealth.holdings); });
+  const budget = $derived.by(() => { void wealth.priceTick; void gear.budget.mode; void gear.budget.share; void gear.budget.fixedDiv; return budgetDiv(); });
+  const plan = $derived(gear.scan.plan);
+
+  const RES = [
+    { k: 'fireRes', label: 'Fire', cls: 'fire' },
+    { k: 'coldRes', label: 'Cold', cls: 'cold' },
+    { k: 'lightRes', label: 'Lightning', cls: 'light' },
+    { k: 'chaosRes', label: 'Chaos', cls: 'chaos' },
+  ] as const;
+
+  function fmtDiv(div: number): string {
+    if (div >= 100) return `${Math.round(div)} div`;
+    if (div >= 1) return `${div.toFixed(1)} div`;
+    return divEx ? `${Math.max(1, Math.round(div * divEx))} ex` : `${div.toFixed(2)} div`;
+  }
+  const pct = (v: number) => `${Math.round(v * 100)}%`;
+  const signed = (n: number) => `${n > 0 ? '+' : ''}${n}`;
+
+  async function doImport() {
+    error = '';
+    busy = true;
+    try {
+      await importPob(pobInput);
+      pobInput = '';
+    } catch (e) {
+      error = e instanceof Error ? e.message : String(e);
+    } finally {
+      busy = false;
+    }
+  }
+  function doPaste() {
+    error = '';
+    const it = recordItemText(pasteInput, pasteSlot || undefined);
+    if (it) pasteInput = '';
+    else error = gear.message;
+  }
+  function openSheet() {
+    sheet = { ...setEval.res };
+    editingSheet = true;
+  }
+  function saveSheet() {
+    setSheetResists({ ...sheet });
+    editingSheet = false;
+  }
+  function pickPreset(id: string) {
+    setProfile(presetById(id));
+  }
+  function setDefence(d: DefenceStyle) {
+    setProfile({ ...gear.profile, defence: d });
+  }
+  function setWeight(k: StatKey, v: number) {
+    setProfile({ ...gear.profile, weights: { ...gear.profile.weights, [k]: Number.isFinite(v) ? v : 0 } });
+  }
+  async function copyWhisper(id: string, text?: string) {
+    if (!text) return;
+    await navigator.clipboard.writeText(text);
+    copiedId = id;
+    setTimeout(() => (copiedId = ''), 1500);
+  }
+  function resAfter(s: Swap) {
+    return RES.map((r) => ({ ...r, v: s.after.res[r.k], before: s.before.res[r.k] }));
+  }
+  function capFor(k: string) {
+    return k === 'chaosRes' ? gear.profile.chaosTarget : gear.profile.resCap;
+  }
+
+  onMount(() => {
+    loadPlanned();
+    window.addEventListener(BUILD_CHANGED_EVENT, loadPlanned);
+    void (async () => {
+      await loadGear();
+      await followCharacter(activeCharacter.current?.name, activeCharacter.current?.level);
+      await refreshPrices();
+    })();
+    return () => window.removeEventListener(BUILD_CHANGED_EVENT, loadPlanned);
+  });
+</script>
+
+{#snippet swapCard(s: Swap, kind: string)}
+  <div class="g-swap">
+    <div class="g-swap-head">
+      <span class="g-gain">+{Math.round(s.gain)} pts ({pct(s.gainPct)} better)</span>
+      <span class="g-cost">{fmtDiv(s.cost)}</span>
+      {#if kind}<span class="g-tag">{kind}</span>{/if}
+    </div>
+    {#each s.picks as c (c.id)}
+      <div class="g-pick">
+        <span class="g-slot-label">{GEAR_SLOT_LABEL[c.slot]}</span>
+        <span class="g-item-name" style:color={RARITY_COLOR[c.item.rarity]}>{c.item.name}</span>
+        <span class="g-dim">{c.item.base !== c.item.name ? c.item.base : ''}</span>
+        <span class="g-price">{c.price.amount} {c.price.currency}</span>
+        <span class="g-pick-actions">
+          {#if c.whisper}<button class="g-btn" onclick={() => copyWhisper(c.id, c.whisper)} title="Copy the whisper to paste in game">{copiedId === c.id ? 'Copied' : 'Whisper'}</button>{/if}
+          <button class="g-btn" onclick={() => openUrl(tradeUrl(c.searchId))} title="Open this search on the trade site">Trade ↗</button>
+        </span>
+      </div>
+      <div class="g-mods">{c.item.mods.join(' · ')}</div>
+    {/each}
+    <div class="g-res-row">
+      {#each resAfter(s) as r (r.k)}
+        <span class="g-res-chip {r.cls}" class:under={r.v < capFor(r.k)}>
+          {r.label} {r.v}%{#if r.v !== r.before}<small> ({signed(r.v - r.before)})</small>{/if}
+        </span>
+      {/each}
+    </div>
+    <div class="g-diff">
+      {#each s.diff.slice(0, 10) as d (d.key)}
+        <span class:up={d.delta > 0} class:down={d.delta < 0}>{signed(d.delta)} {d.label}</span>
+      {/each}
+    </div>
+  </div>
+{/snippet}
+
+<div class="gear">
+  <div class="g-head">
+    <div class="g-who">
+      <select value={gear.active} onchange={(e) => setActive((e.target as HTMLSelectElement).value)} title="Character">
+        {#each Object.keys(gear.characters).length ? Object.keys(gear.characters) : [gear.active] as n (n)}
+          <option value={n}>{n}</option>
+        {/each}
+      </select>
+      <span class="g-dim">Level {char.base.level}</span>
+    </div>
+    <div class="g-score" title="Whole set, resistances counted up to the cap">
+      <span class="g-score-val">{Math.round(setEval.value)}</span>
+      <span class="g-dim">gear score</span>
+    </div>
+    <div class="g-sections">
+      {#each [['gear', 'Gear'], ['upgrades', 'Upgrades'], ['progress', 'Progress'], ['build', 'Profile']] as [id, label] (id)}
+        <button class="g-range" class:active={section === id} onclick={() => (section = id as Section)}>{label}</button>
+      {/each}
+    </div>
+  </div>
+
+  <div class="g-res-row">
+    {#each RES as r (r.k)}
+      <span class="g-res-chip {r.cls}" class:under={setEval.res[r.k] < capFor(r.k)} title="Target {capFor(r.k)}%">
+        {r.label} {setEval.res[r.k]}% / {capFor(r.k)}
+      </span>
+    {/each}
+    <span class="g-dim">Life +{Math.round(setEval.gear.life ?? 0)} · ES {Math.round(setEval.gear.es ?? 0)} from gear</span>
+    <button class="g-link" onclick={openSheet} title="Correct the resistances to match your character sheet">
+      {char.baseSource === 'pob' ? 'from PoB' : char.baseSource === 'sheet' ? 'from your sheet' : 'set from sheet'}
+    </button>
+  </div>
+  {#if editingSheet}
+    <form class="g-box g-sheet" onsubmit={(e) => { e.preventDefault(); saveSheet(); }}>
+      <span>Resistances on your in-game character sheet now (the uncapped numbers in the tooltip if you're over cap):</span>
+      <div class="g-row">
+        {#each RES as r (r.k)}
+          <label>{r.label} <input type="number" bind:value={sheet[r.k]} /></label>
+        {/each}
+        <button class="g-btn g-primary" type="submit">Save</button>
+        <button class="g-btn" type="button" onclick={() => (editingSheet = false)}>Cancel</button>
+      </div>
+    </form>
+  {/if}
+  {#if error || gear.message}
+    <div class={error ? 'g-warn' : 'g-note'}>{error || gear.message}</div>
+  {/if}
+
+  <div class="g-body">
+    {#if section === 'gear'}
+      {#if !filled.length}
+        <div class="g-box">
+          <p><b>Add your gear.</b> Either paste a PoB code of this character below, or in game open your inventory, hover each equipped item and press <b>Alt+G</b> (change it in Settings → Hotkeys).</p>
+        </div>
+      {/if}
+      {#each ratings as r (r.slot)}
+        <div class="g-slot" class:weak={r.slot === weakest && filled.length > 0}>
+          <button class="g-slot-main" onclick={() => (expanded = expanded === r.slot ? null : r.slot)}>
+            <span class="g-slot-label">{GEAR_SLOT_LABEL[r.slot]}</span>
+            {#if r.item}
+              <span class="g-item-name" style:color={RARITY_COLOR[r.item.rarity]}>{r.item.name}</span>
+            {:else}
+              <span class="g-dim">empty</span>
+            {/if}
+            <span class="g-bar" title="{pct(r.rating)} of a well-rolled item for this slot at your level">
+              <span class="g-bar-fill" class:low={r.rating < 0.35} class:mid={r.rating >= 0.35 && r.rating < 0.7} style:width="{Math.min(100, r.rating * 100)}%"></span>
+            </span>
+            <span class="g-pct">{pct(r.rating)}</span>
+            {#if r.slot === weakest && filled.length > 0}<span class="g-tag">weakest</span>{/if}
+          </button>
+          {#if r.issues.length}<div class="g-issues">{r.issues.join(' · ')}</div>{/if}
+          {#if expanded === r.slot}
+            <div class="g-detail">
+              {#if r.item}
+                <div class="g-dim">{r.item.base}{r.item.levelReq ? ` · level ${r.item.levelReq}` : ''} · worth {Math.round(r.value)} pts, set loses {Math.round(r.marginal)} without it</div>
+                <div class="g-mods">{[
+                  r.item.defences.es ? `Energy Shield ${r.item.defences.es}` : '',
+                  r.item.defences.evasion ? `Evasion ${r.item.defences.evasion}` : '',
+                  r.item.defences.armour ? `Armour ${r.item.defences.armour}` : '',
+                  ...r.item.mods,
+                ].filter(Boolean).join(' · ')}</div>
+              {/if}
+              {#if gear.profile.targets[r.slot]}<div class="g-target">Build target: {gear.profile.targets[r.slot]}</div>{/if}
+              {#if planned[r.slot]}
+                <div class="g-target">
+                  Build tab plan: <span style:color={RARITY_COLOR[planned[r.slot].rarity]}>{planned[r.slot].name}</span>
+                  {planned[r.slot].base !== planned[r.slot].name ? `(${planned[r.slot].base})` : ''} · {planned[r.slot].mods.slice(0, 8).join(' · ')}
+                </div>
+              {/if}
+              <div class="g-row">
+                {#if r.item}
+                  {#if r.slot === 'ring1'}<button class="g-btn" onclick={() => moveItem('ring1', 'ring2')}>Swap rings</button>{/if}
+                  <button class="g-btn" onclick={() => { section = 'upgrades'; void runUpgradeScan([r.slot]); }}>Find upgrades for this slot</button>
+                  <button class="g-btn" onclick={() => removeItem(r.slot)}>Remove</button>
+                {/if}
+              </div>
+            </div>
+          {/if}
+        </div>
+      {/each}
+
+      <details class="g-box">
+        <summary>Import or paste gear</summary>
+        <div class="g-inner">
+        <label for="g-pob">PoB code or pobb.in link of this character (replaces all slots, sets resistances)</label>
+        <div class="g-row">
+          <input id="g-pob" bind:value={pobInput} placeholder="eNrtfWl…" />
+          <button class="g-btn g-primary" disabled={!pobInput.trim() || busy} onclick={doImport}>{busy ? '…' : 'Import'}</button>
+        </div>
+        <label for="g-paste">Or paste one item (Ctrl+C on it in game)</label>
+        <textarea id="g-paste" rows="3" bind:value={pasteInput} placeholder="Item Class: Helmets&#10;Rarity: Rare&#10;…"></textarea>
+        <div class="g-row">
+          <select bind:value={pasteSlot}>
+            <option value="">Slot from item</option>
+            {#each GEAR_SLOTS as s (s)}<option value={s}>{GEAR_SLOT_LABEL[s]}</option>{/each}
+          </select>
+          <button class="g-btn g-primary" disabled={!pasteInput.trim()} onclick={doPaste}>Add</button>
+        </div>
+        </div>
+      </details>
+
+    {:else if section === 'upgrades'}
+      <div class="g-box">
+        <div class="g-row g-wrap">
+          <label>
+            Budget
+            <select bind:value={gear.budget.mode} onchange={saveBudget}>
+              <option value="share">share of account worth</option>
+              <option value="fixed">fixed amount</option>
+            </select>
+          </label>
+          {#if gear.budget.mode === 'share'}
+            <label>
+              <input type="range" min="0.05" max="1" step="0.05" bind:value={gear.budget.share} onchange={saveBudget} />
+              {pct(gear.budget.share)} of {fmtDiv(worth)}
+            </label>
+          {:else}
+            <label><input type="number" min="0" step="0.5" bind:value={gear.budget.fixedDiv} onchange={saveBudget} /> div</label>
+          {/if}
+          <b>= {fmtDiv(budget)}</b>
+        </div>
+        <div class="g-row g-wrap">
+          <label><input type="checkbox" bind:checked={gear.budget.wearableNow} onchange={saveBudget} /> Only items I can wear at level {char.base.level}</label>
+          <label><input type="checkbox" checked={gear.budget.status === 'securable'} onchange={(e) => { gear.budget.status = (e.target as HTMLInputElement).checked ? 'securable' : 'online'; saveBudget(); }} /> Instant buyout only</label>
+          <button class="g-btn g-primary" disabled={gear.scan.running || !filled.length} onclick={() => runUpgradeScan()}>
+            {gear.scan.running ? 'Searching…' : 'Find upgrades'}
+          </button>
+        </div>
+        <div class="g-dim">
+          Searches each slot for items that score higher for {gear.profile.name}, on {DEFENCE_LABEL[gear.profile.defence]} bases, then checks every swap against your whole set so resistances stay capped. Takes about a minute (trade site rate limits).
+        </div>
+      </div>
+      {#if gear.scan.progress}<div class="g-note">{gear.scan.progress}</div>{/if}
+      {#if gear.scan.error}<div class="g-warn">{gear.scan.error}</div>{/if}
+
+      {#if plan}
+        {#if !plan.singles.length && !plan.combos.length}
+          <div class="g-box">No upgrade within {fmtDiv(gear.scan.budgetDiv)} keeps your resistances and defences. Try a bigger budget, or untick "instant buyout only".</div>
+        {/if}
+        {#if plan.combos.length}
+          <h4>Swap several pieces</h4>
+          <div class="g-dim">Spreading resistances over cheaper pieces beats any single swap here.</div>
+          {#each plan.combos as s, i (i)}{@render swapCard(s, `${s.picks.length} pieces`)}{/each}
+        {/if}
+        {#if plan.singles.length}
+          <h4>Best single upgrades</h4>
+          {#each plan.singles.slice(0, 5) as s, i (i)}{@render swapCard(s, '')}{/each}
+        {/if}
+        {#if plan.value.length}
+          <h4>Most improvement per divine</h4>
+          {#each plan.value.slice(0, 3) as s, i (i)}{@render swapCard(s, '')}{/each}
+        {/if}
+        {#if plan.blocked.length}
+          <details class="g-box">
+            <summary>Bigger upgrades that break your defences on their own ({plan.blocked.length})</summary>
+            <div class="g-inner">
+            {#each plan.blocked as b, i (i)}
+              <div class="g-warn">{b.problems.join(', ')}</div>
+              {@render swapCard(b, '')}
+            {/each}
+            </div>
+          </details>
+        {/if}
+        <div class="g-dim">Checked {gear.scan.candidates.length} listings across {Object.keys(gear.scan.searches).length} slots, budget {fmtDiv(gear.scan.budgetDiv)}.</div>
+      {/if}
+
+    {:else if section === 'progress'}
+      {#if char.history.length}
+        <table class="g-table">
+          <thead><tr><th>When</th><th>Lvl</th><th>Score</th><th>Life</th><th>ES</th><th>F/C/L/Ch res</th></tr></thead>
+          <tbody>
+            {#each [...char.history].reverse().slice(0, 30) as h (h.t)}
+              <tr>
+                <td>{new Date(h.t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
+                <td>{h.level}</td>
+                <td>{h.score}</td>
+                <td>{h.life}</td>
+                <td>{h.es}</td>
+                <td>{h.res.join(' / ')}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      {:else}
+        <div class="g-box">Your gear score, life, ES and resistances are logged here each time your gear or level changes.</div>
+      {/if}
+
+    {:else if section === 'build'}
+      <div class="g-box">
+        <div class="g-row g-wrap">
+          <label>Profile
+            <select value={PRESETS.find((p) => p.name === gear.profile.name)?.id ?? ''} onchange={(e) => pickPreset((e.target as HTMLSelectElement).value)}>
+              {#each PRESETS as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
+            </select>
+          </label>
+          <label>Defence
+            <select value={gear.profile.defence} onchange={(e) => setDefence((e.target as HTMLSelectElement).value as DefenceStyle)}>
+              {#each Object.entries(DEFENCE_LABEL) as [id, label] (id)}<option value={id}>{label}</option>{/each}
+            </select>
+          </label>
+          <label>Res cap <input type="number" value={gear.profile.resCap} onchange={(e) => setProfile({ ...gear.profile, resCap: Number((e.target as HTMLInputElement).value) || 75 })} /></label>
+          <label>Chaos target <input type="number" value={gear.profile.chaosTarget} onchange={(e) => setProfile({ ...gear.profile, chaosTarget: Number((e.target as HTMLInputElement).value) || 0 })} /></label>
+        </div>
+        <div class="g-row g-wrap">
+          <label>Total life <input type="number" value={char.base.lifePool} onchange={(e) => setPools(Number((e.target as HTMLInputElement).value), char.base.esPool)} /></label>
+          <label>Total ES <input type="number" value={char.base.esPool} onchange={(e) => setPools(char.base.lifePool, Number((e.target as HTMLInputElement).value))} /></label>
+          <span class="g-dim">Used to value "% increased maximum Life/ES".</span>
+        </div>
+        {#if gear.profile.source}<div class="g-dim">Targets from {gear.profile.source}.</div>{/if}
+      </div>
+      <div class="g-box">
+        <div class="g-dim">Points per 1 of each stat (1 point is about 1 Energy Shield). Resistances only count up to the cap.</div>
+        <div class="g-weights">
+          {#each STATS as s (s.key)}
+            <label class:zero={!gear.profile.weights[s.key]}>
+              <span>{s.label}</span>
+              <input type="number" step="0.1" value={gear.profile.weights[s.key] ?? 0} onchange={(e) => setWeight(s.key, Number((e.target as HTMLInputElement).value))} />
+            </label>
+          {/each}
+        </div>
+      </div>
+    {/if}
+  </div>
+</div>
+
+<style>
+  .gear {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    gap: 6px;
+    color: var(--c-primary);
+    font-size: 12px;
+  }
+  .g-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 4px;
+  }
+  .g-who {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .g-score {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+  }
+  .g-score-val {
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .g-sections {
+    margin-left: auto;
+    display: flex;
+    gap: 2px;
+  }
+  .g-range {
+    background: none;
+    border: none;
+    color: var(--c-accent);
+    cursor: pointer;
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+  .g-range.active {
+    background: var(--c-muted);
+    color: var(--c-primary);
+  }
+  .g-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .g-box {
+    background: var(--c-mid);
+    border-radius: 4px;
+    padding: 8px 10px;
+    line-height: 1.45;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .g-box p {
+    margin: 0;
+  }
+  .g-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .g-box summary {
+    cursor: pointer;
+    color: var(--c-accent);
+  }
+  .g-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .g-wrap {
+    flex-wrap: wrap;
+  }
+  .g-row input:not([type='checkbox']):not([type='range']),
+  .g-box textarea,
+  select {
+    background: var(--c-bg);
+    color: var(--c-primary);
+    border: 1px solid color-mix(in srgb, var(--c-accent) 25%, transparent);
+    border-radius: 4px;
+    padding: 3px 6px;
+    font-size: 12px;
+  }
+  .g-row input[type='number'] {
+    width: 64px;
+  }
+  #g-pob {
+    flex: 1;
+    min-width: 0;
+  }
+  .g-box textarea {
+    width: 100%;
+    box-sizing: border-box;
+    resize: vertical;
+    font-family: inherit;
+  }
+  label {
+    color: var(--c-accent);
+    font-size: 11px;
+  }
+  .g-btn {
+    background: var(--c-muted);
+    color: var(--c-primary);
+    border: none;
+    border-radius: 4px;
+    height: 22px;
+    padding: 0 8px;
+    cursor: pointer;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .g-btn.g-primary {
+    background: var(--c-red);
+    color: var(--c-on-accent);
+  }
+  .g-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  .g-link {
+    background: none;
+    border: none;
+    color: var(--c-accent);
+    text-decoration: underline;
+    cursor: pointer;
+    font-size: 11px;
+    padding: 0;
+  }
+  .g-dim {
+    color: var(--c-accent);
+    font-size: 11px;
+  }
+  .g-warn {
+    color: var(--c-warning);
+  }
+  .g-note {
+    color: var(--c-accent);
+  }
+  .g-res-row {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .g-res-chip {
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 11px;
+    background: var(--c-mid);
+    border-left: 3px solid;
+  }
+  .g-res-chip.fire { border-color: #d0542e; }
+  .g-res-chip.cold { border-color: #4c8fd6; }
+  .g-res-chip.light { border-color: #d8c23a; }
+  .g-res-chip.chaos { border-color: #b24fc4; }
+  .g-res-chip.under {
+    color: var(--c-warning);
+  }
+  .g-slot {
+    background: var(--c-mid);
+    border-radius: 4px;
+    padding: 4px 8px;
+  }
+  .g-slot.weak {
+    box-shadow: inset 0 0 0 1px var(--c-warning);
+  }
+  .g-slot-main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    background: none;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    padding: 0;
+    font-size: 12px;
+    text-align: left;
+  }
+  .g-slot-label {
+    width: 70px;
+    flex-shrink: 0;
+    color: var(--c-accent);
+    font-size: 11px;
+  }
+  .g-item-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .g-bar {
+    width: 80px;
+    height: 6px;
+    background: var(--c-bg);
+    border-radius: 3px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .g-bar-fill {
+    display: block;
+    height: 100%;
+    background: var(--c-success);
+  }
+  .g-bar-fill.mid {
+    background: var(--c-warning);
+  }
+  .g-bar-fill.low {
+    background: var(--c-red-bright);
+  }
+  .g-pct {
+    width: 34px;
+    text-align: right;
+    font-size: 11px;
+  }
+  .g-tag {
+    font-size: 10px;
+    padding: 0 5px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--c-warning) 25%, transparent);
+    color: var(--c-warning);
+  }
+  .g-issues {
+    color: var(--c-warning);
+    font-size: 11px;
+    padding-left: 78px;
+  }
+  .g-detail {
+    padding: 4px 0 2px 78px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .g-mods {
+    font-size: 11px;
+    color: var(--c-primary);
+    opacity: 0.85;
+  }
+  .g-target {
+    font-size: 11px;
+    color: var(--c-accent);
+    font-style: italic;
+  }
+  h4 {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: var(--c-accent);
+  }
+  .g-swap {
+    background: var(--c-mid);
+    border-radius: 4px;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .g-swap-head {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .g-gain {
+    color: var(--c-success);
+    font-weight: 600;
+  }
+  .g-cost {
+    margin-left: auto;
+    font-weight: 600;
+  }
+  .g-pick {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .g-price {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .g-pick-actions {
+    display: flex;
+    gap: 3px;
+  }
+  .g-diff {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 11px;
+  }
+  .up {
+    color: var(--c-success);
+  }
+  .down {
+    color: var(--c-red-bright);
+  }
+  .g-table {
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+  .g-table th,
+  .g-table td {
+    padding: 2px 6px;
+    text-align: left;
+  }
+  .g-table th {
+    color: var(--c-accent);
+    font-weight: normal;
+  }
+  .g-weights {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 3px 10px;
+  }
+  .g-weights label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    color: var(--c-primary);
+  }
+  .g-weights label.zero {
+    opacity: 0.55;
+  }
+  .g-weights input {
+    width: 54px;
+    background: var(--c-bg);
+    color: var(--c-primary);
+    border: 1px solid color-mix(in srgb, var(--c-accent) 25%, transparent);
+    border-radius: 4px;
+    padding: 2px 4px;
+    font-size: 11px;
+  }
+  .g-sheet span {
+    font-size: 11px;
+  }
+</style>

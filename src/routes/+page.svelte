@@ -12,6 +12,8 @@
   import CampaignGuide from '#lib/components/CampaignGuide.svelte';
   import BuildGuide from '#lib/components/BuildGuide.svelte';
   import WealthTracker from '#lib/components/WealthTracker.svelte';
+  import GearTracker from '#lib/components/GearTracker.svelte';
+  import { followCharacter, recordItemText } from '#lib/gear/gear.svelte.js';
   import { startWealthSync } from '#lib/wealth.svelte.js';
   import PermanentRewards from '#lib/components/PermanentRewards.svelte';
   import StashRegex from '#lib/components/StashRegex.svelte';
@@ -58,7 +60,7 @@
     handleScene as handleCampaignAutoProgressScene,
     handleDialogue as handleCampaignAutoProgressDialogue,
   } from '#lib/campaignAutoProgress.svelte.js';
-  import { load as loadActiveCharacter, handleLevelUp as handleActiveCharacterLevelUp } from '#lib/activeCharacter.svelte.js';
+  import { load as loadActiveCharacter, handleLevelUp as handleActiveCharacterLevelUp, activeCharacter } from '#lib/activeCharacter.svelte.js';
   import {
     levelingCompleteNext, levelingUndoLast, levelingRoute, advanceLevelingEdge,
     levelingPeekNext, levelingStepToText,
@@ -163,6 +165,7 @@
     | 'campaign'
     | 'guide'
     | 'wealth'
+    | 'gear'
     | 'rewards'
     | 'stash'
     | 'crafting'
@@ -179,7 +182,7 @@
   // guide (+ addons, which are game-agnostic) plus its own auto-split timer
   // (poe1CampaignTimer, driven by area-id act prefixes rather than PoE2's
   // scene-name table — see SpeedrunTimer.svelte for the gameMode branch).
-  const POE2_TABS: MainViewId[] = ['campaign', 'guide', 'rewards', 'stash', 'wealth', 'crafting', 'timer', 'build', 'addons'];
+  const POE2_TABS: MainViewId[] = ['campaign', 'guide', 'rewards', 'stash', 'wealth', 'gear', 'crafting', 'timer', 'build', 'addons'];
   const POE1_TABS: MainViewId[] = ['leveling', 'gems', 'tree', 'stash', 'timer', 'addons'];
   const visibleTabs = $derived<MainViewId[]>(gameMode.current === 'poe1' ? POE1_TABS : POE2_TABS);
 
@@ -1083,6 +1086,7 @@
     if (actionId === 'campaignUndoLast') return m.hotkey_campaign_undo_last();
     if (actionId === 'toggleActDecoder') return m.hotkey_toggle_act_decoder();
     if (actionId === 'priceCheck') return 'Price check hovered item';
+    if (actionId === 'recordGear') return 'Record hovered equipped item (Gear tab)';
     return m.hotkey_toggle_settings();
   }
 
@@ -1248,6 +1252,9 @@
           permanentRewards.autoMark(ids);
         }
         for (const l of levelUps) handleActiveCharacterLevelUp(l.name, l.cls, l.level);
+        if (levelUps.length && gameMode.current === 'poe2') {
+          void followCharacter(activeCharacter.current?.name, activeCharacter.current?.level);
+        }
       } catch {
         /* file may not exist yet */
       } finally {
@@ -1403,6 +1410,17 @@
         void emit('price-item', { text });
       } catch (e) {
         console.warn('price check copy failed', e);
+      }
+    },
+    // Gear tab: one Ctrl+Alt+C to the game per press, recorded into its slot.
+    recordGear: async () => {
+      if (gameMode.current !== 'poe2') return;
+      try {
+        const text = await invoke<string>('price_copy_item');
+        await followCharacter(activeCharacter.current?.name, activeCharacter.current?.level);
+        recordItemText(text);
+      } catch (e) {
+        console.warn('gear record copy failed', e);
       }
     },
     toggleActDecoder: () => {
@@ -2854,6 +2872,15 @@
               type="button"
             >Wealth</button>
           {/if}
+          {#if visibleTabs.includes('gear')}
+            <button
+              class="view-tab"
+              class:active={mainView === 'gear'}
+              onclick={() => (mainView = 'gear')}
+              title="Your gear, its weakest slots, and upgrades within budget"
+              type="button"
+            >Gear</button>
+          {/if}
           {#if visibleTabs.includes('crafting')}
             <button
               class="view-tab"
@@ -2946,7 +2973,7 @@
         <!-- Tab content -->
         <div
           class="view-content"
-          class:hide-scrollbar={mainView === 'guide' || mainView === 'wealth' || mainView === 'campaign' || mainView === 'rewards' || mainView === 'crafting' || mainView === 'leveling'}
+          class:hide-scrollbar={mainView === 'guide' || mainView === 'wealth' || mainView === 'gear' || mainView === 'campaign' || mainView === 'rewards' || mainView === 'crafting' || mainView === 'leveling'}
         >
           {#if mainView === 'campaign'}
             <CampaignGuide />
@@ -2954,6 +2981,8 @@
             <BuildGuide />
           {:else if mainView === 'wealth'}
             <WealthTracker />
+          {:else if mainView === 'gear'}
+            <GearTracker />
           {:else if mainView === 'leveling'}
             <PoE1LevelingGuide />
           {:else if mainView === 'tree'}
