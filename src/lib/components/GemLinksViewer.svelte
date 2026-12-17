@@ -93,7 +93,7 @@
   .gems-header h3 {
     margin: 0;
     font-family: var(--font-ui);
-    font-size: 11px;
+    font-size: 9px;
     font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -101,7 +101,7 @@
   }
 
   .gems-status {
-    font-size: 11px;
+    font-size: 9px;
     color: var(--c-accent);
     padding: 8px 2px;
   }
@@ -113,7 +113,7 @@
   }
 
   .set-select-label {
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -130,7 +130,7 @@
     border-radius: var(--radius);
     color: var(--c-red-bright);
     font-family: var(--font-ui);
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 600;
     letter-spacing: 0.04em;
     cursor: pointer;
@@ -154,7 +154,7 @@
     background: color-mix(in srgb, var(--c-bg) 84%, var(--c-mid));
     border-bottom: 1px solid color-mix(in srgb, var(--c-accent) 18%, transparent);
     font-family: var(--font-ui);
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -181,7 +181,7 @@
   }
 
   .gem.primary .gem-name {
-    font-size: 11px;
+    font-size: 9px;
     font-weight: 600;
     color: var(--c-primary);
   }
@@ -198,7 +198,7 @@
   }
 
   .gem.support .gem-name {
-    font-size: 10.5px;
+    font-size: 8.5px;
     color: color-mix(in srgb, var(--c-accent) 88%, #fff 12%);
   }
 </style>

@@ -310,7 +310,7 @@
     min-height: 0;
     gap: 6px;
     color: var(--c-primary);
-    font-size: 12px;
+    font-size: 10px;
   }
   .w-views {
     display: flex;
@@ -321,7 +321,7 @@
     background: none;
     border: none;
     color: var(--c-accent);
-    font-size: 11px;
+    font-size: 9px;
     padding: 2px 8px;
     border-radius: 3px;
     cursor: pointer;
@@ -342,7 +342,7 @@
   }
   .w-setup label {
     color: var(--c-accent);
-    font-size: 11px;
+    font-size: 9px;
   }
   .w-setup code {
     background: var(--c-bg);
@@ -361,7 +361,7 @@
     border: 1px solid color-mix(in srgb, var(--c-accent) 25%, transparent);
     border-radius: 4px;
     padding: 3px 6px;
-    font-size: 12px;
+    font-size: 10px;
   }
   .w-row input {
     flex: 1;
@@ -384,7 +384,7 @@
   }
   .w-total-val {
     font-family: 'Fontin', var(--font-ui);
-    font-size: 22px;
+    font-size: 20px;
     color: var(--c-red-bright);
     line-height: 1.1;
   }
@@ -392,7 +392,7 @@
   .w-meta,
   .w-dim {
     color: var(--c-accent);
-    font-size: 11px;
+    font-size: 9px;
   }
   .w-meta {
     display: flex;
@@ -409,7 +409,7 @@
   }
   .w-warn {
     color: var(--c-warning);
-    font-size: 11px;
+    font-size: 9px;
   }
   .w-actions {
     margin-left: auto;
@@ -425,7 +425,7 @@
     height: 24px;
     padding: 0 8px;
     cursor: pointer;
-    font-size: 12px;
+    font-size: 10px;
   }
   .w-btn.w-primary {
     background: var(--c-red);
@@ -488,7 +488,7 @@
   }
   .w-ax {
     position: absolute;
-    font-size: 10px;
+    font-size: 8px;
     color: var(--c-accent);
     pointer-events: none;
   }
@@ -520,7 +520,7 @@
     background: none;
     border: none;
     color: var(--c-accent);
-    font-size: 10px;
+    font-size: 8px;
     padding: 1px 5px;
     border-radius: 3px;
     cursor: pointer;
@@ -535,7 +535,7 @@
     transform: translateX(-50%);
     background: var(--c-bg);
     color: var(--c-primary);
-    font-size: 11px;
+    font-size: 9px;
     padding: 2px 6px;
     border-radius: 3px;
     white-space: nowrap;
@@ -548,7 +548,7 @@
     right: 0;
     bottom: 40%;
     text-align: center;
-    font-size: 11px;
+    font-size: 9px;
     color: var(--c-accent);
     pointer-events: none;
   }
@@ -587,7 +587,7 @@
   }
   .w-tag {
     margin-left: 6px;
-    font-size: 10px;
+    font-size: 8px;
     color: var(--c-info);
   }
   .w-note {
@@ -600,7 +600,7 @@
     cursor: pointer;
     width: 18px;
     padding: 0;
-    font-size: 13px;
+    font-size: 11px;
   }
   .w-x:hover {
     color: var(--c-primary);

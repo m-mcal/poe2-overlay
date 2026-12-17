@@ -3171,7 +3171,7 @@
     /* Inter for running/body text (best legibility at these small sizes);
        Satoshi carries headings, labels, tabs, and buttons. */
     font-family: var(--font-ui);
-    font-size: 13px;
+    font-size: 11px;
     color: var(--c-primary);
   }
 
@@ -3247,7 +3247,7 @@
 
   .app-version {
     font-family: 'Fira Mono', ui-monospace, monospace;
-    font-size: 9px;
+    font-size: 8px;
     letter-spacing: 0.05em;
     color: color-mix(in srgb, var(--c-accent) 70%, transparent);
     user-select: none;
@@ -3265,7 +3265,7 @@
      colour, since that's the only game it can belong to. */
   .footer-build-chip {
     font-family: 'Fira Mono', ui-monospace, monospace;
-    font-size: 9px;
+    font-size: 8px;
     letter-spacing: 0.04em;
     color: var(--c-poe1);
     border: 1px solid color-mix(in srgb, var(--c-poe1) 40%, transparent);
@@ -3293,7 +3293,7 @@
     background: transparent;
     color: var(--c-accent);
     font-family: var(--font-ui);
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 700;
     letter-spacing: 0.06em;
     cursor: pointer;
@@ -3336,7 +3336,7 @@
     background: transparent;
     color: color-mix(in srgb, var(--c-accent) 75%, transparent);
     font-family: var(--font-ui);
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -3475,11 +3475,11 @@
     min-width: 0;
   }
   .tts-engine-card-name {
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 600;
   }
   .tts-engine-card-help {
-    font-size: 10.5px;
+    font-size: 8.5px;
     line-height: 1.4;
     color: color-mix(in srgb, var(--c-accent) 85%, #fff 15%);
   }
@@ -3496,7 +3496,7 @@
     gap: 8px;
     margin-bottom: 8px;
     font-family: var(--font-ui);
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 600;
     color: var(--c-primary);
   }
@@ -3530,14 +3530,14 @@
   .tts-voice-name {
     font-weight: 600;
     color: var(--c-primary);
-    font-size: 12px;
+    font-size: 10px;
   }
   .tts-voice-desc {
-    font-size: 11px;
+    font-size: 9px;
     color: color-mix(in srgb, var(--c-accent) 85%, #fff 15%);
   }
   .tts-voice-size {
-    font-size: 10px;
+    font-size: 8px;
     color: color-mix(in srgb, var(--c-muted) 90%, #fff 10%);
     font-feature-settings: 'tnum';
   }
@@ -3548,7 +3548,7 @@
     flex-shrink: 0;
   }
   .tts-voice-progress {
-    font-size: 11px;
+    font-size: 9px;
     font-weight: 600;
     font-feature-settings: 'tnum';
     color: var(--c-accent);
@@ -3570,14 +3570,14 @@
 
   .voice-listening-indicator {
     margin: 4px 0 0;
-    font-size: 11px;
+    font-size: 9px;
     font-weight: 600;
     color: var(--c-success);
   }
 
   .voice-group-label {
     margin-top: 14px;
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -3608,7 +3608,7 @@
   }
   .voice-phrase-header em {
     color: var(--c-accent);
-    font-size: 11px;
+    font-size: 9px;
     font-style: normal;
   }
 
@@ -3718,7 +3718,7 @@
     border: 1px solid color-mix(in srgb, var(--c-accent) 22%, transparent);
     color: var(--c-accent);
     font-family: var(--font-ui);
-    font-size: 11px;
+    font-size: 9px;
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -3788,7 +3788,7 @@
 
   .settings-title {
     font-family: var(--font-ui);
-    font-size: 11px;
+    font-size: 9px;
     font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -3805,7 +3805,7 @@
     background: transparent;
     color: color-mix(in srgb, var(--c-accent) 80%, #fff 20%);
     font-family: var(--font-ui);
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 500;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -3817,7 +3817,7 @@
     color: var(--c-primary);
   }
   .back-arrow {
-    font-size: 13px;
+    font-size: 11px;
     line-height: 1;
   }
 
@@ -3869,7 +3869,7 @@
     background: transparent;
     color: color-mix(in srgb, var(--c-accent) 74%, #fff 26%);
     font: inherit;
-    font-size: 10px;
+    font-size: 8px;
     line-height: 1.25;
     letter-spacing: 0.02em;
     text-align: left;
@@ -3919,7 +3919,7 @@
 
   .account-row-label {
     font-family: var(--font-ui);
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -3940,7 +3940,7 @@
 
   .account-code {
     font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-    font-size: 22px;
+    font-size: 20px;
     letter-spacing: 0.18em;
     text-align: center;
     color: var(--c-red-bright);
@@ -3953,7 +3953,7 @@
 
   .settings-section-title {
     font-family: var(--font-ui);
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -3984,7 +3984,7 @@
     background: color-mix(in srgb, var(--c-bg) 92%, var(--c-mid));
     color: var(--c-primary);
     font-family: 'Fira Mono', ui-monospace, monospace;
-    font-size: 11px;
+    font-size: 9px;
     transition: border-color 0.15s;
   }
 
@@ -4013,12 +4013,12 @@
   }
 
   .hotkey-desc {
-    font-size: 11px;
+    font-size: 9px;
     color: color-mix(in srgb, var(--c-accent) 80%, #fff 20%);
   }
 
   .field-label {
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -4034,7 +4034,7 @@
     background-color: color-mix(in srgb, var(--c-bg) 92%, var(--c-mid));
     color: var(--c-primary);
     font: inherit;
-    font-size: 12px;
+    font-size: 10px;
     transition: border-color 0.15s;
   }
 
@@ -4045,7 +4045,7 @@
   }
 
   .field-help {
-    font-size: 11px;
+    font-size: 9px;
     color: color-mix(in srgb, var(--c-muted) 86%, #fff 14%);
     line-height: 1.45;
   }
@@ -4059,7 +4059,7 @@
   /* ── Onboarding wizard ───────────────────────────────────────── */
   .onboarding-step-label {
     margin-left: auto;
-    font-size: 10px;
+    font-size: 8px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: color-mix(in srgb, var(--c-accent) 70%, transparent);
@@ -4101,7 +4101,7 @@
   }
 
   .about-eyebrow {
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 600;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -4117,7 +4117,7 @@
 
   .about-name {
     font-family: var(--font-ui);
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 650;
     letter-spacing: 0.05em;
     color: var(--c-primary);
@@ -4139,7 +4139,7 @@
   }
 
   .about-panel-title {
-    font-size: 11px;
+    font-size: 9px;
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -4151,7 +4151,7 @@
   }
 
   .about-status {
-    font-size: 11px;
+    font-size: 9px;
     color: color-mix(in srgb, var(--c-muted) 86%, #fff 14%);
     line-height: 1.45;
     padding: 5px 7px;
@@ -4197,7 +4197,7 @@
     border-radius: var(--radius);
     background: color-mix(in srgb, var(--c-mid) 70%, transparent);
     font-family: var(--font-ui);
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -4245,7 +4245,7 @@
     background: color-mix(in srgb, var(--c-mid) 80%, transparent);
     color: color-mix(in srgb, var(--c-accent) 80%, #fff 20%);
     font-family: var(--font-ui);
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 600;
     letter-spacing: 0.04em;
     cursor: pointer;
@@ -4305,12 +4305,12 @@
     border: 1px solid color-mix(in srgb, var(--c-red) 42%, transparent);
     border-radius: var(--radius);
     color: var(--c-red-bright);
-    font-size: 11px;
+    font-size: 9px;
   }
 
   .inline-error {
     color: var(--c-red-bright);
-    font-size: 11px;
+    font-size: 9px;
     padding: 4px 8px;
     background: color-mix(in srgb, var(--c-red-deep) 55%, var(--c-bg));
     border-radius: var(--radius);
@@ -4343,14 +4343,14 @@
   }
 
   .waiting-title {
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 600;
     letter-spacing: 0.05em;
     color: color-mix(in srgb, var(--c-accent) 85%, #fff 15%);
   }
 
   .waiting-sub {
-    font-size: 11px;
+    font-size: 9px;
     color: color-mix(in srgb, var(--c-muted) 80%, transparent);
     max-width: 240px;
     line-height: 1.5;
@@ -4364,7 +4364,7 @@
     resize: vertical;
     min-height: 70px;
     font-family: 'Fira Mono', ui-monospace, monospace;
-    font-size: 10px;
+    font-size: 8px;
   }
 
   .folder-path {
@@ -4383,7 +4383,7 @@
   }
 
   .pob-current-label {
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -4391,14 +4391,14 @@
   }
 
   .pob-current-name {
-    font-size: 11px;
+    font-size: 9px;
     font-weight: 600;
     color: var(--c-primary);
     flex: 1;
   }
 
   .pob-current-links {
-    font-size: 10px;
+    font-size: 8px;
     color: color-mix(in srgb, var(--c-accent) 70%, transparent);
   }
 
@@ -4421,7 +4421,7 @@
     background: color-mix(in srgb, var(--c-success) 6%, transparent);
     border: 1px solid color-mix(in srgb, var(--c-success) 22%, transparent);
     border-radius: var(--radius);
-    font-size: 10px;
+    font-size: 8px;
     color: color-mix(in srgb, var(--c-success) 75%, transparent);
   }
 
@@ -4492,7 +4492,7 @@
 
   .ct-slider-val {
     font-family: var(--font-ui);
-    font-size: 11px;
+    font-size: 9px;
     font-weight: 600;
     font-feature-settings: 'tnum';
     min-width: 34px;
@@ -4527,7 +4527,7 @@
 
   .trigger-chip-key {
     font-family: 'Fira Mono', ui-monospace, monospace;
-    font-size: 11px;
+    font-size: 9px;
     color: var(--c-primary);
     letter-spacing: 0.02em;
   }
@@ -4542,7 +4542,7 @@
     border-radius: var(--radius);
     background: transparent;
     color: color-mix(in srgb, var(--c-muted) 90%, #fff 10%);
-    font-size: 10px;
+    font-size: 8px;
     line-height: 1;
     cursor: pointer;
     transition: color 0.12s, background 0.12s;
@@ -4575,7 +4575,7 @@
 
   .update-text {
     flex: 1;
-    font-size: 11px;
+    font-size: 9px;
     font-weight: 600;
     letter-spacing: 0.03em;
     color: var(--c-red-bright);
@@ -4588,7 +4588,7 @@
     border-radius: var(--radius);
     color: var(--c-red-bright);
     font-family: var(--font-ui);
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -4606,7 +4606,7 @@
     background: transparent;
     border: none;
     color: color-mix(in srgb, var(--c-red-bright) 60%, transparent);
-    font-size: 11px;
+    font-size: 9px;
     cursor: pointer;
     flex-shrink: 0;
   }
@@ -4635,7 +4635,7 @@
     text-align: center;
   }
   .build-error-msg {
-    font-size: 12px;
+    font-size: 10px;
     line-height: 1.5;
     color: color-mix(in srgb, var(--c-accent) 80%, #fff 20%);
     max-width: 260px;
@@ -4665,7 +4665,7 @@
     background: color-mix(in srgb, var(--c-bg) 90%, var(--c-mid));
     color: var(--c-red-bright);
     font-family: var(--font-ui);
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;

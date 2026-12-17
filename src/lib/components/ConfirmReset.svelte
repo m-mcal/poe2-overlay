@@ -46,7 +46,7 @@
   .confirm-btn {
     height: auto;
     padding: 2px 8px;
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 500;
     letter-spacing: 0.06em;
   }
@@ -57,7 +57,7 @@
     gap: 4px;
   }
   .confirm-prompt {
-    font-size: 10px;
+    font-size: 8px;
     color: color-mix(in srgb, var(--c-muted) 90%, #fff 10%);
   }
 </style>

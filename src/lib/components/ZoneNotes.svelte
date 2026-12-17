@@ -169,7 +169,7 @@
   .zone-notes {
     overflow-y: auto;
     padding: 8px 10px 10px;
-    font-size: 13.5px;
+    font-size: 11.5px;
     line-height: 1.4;
     color: #f2ede4;
     background: rgba(10, 10, 12, 0.9);
@@ -190,11 +190,11 @@
   }
   .zone-name {
     color: var(--c-accent);
-    font-size: 15px;
+    font-size: 13px;
   }
   .act-name {
     margin-left: auto;
-    font-size: 11px;
+    font-size: 9px;
     opacity: 0.75;
   }
   .steps {
@@ -220,20 +220,20 @@
   }
   .tag {
     margin-left: 4px;
-    font-size: 11px;
+    font-size: 9px;
     opacity: 0.7;
   }
   .reward {
     display: inline-block;
     margin-left: 4px;
     padding: 0 4px;
-    font-size: 11px;
+    font-size: 9px;
     border: 1px solid color-mix(in srgb, var(--c-accent) 40%, transparent);
     border-radius: 3px;
     color: var(--c-accent);
   }
   .note {
-    font-size: 12.5px;
+    font-size: 10.5px;
     color: #cfc8bb;
     padding-left: 2px;
   }
@@ -247,12 +247,12 @@
     padding: 2px 0;
     color: var(--c-accent);
     font: inherit;
-    font-size: 13.5px;
+    font-size: 11.5px;
     cursor: pointer;
   }
   .build p {
     margin: 4px 0;
-    font-size: 12.5px;
+    font-size: 10.5px;
   }
   .build :global(strong) {
     color: var(--c-accent);

@@ -574,7 +574,7 @@
     min-height: 0;
     gap: 4px;
     color: var(--c-primary);
-    font-size: 11px;
+    font-size: 9px;
   }
   .g-head {
     display: flex;
@@ -594,7 +594,7 @@
     gap: 4px;
   }
   .g-score-val {
-    font-size: 15px;
+    font-size: 13px;
     font-weight: 600;
   }
   .g-sections {
@@ -607,7 +607,7 @@
     border: none;
     color: var(--c-accent);
     cursor: pointer;
-    font-size: 11px;
+    font-size: 9px;
     padding: 2px 6px;
     border-radius: 3px;
   }
@@ -661,7 +661,7 @@
     border: 1px solid color-mix(in srgb, var(--c-accent) 25%, transparent);
     border-radius: 4px;
     padding: 3px 6px;
-    font-size: 12px;
+    font-size: 10px;
   }
   .g-row input[type='number'] {
     width: 64px;
@@ -681,7 +681,7 @@
   }
   label {
     color: var(--c-accent);
-    font-size: 11px;
+    font-size: 9px;
   }
   .g-btn {
     background: var(--c-muted);
@@ -691,7 +691,7 @@
     height: 22px;
     padding: 0 8px;
     cursor: pointer;
-    font-size: 11px;
+    font-size: 9px;
     white-space: nowrap;
   }
   .g-btn.g-primary {
@@ -708,12 +708,12 @@
     color: var(--c-accent);
     text-decoration: underline;
     cursor: pointer;
-    font-size: 11px;
+    font-size: 9px;
     padding: 0;
   }
   .g-dim {
     color: var(--c-accent);
-    font-size: 11px;
+    font-size: 9px;
   }
   .g-warn {
     color: var(--c-warning);
@@ -730,7 +730,7 @@
   .g-res-chip {
     padding: 1px 6px;
     border-radius: 3px;
-    font-size: 11px;
+    font-size: 9px;
     background: var(--c-mid);
     border-left: 3px solid;
   }
@@ -771,7 +771,7 @@
     border-radius: 3px;
     color: inherit;
     cursor: pointer;
-    font-size: 10px;
+    font-size: 8px;
     text-align: center;
   }
   .g-cell.tall {
@@ -800,7 +800,7 @@
   }
   .g-cell-label {
     color: var(--c-accent);
-    font-size: 9px;
+    font-size: 8px;
     line-height: 1;
   }
   /* Names live in the tooltip; the picture is the glanceable bit. */
@@ -813,10 +813,10 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 9px;
+    font-size: 8px;
   }
   .g-cell-score {
-    font-size: 12px;
+    font-size: 10px;
     font-weight: bold;
     line-height: 1.1;
   }
@@ -829,7 +829,7 @@
     position: absolute;
     top: 1px;
     right: 2px;
-    font-size: 9px;
+    font-size: 8px;
     color: var(--c-warning);
   }
   .g-src {
@@ -843,7 +843,7 @@
     border: none;
     color: var(--c-primary);
     padding: 3px 9px;
-    font-size: 11px;
+    font-size: 9px;
     cursor: pointer;
   }
   .g-src-btn.on {
@@ -855,7 +855,7 @@
     display: flex;
     gap: 8px;
     align-items: center;
-    font-size: 12px;
+    font-size: 10px;
   }
   .g-x {
     margin-left: auto;
@@ -865,7 +865,7 @@
     cursor: pointer;
   }
   .g-verdict {
-    font-size: 14px;
+    font-size: 12px;
     font-weight: bold;
   }
   .g-verdict.up { color: var(--c-success); }
@@ -888,14 +888,14 @@
     color: inherit;
     cursor: pointer;
     padding: 0;
-    font-size: 12px;
+    font-size: 10px;
     text-align: left;
   }
   .g-slot-label {
     width: 70px;
     flex-shrink: 0;
     color: var(--c-accent);
-    font-size: 11px;
+    font-size: 9px;
   }
   .g-item-name {
     flex: 1;
@@ -926,10 +926,10 @@
   .g-pct {
     width: 34px;
     text-align: right;
-    font-size: 11px;
+    font-size: 9px;
   }
   .g-tag {
-    font-size: 10px;
+    font-size: 8px;
     padding: 0 5px;
     border-radius: 3px;
     background: color-mix(in srgb, var(--c-warning) 25%, transparent);
@@ -937,7 +937,7 @@
   }
   .g-issues {
     color: var(--c-warning);
-    font-size: 11px;
+    font-size: 9px;
     padding-left: 78px;
   }
   .g-detail {
@@ -947,18 +947,18 @@
     gap: 4px;
   }
   .g-mods {
-    font-size: 11px;
+    font-size: 9px;
     color: var(--c-primary);
     opacity: 0.85;
   }
   .g-target {
-    font-size: 11px;
+    font-size: 9px;
     color: var(--c-accent);
     font-style: italic;
   }
   h4 {
     margin: 6px 0 0;
-    font-size: 12px;
+    font-size: 10px;
     color: var(--c-accent);
   }
   .g-swap {
@@ -988,7 +988,7 @@
     align-items: center;
   }
   .g-price {
-    font-size: 11px;
+    font-size: 9px;
     white-space: nowrap;
   }
   .g-pick-actions {
@@ -999,7 +999,7 @@
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
-    font-size: 11px;
+    font-size: 9px;
   }
   .up {
     color: var(--c-success);
@@ -1009,7 +1009,7 @@
   }
   .g-table {
     border-collapse: collapse;
-    font-size: 11px;
+    font-size: 9px;
   }
   .g-table th,
   .g-table td {
@@ -1042,9 +1042,9 @@
     border: 1px solid color-mix(in srgb, var(--c-accent) 25%, transparent);
     border-radius: 4px;
     padding: 2px 4px;
-    font-size: 11px;
+    font-size: 9px;
   }
   .g-sheet span {
-    font-size: 11px;
+    font-size: 9px;
   }
 </style>

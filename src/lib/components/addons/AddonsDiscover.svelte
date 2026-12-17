@@ -69,7 +69,7 @@
 
 <style>
   .empty {
-    font-size: 12px;
+    font-size: 10px;
     color: var(--c-accent);
     padding: 10px;
     border: 1px dashed color-mix(in srgb, var(--c-accent) 35%, transparent);
@@ -96,18 +96,18 @@
     flex-wrap: wrap;
   }
   h3 {
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.02em;
   }
   .meta {
-    font-size: 11px;
+    font-size: 9px;
     color: var(--c-accent);
     margin-top: 2px;
   }
   .desc {
     margin-top: 6px;
-    font-size: 11px;
+    font-size: 9px;
     color: var(--c-primary);
   }
   .repo-link {
@@ -116,7 +116,7 @@
     padding: 0;
     border: none;
     background: none;
-    font-size: 10px;
+    font-size: 8px;
     color: #9ecdf1;
     text-align: left;
     cursor: pointer;

@@ -684,7 +684,7 @@
     border: 1px solid color-mix(in srgb, var(--c-accent) 28%, transparent);
     border-radius: var(--radius);
     color: color-mix(in srgb, var(--c-accent) 88%, #fff 12%);
-    font-size: 10.5px;
+    font-size: 8.5px;
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -707,7 +707,7 @@
     padding: 2px 7px;
   }
   .cat-tab-fav .star {
-    font-size: 13px;
+    font-size: 11px;
     line-height: 1;
     color: color-mix(in srgb, var(--c-primary) 80%, var(--c-accent));
   }
@@ -716,7 +716,7 @@
   }
   .fav-count {
     padding: 0 5px;
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--c-primary);
@@ -742,7 +742,7 @@
   .output-text {
     display: block;
     font-family: 'Fira Mono', ui-monospace, monospace;
-    font-size: 11px;
+    font-size: 9px;
     color: var(--c-primary);
     white-space: nowrap;
     overflow-x: auto;
@@ -782,14 +782,14 @@
   }
   .copied-check {
     color: var(--c-success);
-    font-size: 13px;
+    font-size: 11px;
     font-weight: 700;
   }
   .act-clear:hover:not(:disabled) {
     border-color: color-mix(in srgb, var(--c-red) 40%, transparent);
   }
   .act-save {
-    font-size: 14px;
+    font-size: 12px;
     line-height: 1;
     color: color-mix(in srgb, var(--c-primary) 75%, var(--c-accent));
   }
@@ -827,7 +827,7 @@
     border: 1px solid color-mix(in srgb, var(--c-red) 32%, transparent);
     border-radius: var(--radius);
     color: color-mix(in srgb, var(--c-red) 82%, var(--c-accent));
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -840,7 +840,7 @@
     color: var(--c-red-bright);
   }
   .reset-icon {
-    font-size: 13px;
+    font-size: 11px;
     line-height: 1;
   }
   .char-track {
@@ -865,7 +865,7 @@
     background: var(--c-red);
   }
   .char-label {
-    font-size: 9.5px;
+    font-size: 8px;
     font-variant-numeric: tabular-nums;
     color: color-mix(in srgb, var(--c-accent) 75%, transparent);
     white-space: nowrap;
@@ -886,14 +886,14 @@
     gap: 8px;
   }
   .section-label {
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: color-mix(in srgb, var(--c-accent) 85%, #fff 10%);
   }
   .empty-hint {
-    font-size: 11px;
+    font-size: 9px;
     font-style: italic;
     color: color-mix(in srgb, var(--c-accent) 70%, transparent);
   }
@@ -918,7 +918,7 @@
   .fav-item-name {
     flex: 1;
     min-width: 0;
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 600;
     color: var(--c-primary);
     overflow: hidden;
@@ -937,14 +937,14 @@
   }
   .fav-item-actions .act-clear {
     color: color-mix(in srgb, var(--c-muted) 80%, transparent);
-    font-size: 11px;
+    font-size: 9px;
   }
   .fav-item-actions .act-clear:hover {
     color: var(--c-red-bright);
   }
   .fav-item-regex {
     font-family: 'Fira Mono', ui-monospace, monospace;
-    font-size: 10.5px;
+    font-size: 8.5px;
     line-height: 1.4;
     color: color-mix(in srgb, var(--c-accent) 92%, #fff 18%);
     word-break: break-all;
@@ -961,7 +961,7 @@
     align-items: center;
     gap: 6px;
     padding: 0 2px 4px;
-    font-size: 11px;
+    font-size: 9px;
     cursor: pointer;
   }
   .quick-row {
@@ -984,7 +984,7 @@
   }
   .quick-name {
     flex-shrink: 0;
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 600;
     color: var(--c-primary);
   }
@@ -997,12 +997,12 @@
     font-family: Inter, system-ui, sans-serif;
     font-variant: normal;
     text-transform: none;
-    font-size: 11px;
+    font-size: 9px;
     opacity: 0.65;
   }
   .quick-copied {
     flex-shrink: 0;
-    font-size: 10px;
+    font-size: 8px;
     opacity: 0.7;
   }
   .quick-row.copied .quick-copied {
@@ -1011,7 +1011,7 @@
   }
   .fav-cat {
     flex-shrink: 0;
-    font-size: 8.5px;
+    font-size: 8px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -1033,7 +1033,7 @@
     border: 1px solid color-mix(in srgb, var(--c-accent) 34%, transparent);
     border-radius: var(--radius);
     color: var(--c-primary);
-    font-size: 11px;
+    font-size: 9px;
     outline: none;
   }
   .mini-input::placeholder {
@@ -1045,7 +1045,7 @@
     border: 1px solid color-mix(in srgb, var(--c-accent) 34%, transparent);
     border-radius: var(--radius);
     color: color-mix(in srgb, var(--c-accent) 92%, #fff 10%);
-    font-size: 10.5px;
+    font-size: 8.5px;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.12s;
@@ -1099,7 +1099,7 @@
     border: 1px solid color-mix(in srgb, var(--c-accent) 32%, transparent);
     border-radius: var(--radius);
     color: color-mix(in srgb, var(--c-accent) 88%, #fff 12%);
-    font-size: 10.5px;
+    font-size: 8.5px;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.12s;
@@ -1135,7 +1135,7 @@
     border: none;
     border-radius: var(--radius);
     color: color-mix(in srgb, var(--c-accent) 92%, #fff 12%);
-    font-size: 11px;
+    font-size: 9px;
     cursor: pointer;
     transition: all 0.1s;
   }
@@ -1149,7 +1149,7 @@
   }
   .item-sub {
     font-weight: 400;
-    font-size: 10px;
+    font-size: 8px;
     color: color-mix(in srgb, var(--c-accent) 70%, transparent);
   }
   .item-mod {
@@ -1171,7 +1171,7 @@
     border: 1px solid color-mix(in srgb, var(--c-accent) 34%, transparent);
     border-radius: var(--radius);
     color: var(--c-primary);
-    font-size: 10.5px;
+    font-size: 8.5px;
     outline: none;
   }
   .item-tiers {
@@ -1179,12 +1179,12 @@
     flex-direction: column;
     gap: 1px;
     padding-left: 20px;
-    font-size: 10px;
+    font-size: 8px;
     color: color-mix(in srgb, var(--c-accent) 75%, transparent);
   }
   .group-label {
     margin: 10px 0 3px;
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 700;
     letter-spacing: 0.07em;
     text-transform: uppercase;
@@ -1198,7 +1198,7 @@
     align-items: center;
     gap: 6px;
     padding: 2.5px 0;
-    font-size: 11.5px;
+    font-size: 9.5px;
     color: color-mix(in srgb, var(--c-accent) 96%, #fff 22%);
     cursor: pointer;
   }
@@ -1226,7 +1226,7 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    font-size: 11px;
+    font-size: 9px;
     color: color-mix(in srgb, var(--c-accent) 90%, #fff 12%);
   }
   .kv {
@@ -1241,7 +1241,7 @@
     border: 1px solid color-mix(in srgb, var(--c-accent) 34%, transparent);
     border-radius: var(--radius);
     color: var(--c-primary);
-    font-size: 11px;
+    font-size: 9px;
     outline: none;
   }
   /* Group bar */
@@ -1277,7 +1277,7 @@
     background: transparent;
     border: none;
     color: var(--g, color-mix(in srgb, var(--c-accent) 90%, #fff 12%));
-    font-size: 11px;
+    font-size: 9px;
     font-weight: 600;
     cursor: pointer;
   }
@@ -1286,7 +1286,7 @@
   }
   .group-chip-count {
     padding: 0 4px;
-    font-size: 9px;
+    font-size: 8px;
     font-variant-numeric: tabular-nums;
     background: color-mix(in srgb, var(--g, var(--c-accent)) 28%, transparent);
     border-color: color-mix(in srgb, var(--g, var(--c-accent)) 45%, transparent);
@@ -1298,7 +1298,7 @@
     border: none;
     border-left: 1px solid color-mix(in srgb, var(--c-accent) 22%, transparent);
     color: color-mix(in srgb, var(--c-muted) 70%, transparent);
-    font-size: 9px;
+    font-size: 8px;
     cursor: pointer;
   }
   .group-chip-x:hover {
@@ -1310,7 +1310,7 @@
     border: 1px dashed color-mix(in srgb, var(--c-accent) 35%, transparent);
     border-radius: var(--radius);
     color: color-mix(in srgb, var(--c-accent) 85%, transparent);
-    font-size: 12px;
+    font-size: 10px;
     line-height: 1;
     cursor: pointer;
   }
@@ -1323,7 +1323,7 @@
     align-self: center;
     flex-shrink: 0;
     padding: 0 1px;
-    font-size: 8.5px;
+    font-size: 8px;
     font-weight: 700;
     letter-spacing: 0.1em;
     color: color-mix(in srgb, var(--c-accent) 55%, transparent);
@@ -1344,7 +1344,7 @@
     border-radius: 50%;
     border: 1px solid color-mix(in srgb, var(--c-accent) 40%, transparent);
     color: color-mix(in srgb, var(--c-accent) 88%, #fff 10%);
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 700;
     line-height: 1;
     cursor: help;
@@ -1362,7 +1362,7 @@
     width: 210px;
     padding: 6px 8px;
     color: var(--c-primary);
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 400;
     line-height: 1.45;
     letter-spacing: normal;
@@ -1396,7 +1396,7 @@
     background: color-mix(in srgb, var(--g, var(--c-on)) 14%, transparent);
     border: 1px solid color-mix(in srgb, var(--g, var(--c-on)) 45%, transparent);
     border-radius: 10px;
-    font-size: 10px;
+    font-size: 8px;
     color: var(--g, var(--c-on));
   }
   .cond-label {
@@ -1408,7 +1408,7 @@
     background: transparent;
     border: none;
     color: color-mix(in srgb, var(--c-on) 75%, transparent);
-    font-size: 9px;
+    font-size: 8px;
     cursor: pointer;
     padding: 0 1px;
   }
@@ -1420,7 +1420,7 @@
     min-width: 14px;
     text-align: center;
     padding: 1px 4px;
-    font-size: 8.5px;
+    font-size: 8px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     background: color-mix(in srgb, var(--g, var(--c-on)) 26%, transparent);
@@ -1463,7 +1463,7 @@
     background: transparent;
     border: none;
     color: color-mix(in srgb, var(--c-accent) 94%, #fff 20%);
-    font-size: 11px;
+    font-size: 9px;
     line-height: 1.35;
     cursor: pointer;
     padding: 3px 2px;
@@ -1483,7 +1483,7 @@
     border: 1px solid color-mix(in srgb, var(--c-accent) 40%, transparent);
     border-radius: var(--radius);
     color: var(--c-primary);
-    font-size: 11px;
+    font-size: 9px;
     outline: none;
   }
 
@@ -1502,7 +1502,7 @@
     border-radius: var(--radius);
     color: var(--c-primary);
     font-family: 'Fira Mono', ui-monospace, monospace;
-    font-size: 11px;
+    font-size: 9px;
     outline: none;
     box-sizing: border-box;
     transition: border-color 0.15s;
@@ -1521,7 +1521,7 @@
     flex: 1;
   }
   .import-hint {
-    font-size: 10px;
+    font-size: 8px;
     line-height: 1.35;
     color: color-mix(in srgb, var(--c-accent) 72%, transparent);
   }

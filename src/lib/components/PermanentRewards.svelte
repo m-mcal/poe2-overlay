@@ -141,7 +141,7 @@
   .rewards-header h3 {
     margin: 0;
     font-family: var(--font-ui);
-    font-size: 11px;
+    font-size: 9px;
     font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -183,7 +183,7 @@
 
   .group-label {
     font-family: var(--font-ui);
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 600;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -192,7 +192,7 @@
   }
 
   .group-total {
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 600;
     font-feature-settings: 'tnum';
     color: color-mix(in srgb, var(--c-muted) 80%, #fff 20%);
@@ -226,7 +226,7 @@
   }
 
   .reward-source {
-    font-size: 11px;
+    font-size: 9px;
     color: color-mix(in srgb, var(--c-accent) 88%, #fff 12%);
     line-height: 1.3;
     white-space: nowrap;
@@ -235,7 +235,7 @@
   }
 
   .reward-location {
-    font-size: 9px;
+    font-size: 8px;
     color: color-mix(in srgb, var(--c-muted) 75%, transparent);
     letter-spacing: 0.02em;
     white-space: nowrap;
@@ -250,7 +250,7 @@
 
   .reward-value {
     flex-shrink: 0;
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 600;
     letter-spacing: 0.04em;
     padding: 2px 6px;

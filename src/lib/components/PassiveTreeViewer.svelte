@@ -400,7 +400,7 @@
   .tree-header h3 {
     margin: 0;
     font-family: var(--font-ui);
-    font-size: 11px;
+    font-size: 9px;
     font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -419,7 +419,7 @@
     border: 1px solid color-mix(in srgb, var(--c-accent) 30%, transparent);
     background: color-mix(in srgb, var(--c-mid) 80%, transparent);
     color: var(--c-primary);
-    font-size: 13px;
+    font-size: 11px;
     line-height: 1;
     cursor: pointer;
     transition: border-color 0.12s, color 0.12s;
@@ -434,7 +434,7 @@
   }
 
   .spec-name {
-    font-size: 11px;
+    font-size: 9px;
     color: var(--c-primary);
     max-width: 260px;
     overflow: hidden;
@@ -449,7 +449,7 @@
     border: 1px solid color-mix(in srgb, var(--c-accent) 30%, transparent);
     border-radius: var(--radius);
     color: var(--c-primary);
-    font-size: 11px;
+    font-size: 9px;
     cursor: pointer;
     outline: none;
     transition: border-color 0.12s;
@@ -464,13 +464,13 @@
 
   .spec-count {
     font-family: 'Fira Mono', ui-monospace, monospace;
-    font-size: 9px;
+    font-size: 8px;
     color: var(--c-accent);
     margin-left: 4px;
   }
 
   .tree-status {
-    font-size: 11px;
+    font-size: 9px;
     color: var(--c-accent);
     padding: 8px 2px;
   }
@@ -513,14 +513,14 @@
 
   .tip-title {
     font-family: var(--font-ui);
-    font-size: 11px;
+    font-size: 9px;
     font-weight: 700;
     color: var(--c-primary);
     margin-bottom: 2px;
   }
 
   .tip-stat {
-    font-size: 10px;
+    font-size: 8px;
     line-height: 1.35;
     color: var(--c-accent);
   }
@@ -536,7 +536,7 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    font-size: 9px;
+    font-size: 8px;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--c-accent);

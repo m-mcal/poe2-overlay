@@ -174,11 +174,11 @@
   }
   .ch-dim {
     color: var(--c-accent);
-    font-size: 11px;
+    font-size: 9px;
   }
   .ch-warn {
     color: var(--c-warning);
-    font-size: 11px;
+    font-size: 9px;
   }
   .ch-btn {
     background: var(--c-muted);
@@ -189,7 +189,7 @@
     height: 24px;
     padding: 0 8px;
     cursor: pointer;
-    font-size: 12px;
+    font-size: 10px;
   }
   .ch-btn:disabled {
     opacity: 0.5;
@@ -217,11 +217,11 @@
   }
   .ch-now {
     font-family: 'Fontin', var(--font-ui);
-    font-size: 16px;
+    font-size: 14px;
     color: var(--c-red-bright);
   }
   .ch-delta {
-    font-size: 11px;
+    font-size: 9px;
   }
   .up {
     color: var(--c-success);
@@ -268,7 +268,7 @@
     display: flex;
     justify-content: space-between;
     color: var(--c-accent);
-    font-size: 10px;
+    font-size: 8px;
     padding-top: 2px;
   }
   .ch-tip {
@@ -277,7 +277,7 @@
     transform: translateX(-50%);
     background: var(--c-bg);
     color: var(--c-primary);
-    font-size: 11px;
+    font-size: 9px;
     padding: 2px 6px;
     border-radius: 3px;
     white-space: nowrap;
@@ -287,6 +287,6 @@
     color: var(--c-accent);
     text-align: center;
     padding: 36px 0;
-    font-size: 11px;
+    font-size: 9px;
   }
 </style>

@@ -136,7 +136,7 @@
     width: 100vw;
     color: var(--c-primary);
     font-family: var(--font-ui);
-    font-size: 12px;
+    font-size: 10px;
   }
 
   .widget-header {
@@ -155,7 +155,7 @@
     border: none;
     color: var(--c-accent);
     cursor: pointer;
-    font-size: 15px;
+    font-size: 13px;
     line-height: 1;
     padding: 0 4px;
   }

@@ -44,7 +44,7 @@
     background: color-mix(in srgb, var(--c-accent) 8%, transparent);
     color: color-mix(in srgb, var(--c-accent) 85%, transparent);
     font-family: var(--font-ui);
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -62,7 +62,7 @@
     opacity: 0.6;
   }
   .chat-cmd-error {
-    font-size: 9px;
+    font-size: 8px;
     color: var(--c-red-bright);
     white-space: nowrap;
     overflow: hidden;

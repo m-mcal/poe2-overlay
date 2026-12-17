@@ -117,7 +117,7 @@
     /* Satoshi Black — the heaviest cut of the UI face gives the wordmark its
        display weight without a separate font family. */
     font-family: var(--font-ui);
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 900;
     letter-spacing: 0.1em;
     color: var(--c-red-bright);

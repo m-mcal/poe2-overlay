@@ -66,7 +66,7 @@
 
 <style>
   .empty {
-    font-size: 12px;
+    font-size: 10px;
     color: var(--c-accent);
     padding: 10px;
     border: 1px dashed color-mix(in srgb, var(--c-accent) 35%, transparent);
@@ -87,18 +87,18 @@
     margin-bottom: 4px;
   }
   h3 {
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.02em;
   }
   .meta {
-    font-size: 11px;
+    font-size: 9px;
     color: var(--c-accent);
     margin-top: 2px;
   }
   .warn {
     margin-top: 6px;
-    font-size: 11px;
+    font-size: 9px;
     color: var(--c-red-bright);
   }
   /* Amber, like the unverified pill: a state to notice, not a failure. */
