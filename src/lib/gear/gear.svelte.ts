@@ -470,7 +470,9 @@ export function campaignPenalty(level: number): number {
 export function gearFromAccount(data: CharacterPayload['data']): {
   name?: string; level?: number; items: Partial<Record<GearSlot, GearItem>>;
 } {
-  const ch = (data.character ?? data) as Record<string, unknown>;
+  // The account API wraps the character as { data: {...}, meta }.
+  const inner = (data.data && typeof data.data === 'object' ? data.data : data) as Record<string, unknown>;
+  const ch = (inner.character ?? inner) as Record<string, unknown>;
   const list = ((ch.equipment ?? ch.items ?? []) as (TradeItem & { inventoryId?: string })[]);
   const items: Partial<Record<GearSlot, GearItem>> = {};
   for (const raw of list) {
@@ -549,7 +551,12 @@ export async function syncFromAccount(interactive: boolean): Promise<void> {
         if (wanted && c.id !== wanted) return;
         const got = gearFromAccount(c.data);
         rememberIcons(Object.values(got.items));
-        if (!Object.keys(got.items).length) return;
+        if (!Object.keys(got.items).length) {
+          clearTimeout(timer);
+          clearTimeout(quietTimer);
+          reject(new Error('Got your character from the account page but found no gear in it.'));
+          return;
+        }
         clearTimeout(timer);
         clearTimeout(quietTimer);
         applyAccountGear(c.id, got);

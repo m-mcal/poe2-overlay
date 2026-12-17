@@ -145,6 +145,9 @@ export function fromPobItem(p: PobItem): GearItem | null {
 }
 
 /** Shape of an item in a trade2 fetch result (fields we use). */
+export type ModLine = string | { description?: string };
+const modText = (m: ModLine): string => (typeof m === 'string' ? m : m?.description ?? '');
+
 export interface TradeItem {
   name: string;
   typeLine: string;
@@ -154,13 +157,14 @@ export interface TradeItem {
   ilvl?: number;
   properties?: { name: string; values: [string, number][] }[];
   requirements?: { name: string; values: [string, number][] }[];
-  implicitMods?: string[];
-  explicitMods?: string[];
-  runeMods?: string[];
-  enchantMods?: string[];
-  craftedMods?: string[];
-  desecratedMods?: string[];
-  fracturedMods?: string[];
+  // Trade site gives plain strings; the account page gives { description }.
+  implicitMods?: ModLine[];
+  explicitMods?: ModLine[];
+  runeMods?: ModLine[];
+  enchantMods?: ModLine[];
+  craftedMods?: ModLine[];
+  desecratedMods?: ModLine[];
+  fracturedMods?: ModLine[];
   icon?: string;
 }
 
@@ -180,7 +184,7 @@ export function fromTradeItem(it: TradeItem, slot: GearSlot, itemClass?: string)
   const mods = [
     ...(it.enchantMods ?? []), ...(it.implicitMods ?? []), ...(it.runeMods ?? []),
     ...(it.fracturedMods ?? []), ...(it.explicitMods ?? []), ...(it.desecratedMods ?? []), ...(it.craftedMods ?? []),
-  ].map(cleanLine);
+  ].map(modText).filter(Boolean).map(cleanLine);
   const rarity = (it.rarity as GearItem['rarity']) ?? FRAME_RARITY[it.frameType ?? 2] ?? 'Rare';
   return finish({
     slot, name: it.name || it.typeLine, base: it.baseType ?? it.typeLine, rarity, itemClass,
