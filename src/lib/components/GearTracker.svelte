@@ -229,8 +229,12 @@
       <span class="g-dim">Level {char.base.level}</span>
     </div>
     <button class="g-btn g-primary" disabled={gear.sync.running || pobBusy} onclick={syncNow}
-      title="Pick up your character from Path of Building (or your PoE account page)">
+      title="Pick up your character from Path of Building (falls back to your PoE account page)">
       {gear.sync.running || pobBusy ? 'Syncing…' : 'Sync gear'}
+    </button>
+    <button class="g-btn" disabled={gear.sync.running || pobBusy} onclick={() => { error = ''; void syncFromAccount(true); }}
+      title="Read your equipped gear straight from your pathofexile2.com account page (gives item pictures for rares too)">
+      From account page
     </button>
     {#if char.syncedAt}<span class="g-dim">synced {new Date(char.syncedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>{/if}
     <div class="g-score" title="Whole set, resistances counted up to the cap">
@@ -280,7 +284,7 @@
       {#if !filled.length}
         <div class="g-box">
           <p><b>Easiest:</b> in Path of Building, import your character (Import/Export Build → Import character) and save the build. The overlay watches PoB's Builds folder and fills this tab in by itself, with your exact resistances.</p>
-          <p>Or press <b>Sync gear</b> to read your gear from your pathofexile2.com account page instead (sign in once in the window that opens).</p>
+          <p>Or press <b>From account page</b> to read your gear from your pathofexile2.com account page instead (sign in once in the window that opens).</p>
         </div>
       {/if}
       <div class="g-doll">
