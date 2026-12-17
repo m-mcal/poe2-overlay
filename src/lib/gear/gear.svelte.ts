@@ -52,7 +52,16 @@ export interface BudgetSettings {
   status: 'securable' | 'online';
 }
 
+interface PobWatch {
+  /** Builds folder override; empty = PoB's default (found automatically). */
+  folder: string;
+  /** Last build file imported, and its modified time. */
+  lastPath: string;
+  lastModified: number;
+}
+
 interface Saved {
+  pob?: PobWatch;
   linked?: boolean;
   active: string;
   characters: Record<string, CharacterGear>;
@@ -78,6 +87,9 @@ export const gear = $state({
     candidates: [] as Candidate[],
   },
   message: '',
+  /** Path of Building watcher: picks up your character when PoB saves it. */
+  pob: { folder: '', lastPath: '', lastModified: 0 } as PobWatch,
+  pobStatus: { found: '' as string, checkedAt: 0, error: '' },
   /** Account sync status for the Gear tab. */
   sync: {
     running: false,
@@ -108,6 +120,7 @@ export function viewChar(): CharacterGear {
 
 async function save() {
   const data: Saved = {
+    pob: $state.snapshot(gear.pob) as PobWatch,
     linked: gear.sync.linked,
     active: gear.active,
     characters: $state.snapshot(gear.characters) as Record<string, CharacterGear>,
@@ -131,6 +144,7 @@ export async function loadGear(): Promise<void> {
       if (gear.profile.id === 'plant-oracle' && !gear.profile.weaponPlan) gear.profile = presetById('plant-oracle');
       if (d.budget) gear.budget = { ...gear.budget, ...d.budget };
       gear.sync.linked = !!d.linked;
+      if (d.pob) gear.pob = { ...gear.pob, ...d.pob };
     }
   } catch { /* start fresh */ }
   gear.loaded = true;
@@ -512,7 +526,8 @@ export async function syncFromAccount(interactive: boolean): Promise<void> {
         applyAccountGear(c.id, got);
         resolve();
       };
-      void invoke('poe_account_open', { path: '/my-account/characters', show: false }).catch((e) => {
+      if (interactive) shown = true;
+      void invoke('poe_account_open', { path: '/my-account/characters', show: interactive }).catch((e) => {
         clearTimeout(timer);
         reject(e instanceof Error ? e : new Error(String(e)));
       });
@@ -562,4 +577,103 @@ export async function autoSync(maxAgeMs = 15 * 60_000): Promise<void> {
   const c = gear.characters[gear.active];
   if (c?.syncedAt && Date.now() - c.syncedAt < maxAgeMs) return;
   await syncFromAccount(false);
+}
+
+// ── Path of Building watcher ────────────────────────────────────────────────
+// PoB (PoE2) imports your character with GGG's official login. When you save
+// that build, the file lands in PoB's Builds folder; the overlay checks it
+// every minute and imports the newest build of the character you're playing
+// (gear, and resistances / life / ES exactly as PoB calculates them).
+
+interface PobFile { path: string; modified: number; size: number }
+let lastListing = '';
+
+async function sha1Hex(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Folder PoB saves builds to, or '' if PoB isn't found. */
+export async function pobFolder(): Promise<string> {
+  if (gear.pob.folder) return gear.pob.folder;
+  return (await invoke<string | null>('pob_builds_folder').catch(() => null)) ?? '';
+}
+
+/** Import the newest PoB build of the active character if it changed.
+ *  `force` re-imports even if the file is the one imported last time. */
+export async function syncFromPob(force = false): Promise<boolean> {
+  await loadGear();
+  const st = gear.pobStatus;
+  st.error = '';
+  const folder = await pobFolder();
+  if (!folder) {
+    st.found = '';
+    if (force) st.error = 'Path of Building (PoE2) builds folder not found. Set it on the Profile view.';
+    return false;
+  }
+  let files: PobFile[];
+  try {
+    files = await invoke<PobFile[]>('list_pob_builds', { dir: folder });
+  } catch (e) {
+    st.error = `Couldn't read ${folder}: ${e instanceof Error ? e.message : String(e)}`;
+    return false;
+  }
+  st.checkedAt = Date.now();
+  // Nothing new on disk and same character: skip reading the files again.
+  const key = `${gear.active}|${files.slice(0, 25).map((f) => f.path + f.modified).join('|')}`;
+  if (!force && key === lastListing) return false;
+  lastListing = key;
+  const wantHash = gear.active && gear.active !== 'Main' ? await sha1Hex(gear.active) : '';
+  let fallback: { f: PobFile; xml: string } | null = null;
+  let match: { f: PobFile; xml: string } | null = null;
+  for (const f of files.slice(0, 25)) {
+    if (f.size > 5_000_000) continue;
+    let xml: string;
+    try {
+      xml = await invoke<string>('read_text_file', { path: f.path });
+    } catch {
+      continue;
+    }
+    if (!xml.includes('<PathOfBuilding2')) continue;
+    const hash = xml.match(/<Import[^>]*lastCharacterHash="([0-9a-f]+)"/)?.[1];
+    if (!hash) continue; // not imported from a character
+    if (wantHash && hash === wantHash) { match = { f, xml }; break; }
+    fallback ??= { f, xml };
+  }
+  const pick = match ?? (wantHash ? null : fallback) ?? (force ? fallback : null);
+  if (!pick) {
+    st.found = '';
+    if (force) st.error = 'No PoB build imported from a character found. In PoB, import your character and save the build (Ctrl+S).';
+    return false;
+  }
+  st.found = pick.f.path.split(/[\\/]/).pop() ?? pick.f.path;
+  if (!force && pick.f.path === gear.pob.lastPath && pick.f.modified === gear.pob.lastModified) return false;
+  try {
+    await importPob(pick.xml);
+  } catch (e) {
+    st.error = e instanceof Error ? e.message : String(e);
+    return false;
+  }
+  const c = activeChar();
+  c.syncedAt = Date.now();
+  gear.pob.lastPath = pick.f.path;
+  gear.pob.lastModified = pick.f.modified;
+  gear.message = `Updated from Path of Building: ${st.found}.`;
+  await save();
+  return true;
+}
+
+export function setPobFolder(folder: string) {
+  gear.pob.folder = folder.trim();
+  gear.pob.lastPath = '';
+  void save();
+}
+
+let pobTimer: ReturnType<typeof setInterval> | null = null;
+
+/** Check PoB's builds folder now and every minute (cheap: one folder listing). */
+export function startPobWatch(): void {
+  if (pobTimer) return;
+  void syncFromPob(false);
+  pobTimer = setInterval(() => void syncFromPob(false), 60_000);
 }

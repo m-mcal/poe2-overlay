@@ -10,7 +10,7 @@
   import {
     budgetDiv, followCharacter, gear, importPob, loadGear, moveItem, recordItemText, removeItem,
     runUpgradeScan, saveBudget, setActive, setPools, setProfile, setSheetResists, viewChar,
-    autoSync, syncFromAccount,
+    autoSync, syncFromAccount, syncFromPob, startPobWatch, setPobFolder, pobFolder,
   } from '#lib/gear/gear.svelte.js';
   import { GEAR_SLOT_LABEL, GEAR_SLOTS, type GearSlot } from '#lib/gear/items.js';
   import { DEFENCE_LABEL, PRESETS, presetById, type DefenceStyle } from '#lib/gear/profiles.js';
@@ -29,6 +29,18 @@
   let editingSheet = $state(false);
   let expanded = $state<GearSlot | null>(null);
   let copiedId = $state('');
+  let pobBusy = $state(false);
+  let pobDir = $state('');
+  async function syncNow() {
+    error = '';
+    pobBusy = true;
+    try {
+      if (await syncFromPob(true)) return;
+    } finally {
+      pobBusy = false;
+    }
+    await syncFromAccount(true);
+  }
   // Items planned in the build imported on the Build tab (PoB item set), by slot.
   let planned = $state<Record<string, PobItem>>({});
   function loadPlanned() {
@@ -117,6 +129,8 @@
     void (async () => {
       await loadGear();
       await followCharacter(activeCharacter.current?.name, activeCharacter.current?.level);
+      startPobWatch();
+      pobDir = await pobFolder();
       void autoSync();
       await refreshPrices();
     })();
@@ -169,9 +183,9 @@
       </select>
       <span class="g-dim">Level {char.base.level}</span>
     </div>
-    <button class="g-btn g-primary" disabled={gear.sync.running} onclick={() => syncFromAccount(true)}
-      title="Read your equipped gear from your pathofexile2.com account">
-      {gear.sync.running ? 'Syncing…' : 'Sync gear'}
+    <button class="g-btn g-primary" disabled={gear.sync.running || pobBusy} onclick={syncNow}
+      title="Pick up your character from Path of Building (or your PoE account page)">
+      {gear.sync.running || pobBusy ? 'Syncing…' : 'Sync gear'}
     </button>
     {#if char.syncedAt}<span class="g-dim">synced {new Date(char.syncedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>{/if}
     <div class="g-score" title="Whole set, resistances counted up to the cap">
@@ -208,6 +222,8 @@
       </div>
     </form>
   {/if}
+  {#if gear.pobStatus.found}<div class="g-dim">Following Path of Building build "{gear.pobStatus.found}". Save it in PoB after re-importing and this tab updates within a minute.</div>{/if}
+  {#if gear.pobStatus.error}<div class="g-warn">{gear.pobStatus.error}</div>{/if}
   {#if gear.sync.status}<div class="g-note">{gear.sync.status}</div>{/if}
   {#if gear.sync.error}<div class="g-warn">{gear.sync.error}</div>{/if}
   {#if error || gear.message}
@@ -218,7 +234,8 @@
     {#if section === 'gear'}
       {#if !filled.length}
         <div class="g-box">
-          <p><b>Press Sync gear.</b> The overlay reads what your character is wearing from your pathofexile2.com account. The first time, a window opens for you to sign in to your Path of Exile account; after that it refreshes on its own when you open this tab or level up.</p>
+          <p><b>Easiest:</b> in Path of Building, import your character (Import/Export Build → Import character) and save the build. The overlay watches PoB's Builds folder and fills this tab in by itself, with your exact resistances.</p>
+          <p>Or press <b>Sync gear</b> to read your gear from your pathofexile2.com account page instead (sign in once in the window that opens).</p>
         </div>
       {/if}
       {#each ratings as r (r.slot)}
@@ -394,6 +411,10 @@
           <label>Total ES <input type="number" value={char.base.esPool} onchange={(e) => setPools(char.base.lifePool, Number((e.target as HTMLInputElement).value))} /></label>
           <span class="g-dim">Used to value "% increased maximum Life/ES".</span>
         </div>
+        <div class="g-row g-wrap">
+          <label>Path of Building builds folder <input class="g-wide" bind:value={pobDir} placeholder="Documents\Path of Building (PoE2)\Builds" /></label>
+          <button class="g-btn" onclick={() => { setPobFolder(pobDir); void syncFromPob(true); }}>Use folder</button>
+        </div>
         {#if gear.profile.source}<div class="g-dim">Targets from {gear.profile.source}.</div>{/if}
       </div>
       <div class="g-box">
@@ -510,6 +531,9 @@
   }
   .g-row input[type='number'] {
     width: 64px;
+  }
+  .g-wide {
+    width: 280px !important;
   }
   #g-pob {
     flex: 1;
