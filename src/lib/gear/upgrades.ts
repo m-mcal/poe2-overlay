@@ -202,7 +202,7 @@ export async function searchSlot(
   league: string,
   toDiv: (amount: number, currency: string) => number | null,
   onWait?: (ms: number) => void,
-): Promise<{ candidates: Candidate[]; searchIds: string[]; total: number }> {
+): Promise<{ candidates: Candidate[]; searchIds: string[]; total: number; fetched: number; priced: number; inBudget: number }> {
   const weights = slotWeights(s.slot, p, base, setRes);
   const itemClass = s.itemClass ?? s.current?.itemClass;
   // Switching item type (e.g. staff → wand): the old item's score isn't a fair floor.
@@ -211,6 +211,9 @@ export async function searchSlot(
   const seen = new Map<string, Candidate>();
   const searchIds: string[] = [];
   let total = 0;
+  let fetched = 0;
+  let priced = 0;
+  let inBudget = 0;
   for (const sort of sorts) {
     const body = buildUpgradeQuery({ slot: s.slot, current, itemClass, weights, p, base, opts, sort });
     const res = await tradeSearch(body, league, onWait);
@@ -218,9 +221,14 @@ export async function searchSlot(
     total = Math.max(total, res.total);
     const rows = await tradeFetch(res.result.slice(0, 10), res.id);
     for (const row of rows) {
-      if (!row?.listing.price) continue;
+      if (!row) continue;
+      fetched++;
+      if (!row.listing.price) continue;
       const priceDiv = toDiv(row.listing.price.amount, row.listing.price.currency);
-      if (priceDiv === null || priceDiv > opts.budgetDiv) continue;
+      if (priceDiv === null) continue;
+      priced++;
+      if (priceDiv > opts.budgetDiv) continue;
+      inBudget++;
       seen.set(row.id, {
         id: row.id,
         slot: s.slot,
@@ -233,7 +241,7 @@ export async function searchSlot(
       });
     }
   }
-  return { candidates: [...seen.values()], searchIds, total };
+  return { candidates: [...seen.values()], searchIds, total, fetched, priced, inBudget };
 }
 
 // ── choosing swaps ──────────────────────────────────────────────────────────

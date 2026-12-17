@@ -474,7 +474,13 @@
 
       {#if plan}
         {#if !plan.singles.length && !plan.combos.length}
-          <div class="g-box">No upgrade within {fmtDiv(gear.scan.budgetDiv)} keeps your resistances and defences. Try a bigger budget, or untick "instant buyout only".</div>
+          <div class="g-box">
+            No upgrade within {fmtDiv(gear.scan.budgetDiv)} keeps your resistances and defences. Try a bigger budget, or untick "instant buyout only".
+            <div class="g-dim">What each search found (listings · checked · priced · in budget · better · would break defences):</div>
+            {#each Object.entries(gear.scan.report) as [sl, r] (sl)}
+              <div class="g-dim">{GEAR_SLOT_LABEL[sl as GearSlot]}: {r.error ? `failed: ${r.error}` : `${r.total} · ${r.fetched} · ${r.priced} · ${r.inBudget} · ${r.better} · ${r.blocked}`}</div>
+            {/each}
+          </div>
         {/if}
         {#if plan.combos.length}
           <h4>Swap several pieces</h4>

@@ -20,6 +20,17 @@ import { planUpgrades, searchSlot, type Candidate, type UpgradePlan } from './up
 import { sumStats } from './stats.js';
 
 const KEY = 'POE2OVERLAY_GEAR_V1';
+const SCAN_KEY = 'POE2OVERLAY_GEAR_SCAN_V1';
+
+export interface SlotReport {
+  total: number;
+  fetched: number;
+  priced: number;
+  inBudget: number;
+  better: number;
+  blocked: number;
+  error?: string;
+}
 
 export interface ProgressPoint {
   t: number;
@@ -90,6 +101,8 @@ export const gear = $state({
     /** Trade search ids per slot, for "open on trade site". */
     searches: {} as Partial<Record<GearSlot, string>>,
     candidates: [] as Candidate[],
+    /** Per-slot counts from the last scan, shown when nothing turns up. */
+    report: {} as Partial<Record<GearSlot, SlotReport>>,
   },
   message: '',
   /** Path of Building watcher: picks up your character when PoB saves it. */
@@ -386,10 +399,13 @@ export async function runUpgradeScan(slots?: GearSlot[]): Promise<void> {
   s.plan = null;
   s.candidates = [];
   s.searches = {};
+  s.report = {};
   try {
     s.progress = 'Loading prices…';
-    await checkOverviews();
+    // League first: checkOverviews() does nothing without one, and then no
+    // trade price (chaos, exalted…) can be turned into divines.
     const lg = league() || (await loadLeague());
+    await checkOverviews();
     const divEx = divineInEx();
     if (!divEx) throw new Error('Couldn\'t load currency prices from poe.ninja, so the budget can\'t be set. Try again in a minute.');
     const budget = budgetDiv();
@@ -423,17 +439,24 @@ export async function runUpgradeScan(slots?: GearSlot[]): Promise<void> {
           (ms) => { s.progress = `Trade site rate limit, waiting ${Math.ceil(ms / 1000)}s (${slot}, ${i}/${order.length})…`; },
         );
         all.push(...res.candidates);
+        s.report[slot] = { total: res.total, fetched: res.fetched, priced: res.priced, inBudget: res.inBudget, better: 0, blocked: 0 };
         if (res.searchIds[0]) s.searches[slot] = res.searchIds[0];
       } catch (e) {
         // One slot failing (odd item class, query too complex) shouldn't sink the scan.
         console.warn(`gear search ${slot} failed`, e);
-        s.error = `${slot}: ${e instanceof Error ? e.message : String(e)}`;
+        const msg = e instanceof Error ? e.message : String(e);
+        s.error = `${slot}: ${msg}`;
+        s.report[slot] = { total: 0, fetched: 0, priced: 0, inBudget: 0, better: 0, blocked: 0, error: msg };
       }
       s.candidates = [...all];
     }
     s.progress = 'Comparing sets…';
     await new Promise((r) => setTimeout(r, 0));
     s.plan = planUpgrades(c.set, all, budget, gear.profile, c.base);
+    for (const sw of s.plan.singles) { const r = s.report[sw.picks[0].slot]; if (r) r.better++; }
+    for (const sw of s.plan.blocked) { const r = s.report[sw.picks[0].slot]; if (r) r.blocked++; }
+    // Kept on disk so a failed scan can be looked into afterwards.
+    void persistSet(SCAN_KEY, JSON.stringify({ at: Date.now(), budget, divEx, error: s.error, report: $state.snapshot(s.report) }));
     rememberIcons(all.map((x) => x.item));
     s.at = Date.now();
     s.progress = '';
