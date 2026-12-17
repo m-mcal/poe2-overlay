@@ -1,0 +1,10 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "poe-account",
+  "description": "Lets the script on your pathofexile2.com account page (Gear tab sync window) send your character data to the overlay. Event emit only, nothing else.",
+  "windows": ["poe-account"],
+  "remote": {
+    "urls": ["https://pathofexile2.com/*", "https://www.pathofexile2.com/*"]
+  },
+  "permissions": ["core:event:allow-emit"]
+}

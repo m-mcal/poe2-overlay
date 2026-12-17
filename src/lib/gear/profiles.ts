@@ -37,6 +37,10 @@ export interface BuildProfile {
   targets: Partial<Record<GearSlot, string>>;
   /** Where the targets come from. */
   source?: string;
+  /** Item classes the build will end on for weapon and off hand (game's
+   *  plural class names, e.g. "Wands", "Foci"). The upgrade search looks for
+   *  these even while you still hold something else. */
+  weaponPlan?: { weapon1?: string; offhand?: string };
 }
 
 const CASTER: Partial<Record<StatKey, number>> = {
@@ -47,7 +51,7 @@ const CASTER: Partial<Record<StatKey, number>> = {
 export const PRESETS: BuildProfile[] = [
   {
     id: 'plant-oracle',
-    name: 'Plant Oracle (Raxx 1.0, cheap tier)',
+    name: 'Plant Oracle, wand + focus',
     defence: 'es',
     resCap: 75,
     chaosTarget: 40,
@@ -60,7 +64,8 @@ export const PRESETS: BuildProfile[] = [
       evasion: 0.05, armour: 0.05,
     },
     targets: {
-      weapon1: 'Druidic Staff: +Physical Spell levels, Spell Damage, extra Lightning, Cast Speed, Spell Crit',
+      weapon1: 'Wand (Bone Wand or similar): +Physical Spell levels, Spell Damage, extra Lightning, Cast Speed, Spell Crit. A Chiming Staff on weapon set 2 still carries Sigil of Power',
+      offhand: 'Focus (Tasalian Focus or a rare focus): ES, +Spell levels, Spell Damage, Cast Speed, Spell Crit, resists',
       helm: 'Ancestral Tiara: ES, crit chance, ES recharge, mana, rarity',
       body: 'Sacramental Robe: ES, Spirit, Chaos + Lightning res',
       gloves: 'Sirenscale Gloves: ES, crit chance, crit damage, mana, rarity',
@@ -70,7 +75,8 @@ export const PRESETS: BuildProfile[] = [
       ring2: 'Amethyst Ring: all three elemental res, life, mana, rarity',
       belt: 'Linen Belt: life, all three elemental res, mana, armour',
     },
-    source: 'Ninth Sky write-up of Raxx\'s 1.0 build (Guide tab)',
+    source: 'Ninth Sky write-up of Raxx\'s 1.0 build (Guide tab), switched to wand + focus for endgame',
+    weaponPlan: { weapon1: 'Wands', offhand: 'Foci' },
   },
   {
     id: 'es-caster',

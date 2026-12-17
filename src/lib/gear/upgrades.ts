@@ -63,7 +63,7 @@ export function slotWeights(slot: GearSlot, p: BuildProfile, base: CharacterBase
     if (!s.tradeId) continue;
     if (caps[s.key] === undefined) continue;
     // Item defences are matched with the base filter, not the weighted sum.
-    if (ARMOUR_SLOTS.includes(slot) && (s.key === 'evasion' || s.key === 'armour')) continue;
+    if ((ARMOUR_SLOTS.includes(slot) || slot === 'offhand') && (s.key === 'evasion' || s.key === 'armour')) continue;
     let w = unitWeight(s.key, p, base);
     if (RES_KEYS.includes(s.key) && setRes[s.key as 'fireRes'] >= p.resCap + 15) w *= 0.2;
     if (s.key === 'chaosRes' && setRes.chaosRes >= p.chaosTarget + 15) w *= 0.3;
@@ -93,7 +93,8 @@ export function buildUpgradeQuery(args: {
   const category = tradeCategory(args.itemClass ?? current?.itemClass);
   if (category) filters.type_filters = { filters: { category: { option: category } } };
 
-  if (ARMOUR_SLOTS.includes(slot)) {
+  const shieldLike = slot === 'offhand' && /Foci|Shield|Buckler/.test(args.itemClass ?? current?.itemClass ?? '');
+  if (ARMOUR_SLOTS.includes(slot) || shieldLike) {
     const eq: Record<string, { min: number }> = {};
     const want = styleDefences(p.defence);
     const keyOf = { es: 'es', evasion: 'ev', armour: 'ar' } as const;
@@ -204,12 +205,14 @@ export async function searchSlot(
 ): Promise<{ candidates: Candidate[]; searchIds: string[]; total: number }> {
   const weights = slotWeights(s.slot, p, base, setRes);
   const itemClass = s.itemClass ?? s.current?.itemClass;
+  // Switching item type (e.g. staff → wand): the old item's score isn't a fair floor.
+  const current = s.itemClass && s.current?.itemClass && s.itemClass !== s.current.itemClass ? undefined : s.current;
   const sorts: ('value' | 'price')[] = s.cheap ? ['value', 'price'] : ['value'];
   const seen = new Map<string, Candidate>();
   const searchIds: string[] = [];
   let total = 0;
   for (const sort of sorts) {
-    const body = buildUpgradeQuery({ slot: s.slot, current: s.current, itemClass, weights, p, base, opts, sort });
+    const body = buildUpgradeQuery({ slot: s.slot, current, itemClass, weights, p, base, opts, sort });
     const res = await tradeSearch(body, league, onWait);
     searchIds.push(res.id);
     total = Math.max(total, res.total);
