@@ -159,7 +159,7 @@
   .hint {
     padding: 12px;
     color: var(--c-accent);
-    font-size: 12px;
+    font-size: 10px;
   }
 
   .toolbar {
@@ -177,7 +177,7 @@
     cursor: pointer;
     border-radius: 3px;
     padding: 1px 7px;
-    font-size: 13px;
+    font-size: 11px;
     line-height: 1.4;
   }
 
@@ -187,7 +187,7 @@
   }
 
   .variant-label {
-    font-size: 11px;
+    font-size: 9px;
     color: var(--c-accent);
     min-width: 36px;
     text-align: center;
@@ -195,7 +195,7 @@
 
   .zone-id {
     margin-left: auto;
-    font-size: 10px;
+    font-size: 8px;
     color: color-mix(in srgb, var(--c-accent) 60%, transparent);
   }
 
@@ -244,7 +244,7 @@
     top: 100%;
     transform: translateX(-50%);
     white-space: nowrap;
-    font-size: 11px;
+    font-size: 9px;
     font-weight: 500;
     color: #fff;
     padding: 0 3px;

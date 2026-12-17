@@ -115,7 +115,7 @@
     border-radius: 4px;
     background: rgba(12, 10, 8, 0.88);
     border: 1px solid rgba(200, 170, 110, 0.55);
-    font-size: 14px;
+    font-size: 12px;
     line-height: 1.2;
     white-space: nowrap;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
@@ -127,7 +127,7 @@
   }
   .chip small {
     opacity: 0.7;
-    font-size: 11px;
+    font-size: 9px;
   }
   .chip.best {
     border-color: #5fd18a;
@@ -145,7 +145,7 @@
     border-radius: 6px;
     background: rgba(12, 10, 8, 0.9);
     border: 1px solid rgba(200, 170, 110, 0.5);
-    font-size: 14px;
+    font-size: 12px;
   }
   .title {
     color: #c8aa6e;
@@ -153,7 +153,7 @@
   }
   .title small {
     color: #a0aec0;
-    font-size: 11px;
+    font-size: 9px;
     margin-left: 6px;
   }
   .row {
@@ -167,16 +167,16 @@
   .hint,
   .msg {
     color: #a0aec0;
-    font-size: 12px;
+    font-size: 10px;
     margin-top: 4px;
   }
   .notice {
     color: #c8aa6e;
     text-align: center;
-    font-size: 16px;
+    font-size: 14px;
   }
   .msg {
     color: #f3ead7;
-    font-size: 13px;
+    font-size: 11px;
   }
 </style>

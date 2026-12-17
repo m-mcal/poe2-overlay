@@ -568,7 +568,7 @@
     color: color-mix(in srgb, var(--c-primary) 88%, transparent);
     font-family: var(--font-ui);
     font-weight: 700;
-    font-size: 9.5px;
+    font-size: 8px;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     cursor: pointer;
@@ -599,7 +599,7 @@
     border-radius: 999px;
     background: color-mix(in srgb, var(--c-primary) 14%, transparent);
     color: color-mix(in srgb, var(--c-primary) 75%, transparent);
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 700;
     line-height: 15px;
     text-align: center;
@@ -618,7 +618,7 @@
      multi-line entries scannable without adding vertical bulk. */
   .tip-item {
     position: relative;
-    font-size: 10.5px;
+    font-size: 8.5px;
     line-height: 1.5;
     color: color-mix(in srgb, var(--c-accent) 92%, #fff 8%);
     display: flex;
@@ -681,7 +681,7 @@
   .zone-check {
     flex-shrink: 0;
     color: var(--c-success);
-    font-size: 11px;
+    font-size: 9px;
     line-height: 1;
   }
 
@@ -691,7 +691,7 @@
     gap: 6px;
     min-width: 0;
     white-space: nowrap;
-    font-size: 11px;
+    font-size: 9px;
   }
   .char-name {
     overflow: hidden;
@@ -701,7 +701,7 @@
   }
   .char-meta {
     flex-shrink: 0;
-    font-size: 10px;
+    font-size: 8px;
     color: color-mix(in srgb, var(--c-accent) 85%, transparent);
   }
 
@@ -723,7 +723,7 @@
     border: none;
     color: color-mix(in srgb, var(--c-accent) 92%, #fff 8%);
     font-weight: 500;
-    font-size: 11px;
+    font-size: 9px;
     letter-spacing: 0.03em;
     cursor: pointer;
     transition: background 0.1s ease, color 0.1s ease;

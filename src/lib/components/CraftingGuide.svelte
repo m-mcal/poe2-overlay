@@ -545,7 +545,7 @@
     background: color-mix(in srgb, var(--c-bg) 80%, var(--c-mid));
     color: color-mix(in srgb, var(--c-accent) 92%, #fff 8%);
     font-family: var(--font-ui);
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -559,7 +559,7 @@
     background: color-mix(in srgb, var(--c-bg) 70%, var(--c-mid));
   }
   .back-arrow {
-    font-size: 12px;
+    font-size: 10px;
     line-height: 1;
   }
 
@@ -571,7 +571,7 @@
     border: 1px solid color-mix(in srgb, var(--c-warning) 26%, transparent);
     border-radius: var(--radius);
     background: color-mix(in srgb, var(--c-warning) 6%, transparent);
-    font-size: 10px;
+    font-size: 8px;
     line-height: 1.4;
     color: color-mix(in srgb, var(--c-warning) 70%, #fff 30%);
     margin-bottom: 2px;
@@ -585,7 +585,7 @@
   }
 
   .browse-hint {
-    font-size: 10px;
+    font-size: 8px;
     color: color-mix(in srgb, var(--c-muted) 80%, #fff 20%);
     padding: 2px 2px 4px;
   }
@@ -599,7 +599,7 @@
     flex-shrink: 0;
   }
   .guides-status .updated {
-    font-size: 9px;
+    font-size: 8px;
     color: color-mix(in srgb, var(--c-muted) 65%, transparent);
     font-feature-settings: 'tnum';
     white-space: nowrap;
@@ -614,7 +614,7 @@
     background: color-mix(in srgb, var(--c-bg) 80%, var(--c-mid));
     color: color-mix(in srgb, var(--c-accent) 88%, #fff 12%);
     font-family: var(--font-ui);
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -630,7 +630,7 @@
     opacity: 0.7;
   }
   .refresh-icon {
-    font-size: 11px;
+    font-size: 9px;
     line-height: 1;
   }
   .refresh-btn.busy .refresh-icon {
@@ -670,7 +670,7 @@
 
   .slot-name {
     font-family: var(--font-ui);
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -680,7 +680,7 @@
 
   .slot-count {
     font-family: var(--font-ui);
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 600;
     color: color-mix(in srgb, var(--c-accent) 60%, transparent);
     font-feature-settings: 'tnum';
@@ -725,14 +725,14 @@
   }
 
   .craft-row-name {
-    font-size: 11px;
+    font-size: 9px;
     font-weight: 600;
     color: color-mix(in srgb, var(--c-accent) 88%, #fff 12%);
   }
   .craft-row:hover .craft-row-name { color: var(--c-primary); }
 
   .craft-row-goal {
-    font-size: 9px;
+    font-size: 8px;
     line-height: 1.4;
     color: color-mix(in srgb, var(--c-muted) 70%, #fff 30%);
     display: -webkit-box;
@@ -744,7 +744,7 @@
 
   .craft-row-progress {
     font-family: var(--font-ui);
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 500;
     color: color-mix(in srgb, var(--c-accent) 60%, transparent);
     font-feature-settings: 'tnum';
@@ -754,7 +754,7 @@
   .craft-row-progress.complete { color: var(--c-success); }
 
   .craft-row-chevron {
-    font-size: 14px;
+    font-size: 12px;
     line-height: 1;
     color: color-mix(in srgb, var(--c-accent) 50%, transparent);
     flex-shrink: 0;
@@ -791,7 +791,7 @@
 
   .craft-name {
     font-family: var(--font-ui);
-    font-size: 11px;
+    font-size: 9px;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -800,12 +800,12 @@
   }
 
   .craft-base {
-    font-size: 10px;
+    font-size: 8px;
     color: color-mix(in srgb, var(--c-accent) 92%, #fff 8%);
   }
 
   .craft-goal {
-    font-size: 10px;
+    font-size: 8px;
     line-height: 1.4;
     color: color-mix(in srgb, var(--c-muted) 70%, #fff 30%);
   }
@@ -818,7 +818,7 @@
     margin-top: 2px;
   }
   .craft-author .by {
-    font-size: 10px;
+    font-size: 8px;
     font-style: italic;
     color: color-mix(in srgb, var(--c-accent) 80%, #fff 20%);
   }
@@ -848,7 +848,7 @@
 
   .craft-progress {
     font-family: var(--font-ui);
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 500;
     color: color-mix(in srgb, var(--c-accent) 70%, transparent);
     letter-spacing: 0.04em;
@@ -912,7 +912,7 @@
     min-width: 16px;
     margin-top: 2px;
     font-family: var(--font-ui);
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 700;
     text-align: center;
     color: color-mix(in srgb, var(--c-accent) 60%, transparent);
@@ -935,7 +935,7 @@
   }
 
   .step-title {
-    font-size: 11px;
+    font-size: 9px;
     font-weight: 500;
     color: color-mix(in srgb, var(--c-accent) 85%, #fff 15%);
   }
@@ -967,7 +967,7 @@
     text-transform: uppercase;
   }
   .note-text {
-    font-size: 10px;
+    font-size: 8px;
     line-height: 1.45;
     color: color-mix(in srgb, var(--c-muted) 75%, #fff 25%);
   }
@@ -993,7 +993,7 @@
   }
 
   .step-detail {
-    font-size: 10px;
+    font-size: 8px;
     line-height: 1.45;
     color: color-mix(in srgb, var(--c-muted) 70%, #fff 30%);
   }
@@ -1027,7 +1027,7 @@
     color: var(--c-primary);
   }
   .target-text {
-    font-size: 10px;
+    font-size: 8px;
     line-height: 1.35;
     color: color-mix(in srgb, #8aa8e6 55%, var(--c-muted) 45%);
   }
@@ -1036,7 +1036,7 @@
   }
 
   .craft-updated {
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 600;
     letter-spacing: 0.04em;
     color: var(--c-muted);
@@ -1046,7 +1046,7 @@
     align-self: flex-start;
     margin-top: 4px;
     padding: 3px 9px;
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 600;
     color: var(--c-primary);
     background: none;
@@ -1071,7 +1071,7 @@
     line-height: 1;
   }
   .rating .star {
-    font-size: 11px;
+    font-size: 9px;
     color: color-mix(in srgb, var(--c-accent) 25%, transparent);
   }
   .rating .star.on {
@@ -1079,7 +1079,7 @@
   }
   .rating-num {
     margin-left: 5px;
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 600;
     color: var(--c-muted);
   }
@@ -1108,7 +1108,7 @@
   }
 
   .item-name {
-    font-size: 9px;
+    font-size: 8px;
     color: color-mix(in srgb, var(--c-accent) 90%, #fff 10%);
     white-space: nowrap;
   }
@@ -1138,13 +1138,13 @@
     display: flex;
   }
   .hc-name {
-    font-size: 10px;
+    font-size: 8px;
     font-weight: 600;
     color: var(--c-primary);
     white-space: normal;
   }
   .hc-desc {
-    font-size: 10px;
+    font-size: 8px;
     line-height: 1.4;
     color: color-mix(in srgb, var(--c-accent) 85%, #fff 15%);
     white-space: pre-line;
@@ -1164,7 +1164,7 @@
     color: var(--c-muted);
   }
   .hc-line {
-    font-size: 10px;
+    font-size: 8px;
     line-height: 1.35;
     color: color-mix(in srgb, var(--c-accent) 90%, #fff 10%);
     white-space: normal;
@@ -1191,7 +1191,7 @@
     color: color-mix(in srgb, #6e8c2b 72%, #fff);
   }
   .desec-text {
-    font-size: 10px;
+    font-size: 8px;
     line-height: 1.4;
     color: color-mix(in srgb, var(--c-accent) 88%, #fff 12%);
   }
@@ -1248,7 +1248,7 @@
   .branch.fail .branch-label { color: var(--c-red-bright); }
 
   .branch-text {
-    font-size: 10px;
+    font-size: 8px;
     line-height: 1.45;
     color: color-mix(in srgb, var(--c-muted) 70%, #fff 30%);
   }
@@ -1261,7 +1261,7 @@
 
   .result-title {
     font-family: var(--font-ui);
-    font-size: 9px;
+    font-size: 8px;
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -1285,7 +1285,7 @@
 
   /* PoE affix blue for the mod text. */
   .mod-text {
-    font-size: 11px;
+    font-size: 9px;
     line-height: 1.35;
     color: #8aa8e6;
   }

@@ -462,7 +462,7 @@
 
 <style>
   .empty {
-    font-size: 12px;
+    font-size: 10px;
     color: var(--c-accent);
     padding: 10px;
     border: 1px dashed color-mix(in srgb, var(--c-accent) 35%, transparent);
@@ -496,7 +496,7 @@
   }
 
   h3 {
-    font-size: 12px;
+    font-size: 10px;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--c-primary);
@@ -504,7 +504,7 @@
 
   .meta {
     margin-top: 2px;
-    font-size: 10px;
+    font-size: 8px;
     color: var(--c-accent);
   }
 
@@ -531,7 +531,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 11px;
+    font-size: 9px;
     color: var(--c-accent);
   }
 </style>

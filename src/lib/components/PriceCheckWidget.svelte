@@ -277,7 +277,7 @@
     overflow-y: auto;
     background: #2d3748;
     color: #e2e8f0;
-    font-size: 13px;
+    font-size: 11px;
   }
   .item-head {
     background: #1a202c;
@@ -287,12 +287,12 @@
   }
   .item-name {
     font-family: 'Fontin', var(--font-ui);
-    font-size: 15px;
+    font-size: 13px;
     line-height: 1.2;
   }
   .item-base {
     color: #c8c8c8;
-    font-size: 12px;
+    font-size: 10px;
   }
   .rarity-normal { color: #c8c8c8; }
   .rarity-magic { color: #8888ff; }
@@ -314,7 +314,7 @@
     border: 1px solid transparent;
     border-radius: 4px;
     padding: 2px 4px;
-    font-size: 12px;
+    font-size: 10px;
   }
   .btn {
     background: #4a5568;
@@ -323,7 +323,7 @@
     border-radius: 4px;
     padding: 3px 9px;
     line-height: 1.2;
-    font-size: 12px;
+    font-size: 10px;
     cursor: pointer;
   }
   .btn:hover:not(:disabled) {
@@ -353,7 +353,7 @@
     border: 1px solid transparent;
     border-radius: 4px;
     padding: 1px 7px;
-    font-size: 12px;
+    font-size: 10px;
     cursor: pointer;
   }
   .chip.active {
@@ -389,7 +389,7 @@
     border: 1px solid #4a5568;
     border-radius: 3px;
     color: #68d391;
-    font-size: 11px;
+    font-size: 9px;
     line-height: 1;
     padding: 0;
     cursor: pointer;
@@ -399,7 +399,7 @@
     color: #8888ff;
   }
   .mod-kind {
-    font-size: 10px;
+    font-size: 8px;
     color: #718096;
   }
   .num {
@@ -408,19 +408,19 @@
     color: #e2e8f0;
     border: 1px solid #4a5568;
     border-radius: 3px;
-    font-size: 12px;
+    font-size: 10px;
     text-align: center;
   }
   .hint {
     margin: 0;
     padding: 4px 10px;
     color: #a0aec0;
-    font-size: 12px;
+    font-size: 10px;
   }
   .matched {
     padding: 2px 10px 4px;
     color: #718096;
-    font-size: 12px;
+    font-size: 10px;
   }
   .matched span {
     color: #e2e8f0;
@@ -428,7 +428,7 @@
   .listings {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: 11px;
   }
   .listings th {
     position: sticky;
@@ -459,6 +459,6 @@
   .cur-chaos { color: #fbd38d; }
   .listed {
     color: #718096;
-    font-size: 12px;
+    font-size: 10px;
   }
 </style>

@@ -424,7 +424,7 @@
   }
 
   .route-status {
-    font-size: 11px;
+    font-size: 9px;
     color: var(--c-accent);
     padding: 6px 2px;
   }
@@ -513,7 +513,7 @@
   }
 
   .frag-level {
-    font-size: 9px;
+    font-size: 8px;
     color: var(--c-muted);
     font-feature-settings: 'tnum';
   }
@@ -543,7 +543,7 @@
 
   .frag-cost {
     color: var(--c-muted);
-    font-size: 9px;
+    font-size: 8px;
   }
 
   .frag-copy {

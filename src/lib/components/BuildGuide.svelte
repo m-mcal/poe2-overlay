@@ -131,11 +131,11 @@
     border: 1px solid color-mix(in srgb, var(--c-accent) 25%, transparent);
     border-radius: 4px;
     padding: 3px 6px;
-    font-size: 12px;
+    font-size: 10px;
   }
   .bg-status {
     margin-left: auto;
-    font-size: 11px;
+    font-size: 9px;
     color: var(--c-accent);
   }
   .bg-btn {
@@ -159,23 +159,23 @@
     border-radius: 4px;
     color: var(--c-primary);
     font-family: 'Fontin', var(--font-ui);
-    font-size: 14px;
+    font-size: 12px;
     line-height: 1.5;
   }
   .bg-body :global(h1) {
-    font-size: 18px;
+    font-size: 16px;
     color: var(--c-red-bright);
     margin: 10px 0 4px;
   }
   .bg-body :global(h2) {
-    font-size: 15px;
+    font-size: 13px;
     color: var(--c-red-bright);
     margin: 18px 0 6px;
     padding-bottom: 3px;
     border-bottom: 1px solid color-mix(in srgb, var(--c-accent) 25%, transparent);
   }
   .bg-body :global(h3) {
-    font-size: 14px;
+    font-size: 12px;
     margin: 12px 0 4px;
   }
   .bg-body :global(p) {
@@ -194,7 +194,7 @@
   }
   .bg-body :global(code) {
     font-family: 'Fira Mono', ui-monospace, monospace;
-    font-size: 11px;
+    font-size: 9px;
     background: var(--c-bg);
     padding: 1px 4px;
     border-radius: 3px;
@@ -204,7 +204,7 @@
     width: 100%;
     border-collapse: collapse;
     margin: 6px 0 12px;
-    font-size: 12px;
+    font-size: 10px;
   }
   .bg-body :global(th) {
     text-align: left;

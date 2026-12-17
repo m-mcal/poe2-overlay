@@ -141,17 +141,17 @@
   .timer-header h3 {
     margin: 0;
     font-family: var(--font-ui);
-    font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+    font-size: 9px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
     color: var(--c-primary);
     text-shadow: 0 0 12px color-mix(in srgb, var(--c-primary) 40%, transparent);
   }
 
   /* Mode toggle */
   .mode-toggle { display: flex; gap: 4px; }
-  .mode-toggle .btn { height: 22px; padding: 0 10px; font-size: 10px; }
+  .mode-toggle .btn { height: 22px; padding: 0 10px; font-size: 8px; }
 
   .total-label {
-    font-size: 9px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+    font-size: 8px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
     color: color-mix(in srgb, var(--c-muted) 70%, transparent);
     padding: 0 2px;
   }
@@ -168,7 +168,7 @@
 
   .time {
     font-family: 'Fira Mono', ui-monospace, monospace;
-    font-size: 32px; font-weight: 600; font-feature-settings: 'tnum'; letter-spacing: 0.04em;
+    font-size: 30px; font-weight: 600; font-feature-settings: 'tnum'; letter-spacing: 0.04em;
     color: var(--c-primary);
     text-shadow: 0 0 20px color-mix(in srgb, var(--c-primary) 30%, transparent);
     transition: color 0.2s;
@@ -182,7 +182,7 @@
     display: flex; align-items: center; justify-content: center; gap: 5px;
     padding: 7px 12px; border-radius: var(--radius);
     font-family: var(--font-ui);
-    font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    font-size: 9px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
     cursor: pointer; transition: all 0.12s; border: 1px solid;
     background: color-mix(in srgb, var(--c-success) 12%, transparent); border-color: color-mix(in srgb, var(--c-success) 38%, transparent); color: var(--c-success);
   }
@@ -207,21 +207,21 @@
   .split-row.active { background: color-mix(in srgb, var(--c-success) 10%, transparent); }
   .split-row.active .split-label { color: var(--c-success); }
 
-  .split-label { flex: 1; font-size: 11px; color: color-mix(in srgb, var(--c-accent) 85%, #fff 15%); }
+  .split-label { flex: 1; font-size: 9px; color: color-mix(in srgb, var(--c-accent) 85%, #fff 15%); }
   .split-delta {
     font-family: 'Fira Mono', ui-monospace, monospace;
-    font-size: 10px; font-feature-settings: 'tnum';
+    font-size: 8px; font-feature-settings: 'tnum';
     color: color-mix(in srgb, var(--c-muted) 90%, #fff 10%); min-width: 52px; text-align: right;
   }
   .split-time {
     font-family: 'Fira Mono', ui-monospace, monospace;
-    font-size: 10px; font-weight: 600; font-feature-settings: 'tnum';
+    font-size: 8px; font-weight: 600; font-feature-settings: 'tnum';
     color: var(--c-primary); min-width: 52px; text-align: right;
   }
 
   .campaign-hint {
     margin: 0; padding: 2px;
-    font-size: 10px; line-height: 1.4;
+    font-size: 8px; line-height: 1.4;
     color: color-mix(in srgb, var(--c-muted) 85%, #fff 15%);
   }
   .campaign-hint.subtle { color: color-mix(in srgb, var(--c-muted) 60%, transparent); }

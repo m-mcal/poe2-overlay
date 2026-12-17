@@ -147,14 +147,14 @@
   }
 
   h2 {
-    font-size: 13px;
+    font-size: 11px;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: var(--c-primary);
   }
 
   .addons-error {
-    font-size: 11px;
+    font-size: 9px;
     color: var(--c-red-bright);
     padding: 6px 8px;
     border: 1px solid color-mix(in srgb, var(--c-red) 40%, transparent);
@@ -178,7 +178,7 @@
   }
 
   .checked {
-    font-size: 10px;
+    font-size: 8px;
     color: var(--c-accent);
   }
 
@@ -186,7 +186,7 @@
     margin-left: 5px;
     padding: 0 5px;
     border-radius: 999px;
-    font-size: 10px;
+    font-size: 8px;
     color: var(--c-on-accent);
     background: var(--c-red);
   }
@@ -195,7 +195,7 @@
     border: 1px solid color-mix(in srgb, var(--c-accent) 30%, transparent);
     background: color-mix(in srgb, var(--c-mid) 88%, transparent);
     color: var(--c-accent);
-    font-size: 10px;
+    font-size: 8px;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     padding: 4px 7px;

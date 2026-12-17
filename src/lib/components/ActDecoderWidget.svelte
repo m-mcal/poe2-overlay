@@ -135,7 +135,7 @@
   .hint {
     padding: 12px;
     color: var(--c-accent);
-    font-size: 12px;
+    font-size: 10px;
   }
 
   .toolbar {
@@ -153,7 +153,7 @@
     cursor: pointer;
     border-radius: 3px;
     padding: 1px 7px;
-    font-size: 13px;
+    font-size: 11px;
     line-height: 1.4;
   }
 
@@ -163,7 +163,7 @@
   }
 
   .variant-label {
-    font-size: 11px;
+    font-size: 9px;
     color: var(--c-accent);
     min-width: 36px;
     text-align: center;
