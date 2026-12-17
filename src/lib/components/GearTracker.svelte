@@ -12,9 +12,9 @@
     runUpgradeScan, saveBudget, setActive, setPools, setProfile, setSheetResists, viewChar,
     autoSync, syncFromAccount, syncFromPob, startPobWatch, setPobFolder, pobFolder,
   } from '#lib/gear/gear.svelte.js';
-  import { GEAR_SLOT_LABEL, GEAR_SLOTS, type GearSlot } from '#lib/gear/items.js';
+  import { GEAR_SLOT_LABEL, GEAR_SLOTS, parseGameItem, type GearItem, type GearSlot } from '#lib/gear/items.js';
   import { DEFENCE_LABEL, PRESETS, presetById, type DefenceStyle } from '#lib/gear/profiles.js';
-  import { activeSlots, evalSet, rateSlots } from '#lib/gear/score.js';
+  import { activeSlots, compareItems, evalSet, rateSlots } from '#lib/gear/score.js';
   import { STATS, type StatKey } from '#lib/gear/stats.js';
   import type { Swap } from '#lib/gear/upgrades.js';
 
@@ -59,6 +59,49 @@
   const worth = $derived.by(() => { void wealth.priceTick; return totalDiv(wealth.holdings); });
   const budget = $derived.by(() => { void wealth.priceTick; void gear.budget.mode; void gear.budget.share; void gear.budget.fixedDiv; return budgetDiv(); });
   const plan = $derived(gear.scan.plan);
+  // "Is this an upgrade?": items pasted from the game, compared against what you wear.
+  let cmpText = $state('');
+  let cmpError = $state('');
+  let cmpList = $state<{ item: GearItem; text: string }[]>([]);
+  const cmp = $derived(cmpList.length ? compareItems(char.set, cmpList.map((c) => c.item), gear.profile, char.base) : null);
+  function addCompare() {
+    cmpError = '';
+    const text = cmpText.trim();
+    const item = text ? parseGameItem(text) : null;
+    if (!item) {
+      cmpError = "That doesn't look like a copied piece of gear. In game, hover the item and press Ctrl+C, then paste here.";
+      return;
+    }
+    cmpList = [...cmpList.filter((c) => c.item.slot !== item.slot || item.slot === 'ring1'), { item, text }].slice(-4);
+    cmpText = '';
+  }
+  async function pasteCompare() {
+    try {
+      cmpText = await navigator.clipboard.readText();
+      addCompare();
+    } catch {
+      cmpError = 'Could not read the clipboard. Paste into the box with Ctrl+V instead.';
+    }
+  }
+  function wearCompared() {
+    if (!cmp) return;
+    for (const r of cmp.removed) removeItem(r.slot);
+    for (const pl of cmp.placed) {
+      const src = cmpList.find((c) => c.item.name === pl.item.name && c.item.base === pl.item.base);
+      if (src) recordItemText(src.text, pl.slot);
+    }
+    cmpList = [];
+  }
+  const ratingBySlot = $derived(Object.fromEntries(ratings.map((r) => [r.slot, r])) as Partial<Record<GearSlot, (typeof ratings)[number]>>);
+  const selected = $derived<GearSlot | undefined>(expanded ?? weakest);
+  const avgRating = $derived(ratings.length ? ratings.reduce((a, r) => a + Math.min(1, r.rating), 0) / ratings.length : 0);
+  // Paper-doll layout, like the in-game equipment screen.
+  const DOLL: { slot: GearSlot; area: string }[] = [
+    { slot: 'weapon1', area: 'weap' }, { slot: 'helm', area: 'helm' }, { slot: 'offhand', area: 'off' },
+    { slot: 'ring1', area: 'ring1' }, { slot: 'body', area: 'body' }, { slot: 'amulet', area: 'amu' },
+    { slot: 'ring2', area: 'ring2' }, { slot: 'gloves', area: 'glove' }, { slot: 'belt', area: 'belt' },
+    { slot: 'boots', area: 'boots' },
+  ];
 
   const RES = [
     { k: 'fireRes', label: 'Fire', cls: 'fire' },
@@ -238,51 +281,119 @@
           <p>Or press <b>Sync gear</b> to read your gear from your pathofexile2.com account page instead (sign in once in the window that opens).</p>
         </div>
       {/if}
-      {#each ratings as r (r.slot)}
-        <div class="g-slot" class:weak={r.slot === weakest && filled.length > 0}>
-          <button class="g-slot-main" onclick={() => (expanded = expanded === r.slot ? null : r.slot)}>
-            <span class="g-slot-label">{GEAR_SLOT_LABEL[r.slot]}</span>
-            {#if r.item}
-              <span class="g-item-name" style:color={RARITY_COLOR[r.item.rarity]}>{r.item.name}</span>
-            {:else}
+      <div class="g-doll">
+        {#each DOLL as cell (cell.slot)}
+          {@const r = ratingBySlot[cell.slot]}
+          <button
+            class="g-cell"
+            style:grid-area={cell.area}
+            class:sel={selected === cell.slot}
+            class:weak={cell.slot === weakest && filled.length > 0}
+            class:low={r?.item && r.rating < 0.35}
+            class:mid={r?.item && r.rating >= 0.35 && r.rating < 0.7}
+            class:good={r?.item && r.rating >= 0.7}
+            class:off={!r}
+            class:tall={cell.slot === 'weapon1' || cell.slot === 'offhand' || cell.slot === 'body'}
+            disabled={!r}
+            title={r ? [`${GEAR_SLOT_LABEL[cell.slot]}: ${pct(r.rating)} of a well-rolled item for this slot at your level`, ...r.issues].join('\n') : 'Not used with a two-handed weapon'}
+            onclick={() => (expanded = cell.slot)}
+          >
+            <span class="g-cell-label">{GEAR_SLOT_LABEL[cell.slot]}</span>
+            {#if r?.item}
+              <span class="g-cell-name" style:color={RARITY_COLOR[r.item.rarity]}>{r.item.name}</span>
+              <span class="g-cell-score">{pct(r.rating)}</span>
+              <span class="g-bar"><span class="g-bar-fill" class:low={r.rating < 0.35} class:mid={r.rating >= 0.35 && r.rating < 0.7} style:width="{Math.min(100, r.rating * 100)}%"></span></span>
+              {#if r.issues.length}<span class="g-cell-warn">⚠ {r.issues.length}</span>{/if}
+            {:else if r}
               <span class="g-dim">empty</span>
+              <span class="g-cell-score">0%</span>
+            {:else}
+              <span class="g-dim">2-hander</span>
             {/if}
-            <span class="g-bar" title="{pct(r.rating)} of a well-rolled item for this slot at your level">
-              <span class="g-bar-fill" class:low={r.rating < 0.35} class:mid={r.rating >= 0.35 && r.rating < 0.7} style:width="{Math.min(100, r.rating * 100)}%"></span>
-            </span>
-            <span class="g-pct">{pct(r.rating)}</span>
-            {#if r.slot === weakest && filled.length > 0}<span class="g-tag">weakest</span>{/if}
+            {#if cell.slot === weakest && filled.length > 0}<span class="g-tag">weakest</span>{/if}
           </button>
+        {/each}
+        {#if filled.length}
+          <div class="g-cell g-total" style:grid-area="total">
+            <span class="g-cell-label">Overall</span>
+            <span class="g-cell-score">{pct(avgRating)}</span>
+          </div>
+        {/if}
+      </div>
+
+      {#if selected && ratingBySlot[selected]}
+        {@const r = ratingBySlot[selected]}
+        <div class="g-slot" class:weak={r.slot === weakest && filled.length > 0}>
+          <div class="g-slot-main">
+            <span class="g-slot-label">{GEAR_SLOT_LABEL[r.slot]}</span>
+            {#if r.item}<span class="g-item-name" style:color={RARITY_COLOR[r.item.rarity]}>{r.item.name}</span>{:else}<span class="g-dim">empty</span>{/if}
+            <span class="g-pct">{pct(r.rating)}</span>
+          </div>
           {#if r.issues.length}<div class="g-issues">{r.issues.join(' · ')}</div>{/if}
-          {#if expanded === r.slot}
-            <div class="g-detail">
-              {#if r.item}
-                <div class="g-dim">{r.item.base}{r.item.levelReq ? ` · level ${r.item.levelReq}` : ''} · worth {Math.round(r.value)} pts, set loses {Math.round(r.marginal)} without it</div>
-                <div class="g-mods">{[
-                  r.item.defences.es ? `Energy Shield ${r.item.defences.es}` : '',
-                  r.item.defences.evasion ? `Evasion ${r.item.defences.evasion}` : '',
-                  r.item.defences.armour ? `Armour ${r.item.defences.armour}` : '',
-                  ...r.item.mods,
-                ].filter(Boolean).join(' · ')}</div>
-              {/if}
-              {#if gear.profile.targets[r.slot]}<div class="g-target">Build target: {gear.profile.targets[r.slot]}</div>{/if}
-              {#if planned[r.slot]}
-                <div class="g-target">
-                  Build tab plan: <span style:color={RARITY_COLOR[planned[r.slot].rarity]}>{planned[r.slot].name}</span>
-                  {planned[r.slot].base !== planned[r.slot].name ? `(${planned[r.slot].base})` : ''} · {planned[r.slot].mods.slice(0, 8).join(' · ')}
-                </div>
-              {/if}
-              <div class="g-row">
-                {#if r.item}
-                  {#if r.slot === 'ring1'}<button class="g-btn" onclick={() => moveItem('ring1', 'ring2')}>Swap rings</button>{/if}
-                  <button class="g-btn" onclick={() => { section = 'upgrades'; void runUpgradeScan([r.slot]); }}>Find upgrades for this slot</button>
-                  <button class="g-btn" onclick={() => removeItem(r.slot)}>Remove</button>
-                {/if}
+          <div class="g-detail">
+            {#if r.item}
+              <div class="g-dim">{r.item.base}{r.item.levelReq ? ` · level ${r.item.levelReq}` : ''} · worth {Math.round(r.value)} pts, set loses {Math.round(r.marginal)} without it</div>
+              <div class="g-mods">{[
+                r.item.defences.es ? `Energy Shield ${r.item.defences.es}` : '',
+                r.item.defences.evasion ? `Evasion ${r.item.defences.evasion}` : '',
+                r.item.defences.armour ? `Armour ${r.item.defences.armour}` : '',
+                ...r.item.mods,
+              ].filter(Boolean).join(' · ')}</div>
+            {/if}
+            {#if gear.profile.targets[r.slot]}<div class="g-target">Build target: {gear.profile.targets[r.slot]}</div>{/if}
+            {#if planned[r.slot]}
+              <div class="g-target">
+                Build tab plan: <span style:color={RARITY_COLOR[planned[r.slot].rarity]}>{planned[r.slot].name}</span>
+                {planned[r.slot].base !== planned[r.slot].name ? `(${planned[r.slot].base})` : ''} · {planned[r.slot].mods.slice(0, 8).join(' · ')}
               </div>
+            {/if}
+            <div class="g-row">
+              {#if r.item}
+                {#if r.slot === 'ring1'}<button class="g-btn" onclick={() => moveItem('ring1', 'ring2')}>Swap rings</button>{/if}
+                <button class="g-btn" onclick={() => { section = 'upgrades'; void runUpgradeScan([r.slot]); }}>Find upgrades for this slot</button>
+                <button class="g-btn" onclick={() => removeItem(r.slot)}>Remove</button>
+              {/if}
             </div>
-          {/if}
+          </div>
         </div>
-      {/each}
+      {/if}
+
+      <div class="g-box g-compare">
+        <h4>Is this an upgrade?</h4>
+        <div class="g-dim">Hover an item in game (stash, trade, ground), press Ctrl+C, then paste it here. Add a wand and a focus together to compare them against your staff.</div>
+        <textarea rows="3" bind:value={cmpText} placeholder="Item Class: Wands&#10;Rarity: Rare&#10;…" onpaste={() => setTimeout(addCompare, 0)}></textarea>
+        <div class="g-row">
+          <button class="g-btn g-primary" onclick={pasteCompare}>Paste from clipboard</button>
+          {#if cmpText.trim()}<button class="g-btn" onclick={addCompare}>Add</button>{/if}
+          {#if cmpList.length}<button class="g-btn" onclick={() => (cmpList = [])}>Clear</button>{/if}
+        </div>
+        {#if cmpError}<div class="g-warn">{cmpError}</div>{/if}
+        {#if cmp}
+          {#each cmp.placed as pl, i (i)}
+            <div class="g-cmp-line">
+              <span class="g-slot-label">{GEAR_SLOT_LABEL[pl.slot]}</span>
+              <span style:color={RARITY_COLOR[pl.item.rarity]}>{pl.item.name}</span>
+              <span class="g-dim">replaces {pl.replaces ? pl.replaces.name : 'empty slot'}</span>
+              <button class="g-x" title="Remove from comparison" onclick={() => (cmpList = cmpList.filter((c) => c.item.name !== pl.item.name || c.item.base !== pl.item.base))}>✕</button>
+            </div>
+          {/each}
+          {#each cmp.removed as r (r.slot)}
+            <div class="g-cmp-line"><span class="g-slot-label">{GEAR_SLOT_LABEL[r.slot]}</span><span class="g-dim">{r.name} comes off (two-handed weapon)</span></div>
+          {/each}
+          <div class="g-verdict" class:up={cmp.deltaPct > 0.01} class:down={cmp.deltaPct < -0.01}>
+            {#if cmp.deltaPct > 0.01}Upgrade: {signed(Math.round(cmp.deltaPct * 100))}% overall gear score
+            {:else if cmp.deltaPct < -0.01}Downgrade: {Math.round(cmp.deltaPct * 100)}% overall gear score
+            {:else}About the same as what you wear{/if}
+            <span class="g-dim">({Math.round(cmp.before.value)} → {Math.round(cmp.after.value)} pts)</span>
+          </div>
+          {#if cmp.diff.length}
+            <div class="g-mods">{cmp.diff.slice(0, 14).map((d) => `${signed(d.delta)} ${d.label.replace(/^\+\s*/, "")}`).join(' · ')}</div>
+          {/if}
+          <div class="g-mods">Resistances after: {RES.map((r) => `${r.label} ${Math.round(cmp.after.res[r.k])}%`).join(' · ')}</div>
+          {#each cmp.notes as n, i (i)}<div class="g-warn">{n}</div>{/each}
+          {#if cmp.deltaPct > 0.01}<div class="g-row"><button class="g-btn" onclick={wearCompared}>I equipped these, update my gear</button></div>{/if}
+        {/if}
+      </div>
 
       <details class="g-box">
         <summary>Other ways to add gear (PoB code, paste an item)</summary>
@@ -607,6 +718,93 @@
   .g-res-chip.under {
     color: var(--c-warning);
   }
+  .g-doll {
+    display: grid;
+    grid-template-columns: 1fr 0.8fr 1.1fr 0.8fr 1fr;
+    grid-template-rows: auto auto auto auto;
+    grid-template-areas:
+      'weap .     helm  .     off'
+      'weap ring1 body  amu   off'
+      'weap .     body  ring2 off'
+      'total glove belt boots .';
+    gap: 6px;
+    padding: 8px;
+    background: radial-gradient(ellipse at center, color-mix(in srgb, var(--c-mid) 80%, transparent), var(--c-bg));
+    border: 1px solid var(--c-border, #3a3328);
+    border-radius: 4px;
+  }
+  .g-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 62px;
+    min-width: 0;
+    padding: 5px 4px;
+    background: var(--c-bg);
+    border: 1px solid #4a3f2e;
+    border-radius: 3px;
+    color: inherit;
+    cursor: pointer;
+    font-size: 11px;
+    text-align: center;
+    box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.6);
+  }
+  .g-cell.tall {
+    min-height: 120px;
+  }
+  .g-cell.good { border-color: color-mix(in srgb, var(--c-success) 70%, #4a3f2e); }
+  .g-cell.mid { border-color: color-mix(in srgb, var(--c-warning) 70%, #4a3f2e); }
+  .g-cell.low { border-color: color-mix(in srgb, var(--c-red-bright) 70%, #4a3f2e); }
+  .g-cell.weak { box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--c-warning); }
+  .g-cell.sel { outline: 2px solid var(--c-accent); outline-offset: 1px; }
+  .g-cell.off { opacity: 0.35; cursor: default; }
+  .g-total { cursor: default; background: none; border-style: dashed; }
+  .g-cell-label {
+    color: var(--c-accent);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .g-cell-name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .g-cell-score {
+    font-size: 16px;
+    font-weight: bold;
+  }
+  .g-cell.good .g-cell-score { color: var(--c-success); }
+  .g-cell.mid .g-cell-score { color: var(--c-warning); }
+  .g-cell.low .g-cell-score { color: var(--c-red-bright); }
+  .g-cell .g-bar { width: 80%; }
+  .g-cell-warn {
+    font-size: 10px;
+    color: var(--c-warning);
+  }
+  .g-compare textarea { width: 100%; }
+  .g-cmp-line {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 12px;
+  }
+  .g-x {
+    margin-left: auto;
+    background: none;
+    border: none;
+    color: var(--c-primary);
+    cursor: pointer;
+  }
+  .g-verdict {
+    font-size: 14px;
+    font-weight: bold;
+  }
+  .g-verdict.up { color: var(--c-success); }
+  .g-verdict.down { color: var(--c-red-bright); }
   .g-slot {
     background: var(--c-mid);
     border-radius: 4px;
