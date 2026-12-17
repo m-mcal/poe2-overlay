@@ -10,7 +10,7 @@
   import {
     budgetDiv, followCharacter, gear, importPob, loadGear, moveItem, recordItemText, removeItem,
     runUpgradeScan, saveBudget, setActive, setPools, setProfile, setSheetResists, viewChar,
-    autoSync, syncFromAccount, syncFromPob, startPobWatch, setPobFolder, pobFolder, iconFor, loadUniqueIcons,
+    autoSync, syncFromAccount, syncFromPob, startPobWatch, setPobFolder, pobFolder, iconFor, loadUniqueIcons, setSource, type GearSource,
   } from '#lib/gear/gear.svelte.js';
   import { GEAR_SLOT_LABEL, GEAR_SLOTS, parseGameItem, type GearItem, type GearSlot } from '#lib/gear/items.js';
   import { DEFENCE_LABEL, PRESETS, presetById, type DefenceStyle } from '#lib/gear/profiles.js';
@@ -33,13 +33,26 @@
   let pobDir = $state('');
   async function syncNow() {
     error = '';
+    if (gear.source === 'account') {
+      await syncFromAccount(true);
+      return;
+    }
     pobBusy = true;
     try {
-      if (await syncFromPob(true)) return;
+      await syncFromPob(true);
     } finally {
       pobBusy = false;
     }
-    await syncFromAccount(true);
+  }
+  async function pickSource(src: GearSource) {
+    if (src === gear.source) return;
+    error = '';
+    pobBusy = src === 'pob';
+    try {
+      await setSource(src);
+    } finally {
+      pobBusy = false;
+    }
   }
   // Items planned in the build imported on the Build tab (PoB item set), by slot.
   let planned = $state<Record<string, PobItem>>({});
@@ -228,13 +241,15 @@
       </select>
       <span class="g-dim">Level {char.base.level}</span>
     </div>
+    <div class="g-src" role="group" aria-label="Gear source">
+      <button class="g-src-btn" class:on={gear.source === 'pob'} disabled={gear.sync.running || pobBusy} onclick={() => pickSource('pob')}
+        title="Take gear from the build you save in Path of Building (checked every minute)">PoB</button>
+      <button class="g-src-btn" class:on={gear.source === 'account'} disabled={gear.sync.running || pobBusy} onclick={() => pickSource('account')}
+        title="Take gear from your pathofexile2.com account page">Account</button>
+    </div>
     <button class="g-btn g-primary" disabled={gear.sync.running || pobBusy} onclick={syncNow}
-      title="Pick up your character from Path of Building (falls back to your PoE account page)">
+      title={gear.source === 'pob' ? 'Re-read your saved Path of Building build' : 'Read your gear from your pathofexile2.com account page'}>
       {gear.sync.running || pobBusy ? 'Syncing…' : 'Sync gear'}
-    </button>
-    <button class="g-btn" disabled={gear.sync.running || pobBusy} onclick={() => { error = ''; void syncFromAccount(true); }}
-      title="Read your equipped gear straight from your pathofexile2.com account page (gives item pictures for rares too)">
-      From account page
     </button>
     {#if char.syncedAt}<span class="g-dim">synced {new Date(char.syncedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>{/if}
     <div class="g-score" title="Whole set, resistances counted up to the cap">
@@ -271,7 +286,7 @@
       </div>
     </form>
   {/if}
-  {#if gear.pobStatus.found}<div class="g-dim">Following Path of Building build "{gear.pobStatus.found}". Save it in PoB after re-importing and this tab updates within a minute.</div>{/if}
+  {#if gear.source === 'pob' && gear.pobStatus.found}<div class="g-dim">Following Path of Building build "{gear.pobStatus.found}". Save it in PoB after re-importing and this tab updates within a minute.</div>{/if}
   {#if gear.pobStatus.error}<div class="g-warn">{gear.pobStatus.error}</div>{/if}
   {#if gear.sync.status}<div class="g-note">{gear.sync.status}</div>{/if}
   {#if gear.sync.error}<div class="g-warn">{gear.sync.error}</div>{/if}
@@ -284,7 +299,7 @@
       {#if !filled.length}
         <div class="g-box">
           <p><b>Easiest:</b> in Path of Building, import your character (Import/Export Build → Import character) and save the build. The overlay watches PoB's Builds folder and fills this tab in by itself, with your exact resistances.</p>
-          <p>Or press <b>From account page</b> to read your gear from your pathofexile2.com account page instead (sign in once in the window that opens).</p>
+          <p>Or switch the source to <b>Account</b> to read your gear from your pathofexile2.com account page instead (sign in once in the window that opens).</p>
         </div>
       {/if}
       <div class="g-doll">
@@ -807,6 +822,24 @@
   .g-cell-warn {
     font-size: 10px;
     color: var(--c-warning);
+  }
+  .g-src {
+    display: inline-flex;
+    border: 1px solid var(--c-border, #4a3f2e);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .g-src-btn {
+    background: none;
+    border: none;
+    color: var(--c-primary);
+    padding: 3px 9px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .g-src-btn.on {
+    background: var(--c-accent);
+    color: var(--c-bg);
   }
   .g-compare textarea { width: 100%; }
   .g-cmp-line {

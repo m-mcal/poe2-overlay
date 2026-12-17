@@ -68,7 +68,11 @@ interface Saved {
   profile: BuildProfile;
   budget: BudgetSettings;
   icons?: Record<string, string>;
+  source?: GearSource;
 }
+
+/** Where the Gear tab takes your gear from. */
+export type GearSource = 'pob' | 'account';
 
 export const gear = $state({
   loaded: false,
@@ -92,6 +96,7 @@ export const gear = $state({
   pob: { folder: '', lastPath: '', lastModified: 0 } as PobWatch,
   /** Item pictures seen before, by unique name and by base type, so gear from PoB gets them too. */
   icons: {} as Record<string, string>,
+  source: 'pob' as GearSource,
   iconTick: 0,
   pobStatus: { found: '' as string, checkedAt: 0, error: '' },
   /** Account sync status for the Gear tab. */
@@ -126,6 +131,7 @@ async function save() {
   const data: Saved = {
     pob: $state.snapshot(gear.pob) as PobWatch,
     icons: $state.snapshot(gear.icons),
+    source: gear.source,
     linked: gear.sync.linked,
     active: gear.active,
     characters: $state.snapshot(gear.characters) as Record<string, CharacterGear>,
@@ -151,6 +157,7 @@ export async function loadGear(): Promise<void> {
       gear.sync.linked = !!d.linked;
       if (d.pob) gear.pob = { ...gear.pob, ...d.pob };
       if (d.icons) gear.icons = d.icons;
+      if (d.source) gear.source = d.source;
     }
   } catch { /* start fresh */ }
   gear.loaded = true;
@@ -626,7 +633,7 @@ function applyAccountGear(id: string, got: ReturnType<typeof gearFromAccount>) {
 /** Refresh from the account in the background when it's been a while. */
 export async function autoSync(maxAgeMs = 15 * 60_000): Promise<void> {
   await loadGear();
-  if (!gear.sync.linked || gear.sync.running) return;
+  if (gear.source !== 'account' || !gear.sync.linked || gear.sync.running) return;
   const c = gear.characters[gear.active];
   if (c?.syncedAt && Date.now() - c.syncedAt < maxAgeMs) return;
   await syncFromAccount(false);
@@ -656,6 +663,8 @@ export async function pobFolder(): Promise<string> {
  *  `force` re-imports even if the file is the one imported last time. */
 export async function syncFromPob(force = false): Promise<boolean> {
   await loadGear();
+  // The minute-by-minute watcher only applies while PoB is the chosen source.
+  if (!force && gear.source !== 'pob') return false;
   const st = gear.pobStatus;
   st.error = '';
   const folder = await pobFolder();
@@ -714,6 +723,22 @@ export async function syncFromPob(force = false): Promise<boolean> {
   gear.message = `Updated from Path of Building: ${st.found}.`;
   await save();
   return true;
+}
+
+/** Switch where gear comes from, and pull from the new source right away. */
+export async function setSource(source: GearSource): Promise<void> {
+  await loadGear();
+  gear.source = source;
+  gear.message = '';
+  await save();
+  if (source === 'pob') {
+    gear.sync.error = '';
+    gear.sync.status = '';
+    await syncFromPob(true);
+  } else {
+    gear.pobStatus.error = '';
+    await syncFromAccount(true);
+  }
 }
 
 export function setPobFolder(folder: string) {
