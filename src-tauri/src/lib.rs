@@ -79,6 +79,7 @@ use voice::{
     voice_stop_listening, VoiceState,
 };
 
+mod chat;
 mod price;
 mod poe_account;
 mod tts_offline;
@@ -2419,6 +2420,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            chat::chat_send,
             price::price_copy_item,
             price::price_http,
             poe_account::poe_account_open,

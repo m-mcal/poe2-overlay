@@ -12,6 +12,8 @@
   import CampaignGuide from '#lib/components/CampaignGuide.svelte';
   import BuildGuide from '#lib/components/BuildGuide.svelte';
   import WealthTracker from '#lib/components/WealthTracker.svelte';
+  import ChatCommandBar from '#lib/components/ChatCommandBar.svelte';
+  import { chatButtons, loadChatButtons, setChatButtonsEnabled } from '#lib/chatCommands.svelte.js';
   import GearTracker from '#lib/components/GearTracker.svelte';
   import { followCharacter, recordItemText } from '#lib/gear/gear.svelte.js';
   import { startWealthSync } from '#lib/wealth.svelte.js';
@@ -1125,6 +1127,7 @@
     // Apply the saved theme before anything else paints (onMount runs before
     // the browser's first paint of this tree, so no default-theme flash).
     loadTheme();
+    void loadChatButtons();
     loadUiScale();
 
     hotkeyBindings = loadHotkeyBindings();
@@ -2483,6 +2486,18 @@
               </div>
               <p class="field-help">{m.settings_theme_help()}</p>
 
+              <div class="settings-section-title" style="margin-top:12px">Chat buttons</div>
+              <label class="cfg-check">
+                <input
+                  type="checkbox"
+                  class="ec-checkbox cfg-checkbox"
+                  checked={chatButtons.enabled}
+                  onchange={(e) => setChatButtonsEnabled((e.currentTarget as HTMLInputElement).checked)}
+                />
+                <span>Show chat command buttons (/hideout) in the footer</span>
+              </label>
+              <p class="field-help">Each click sends one command to the game chat.</p>
+
               <div class="ct-opacity-section">
                 <div class="settings-section-title" style="margin-top:4px">{m.settings_font_size_title()}</div>
                 <div class="ct-slider-row">
@@ -3054,6 +3069,7 @@
   <footer class="app-footer">
     <div class="footer-left">
       <span class="app-version">{appVersion ? `v${appVersion}` : ''}</span>
+      {#if gameMode.current === 'poe2'}<ChatCommandBar />{/if}
     </div>
     <div class="footer-right">
       <button
