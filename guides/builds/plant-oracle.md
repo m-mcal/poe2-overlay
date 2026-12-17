@@ -145,7 +145,7 @@ Once you hit maps, keep going to these nine, in this order, and refund Boundless
 
 ## Endgame reference builds
 
-As of 16 Dec 2026, the only 1.0 endgame Plant Oracle with a full tree and per-slot gear is [Ninth Sky’s write-up of Raxx’s build](https://ninthskygames.com/en/poe2/guides/plant-oracle-druid) (cheap tier, updated 13 Dec). Its 26 non-ascendancy notables are exactly the ones in this guide’s endgame tree set, and it uses the same ascendancy order. No 1.0 guide uses a shield.
+As of 16 Dec 2026, the only 1.0 endgame Plant Oracle with a full tree and per-slot gear is [Ninth Sky’s write-up of Raxx’s build](https://ninthskygames.com/en/poe2/guides/plant-oracle-druid) (cheap tier, updated 13 Dec). Its 26 non-ascendancy notables are exactly the ones in this guide’s endgame tree set, and it uses the same ascendancy order.
 
 | Guide | Version | What it covers for endgame | Main hand / offhand |
 |---|---|---|---|
@@ -178,54 +178,53 @@ This guide’s endgame set still has Boundless Growth allocated even though the 
 - **Gems:** Entangle with Zenith II, Accelerated Growth, Heft, Physical Mastery, Rapid Casting II. Thrashing Vines with Rapid Casting II, Physical Mastery, Considered Casting, Concentrated Area, Heft. Cast on Critical + Thunderstorm (level 18 after your + levels) with Shock, Efficiency II, Boundless Energy II, Zenith II. Mana Remnants with Clarity II, Harmonic Remnants II, Remnant Potency I. Sigil of Power on weapon set 2. Vulnerability with Heightened Curse, Prolonged Duration III, Efficiency II. Spirit used: 130.
 - **ConquestCapped differs on:** Ravenous Swarm with Armour Demolisher I and Attrition from the Bog Witch’s Spirit, and Brutality I on Entangle unless your gear has damage gained as extra elements. Its gear advice is life and resistances first, then ES, with chaos resistance pushed toward 75%.
 
-### On wand + shield
+### On wand + focus
 
-Every damage roll on the staff above has to come from the wand alone, because a shield rolls block, defences, life and resistances, not the spell mods a focus gets. Sigil of Power still works, since it sits on the Chiming Staff in weapon set 2. No 1.0 guide has tested a shield setup yet, so expect less damage than these numbers in exchange for block.
+Your endgame plan is a wand plus a focus, as in Raxx’s expensive tier. The staff’s damage rolls are split across the two: the wand carries spell levels, more spell damage and cast speed, and the focus adds +1 to all spells, energy shield and spell crit. Sigil of Power still works from the Chiming Staff in weapon set 2.
 
 ## Crafting your endgame gear
 
-Craft the wand and the body armour, and buy the rest. On wand + shield the wand carries all your damage, and a robe with Spirit plus high ES is costly on trade, while both have simple 1.0 recipes. Start in maps: the best mods only roll on bases from area level 81-82 maps. Prices are poe.ninja, 15 Dec 2026 (1 Divine ≈ 169 Exalted), and move daily.
+At today’s prices, buy every slot: good finished pieces cost 1-10 Exalted on trade, while one Perfect Exalted Orb costs 342. Crafting pays only for top pieces nobody is selling, such as a wand with +3 spells and 45%+ more spell damage, or a robe with 50+ Spirit, 500+ ES and resistances. Keep the recipes below for that stage. Prices: poe.ninja and the official trade site, 17 Dec 2026 (1 Divine = 210 Exalted), refreshed daily.
 
-| Slot | Craft or buy | Why |
-|---|---|---|
-| Wand | Craft | All spell levels and spell damage must come from it |
-| Body armour | Craft | Spirit + ES robes cost far more to buy than the ~2 Divine recipe |
-| Boots | Craft (easy first craft) or buy | Movement speed is the must-have; the recipe costs 15-35 Exalted |
-| Helmet, gloves | Buy | Raxx’s targets (ES, crit, mana) are cheaper on trade; 600+ ES helmet crafts cost far more |
-| Shield | Buy | Check the Strength note below first |
-| Rings, amulet, belt | Buy, or essence-craft a resist ring | A resist ring craft costs about 5 Exalted |
+### Craft or buy, by slot
+
+| Slot | Buy now (cheapest online listings) | Craft cost | Verdict |
+|---|---|---|---|
+| Wand | +3 all spells: from 1 ex. +3 and 20%+ cast speed: 1-10 ex. +3, 35%+ more spell damage, 20%+ cast speed: one listing, 210 ex. With 45%+ more spell damage: none listed | Budget recipe 5-20 ex; Perfect recipe about 785 ex per full attempt | Buy; craft later for a top wand |
+| Focus | +1 all spells: 1-8 ex. +1 all spells with 164 ES (Druidic Focus): 5 ex | Perfect recipe about 785 ex | Buy |
+| Body armour | 30+ Spirit and 350+ ES: 1-3 ex. 50+ Spirit and 500+ ES: 3 ex to 50 Divine (6 listed). Same with 60%+ resistances: none listed | About 94 ex per failed attempt, 785 ex for a finished one | Buy; craft later if you want Spirit, ES and resistances on one robe |
+| Boots | 30% movement speed and 100+ ES: from 1 ex. 35% with 150+ ES and 60%+ resistances: none listed | 15-35 ex | Buy now; the boots recipe is a cheap way to learn crafting |
+| Helmet, gloves, rings, amulet, belt | Not checked one by one; same market | Essence resist ring about 7 ex | Buy |
 
 ### Crafting words
 
 - **Prefix / suffix:** a rare holds up to 3 of each. Prefixes are ES, life, Spirit, spell damage and spell levels. Suffixes are resistances, cast speed, crit and attributes.
-- **Item level (ilvl):** caps which mod tiers can roll. Wands need 81, armour 82 for the top tiers (80 for top Spirit). Your filter flags these bases (below).
+- **Item level (ilvl):** caps which mod tiers can roll. Wands and foci need 81, armour 82 for the top tiers (80 for top Spirit). Your filter flags these bases (below).
 - **Perfect orbs:** Perfect Transmutation and Augmentation only roll mods of level 70+, Perfect Regal and Exalted 50+, so no junk tiers.
 - **Omens:** right-click to activate; they change the next orb. Sinistral = prefix only, Dextral = suffix only, Greater Exaltation = the next Exalted adds two mods.
 - **Essences:** normal ones turn a magic item rare with one guaranteed mod. Perfect ones work on rares: they remove a random mod, then add theirs.
 - **Fluxes (Blazing, Chilling, Crackling):** turn one elemental resistance mod into another element. Only use them when the item has a single elemental resistance.
 
-### Recipe 1: Spirit + ES robe (about 2.2 Divine if every step lands)
+### Recipe 1: Perfect orb craft (robe, wand or focus)
 
-Base: Normal Vile Robe (171 base ES, needs 121 Int) or Sacramental Robe, ilvl 80+.
+Base: Normal, ilvl 81+ (wand, Tasalian or Druidic Focus) or 80+ (Vile Robe, Sacramental Robe). Costs are today’s.
 
-1. Perfect Orb of Transmutation (12 ex). You want +Spirit or an ES prefix. Any other prefix: start a new base. A suffix is fine.
-2. Perfect Orb of Augmentation (30 ex). Same rule.
-3. Perfect Regal Orb (16 ex). Still no Spirit and no ES: start a new base.
-4. Perfect Exalted Orb (156 ex).
-5. Activate Omen of Greater Exaltation (7 ex), then a second Perfect Exalted Orb to add the last two mods.
+1. Perfect Orb of Transmutation (21 ex). Keep going only if it rolled a prefix you want (robe: +Spirit or ES; wand: spell levels or more spell damage; focus: spell levels or ES). A suffix is fine.
+2. Perfect Orb of Augmentation (42 ex). Same rule.
+3. Perfect Regal Orb (31 ex). Still no wanted prefix: start a new base.
+4. Perfect Exalted Orb (342 ex).
+5. Activate Omen of Greater Exaltation (9 ex), then a second Perfect Exalted Orb to add the last two mods.
 
-A failed attempt usually stops by step 3, at about 58 Exalted. RankedBoost’s example finished at 59 Spirit, about 540 ES and three 37-39% resistances. Finish with Armourer’s Scraps to 20% quality and two Perfect Iron Runes (127 ex each), as in Raxx’s setup.
+A failed attempt usually stops by step 3, at about 94 Exalted; a finished one costs about 785. Finish a robe with Armourer’s Scraps (3 ex each) to 20% quality and Perfect Iron Runes (195 ex each).
 
-### Recipe 2: wand (budget, under 1 Divine)
+### Recipe 2: budget wand or focus (5-20 Exalted)
 
-Aim for + levels to all spells or to physical spells (Plant skills are physical spells), spell damage, cast speed and spell crit. In 1.0 a wand tops out at +3 to all spells or +4 to one type. Base: any Normal wand, ilvl 81+.
+Base: any Normal wand or focus, ilvl 81+. Plant skills are physical spells, so +levels to all spells or to physical spells both work.
 
-1. Orb of Transmutation, then Orb of Augmentation (under 1 ex together). Keep it if it has a spell level or spell damage prefix, otherwise take the next base.
-2. Regal Orb (0.5 ex).
-3. Exalted Orbs (1 ex) until full. Activate Omen of Sinistral Exaltation (6 ex) first while you still need prefixes, Omen of Dextral Exaltation (10 ex) for suffixes.
-4. Perfect Essence of Sorcery (3 ex) adds +2 to all spells but removes a random mod first, so use it on a wand with a weak line to lose.
-
-Later upgrade: the robe’s Perfect orb sequence on an ilvl 81 wand, about 1.5-2.2 Divine per full attempt.
+1. Orb of Transmutation, then Orb of Augmentation (under 1 ex together). Keep it if it has spell levels or spell damage, otherwise take the next base.
+2. Regal Orb (1 ex).
+3. Exalted Orbs (1 ex) until full. Activate Omen of Sinistral Exaltation (10 ex) first while you still need prefixes, Omen of Dextral Exaltation (15 ex) for suffixes.
+4. Wand only: Perfect Essence of Sorcery (3 ex) adds +2 to all spells but removes a random mod first, so use it on a wand with a weak line to lose.
 
 ### Recipe 3: movement speed boots (15-35 Exalted)
 
@@ -233,22 +232,18 @@ Base: Sekhema Sandals. ilvl 82 allows 35% movement speed; ilvl 65 tops out at 30
 
 1. Transmutation and Augmentation until 30%+ movement speed rolls. Otherwise take the next base.
 2. Regal Orb, then Omen of Dextral Exaltation + Exalted Orbs for resistances and chaos resistance.
-3. One resistance in the wrong element: fix it with a Flux.
+3. One resistance in the wrong element: fix it with a Flux (19-25 ex).
 
 ### Cheap resistance fixes
 
-- **Resist ring (about 5 ex):** Normal Prismatic Ring ilvl 65, Transmutation, Augmentation, then the essence for the element you’re missing (Insulation = fire, Thawing = cold, Grounding = lightning), then two Exalted Orbs.
-- **Wrong element on good gear (about 15 ex):** a Flux converts it, as long as the item has only one elemental resistance.
-
-### Strength for the shield
-
-Crest Shields, the ES + block shields, need Strength as well as Int: Deified Crest Shield 50 Str (level 65), Blacksteel Crest Shield 63 Str (level 80). At level 49 you had 16 Strength, so plan for +35 to +47 Strength from rings, amulet, belt or tree before you buy one.
+- **Resist ring (about 7 ex):** Normal Prismatic Ring ilvl 65, Transmutation, Augmentation, then the essence for the element you’re missing (Insulation = fire, Thawing = cold, Grounding = lightning, 2-4 ex), then two Exalted Orbs.
+- **Wrong element on good gear (19-25 ex):** a Flux converts it, as long as the item has only one elemental resistance.
 
 ### What your loot filter highlights
 
-A green beam, minimap star and sound mark Normal wands at ilvl 81+, and Vile Robe, Sacramental Robe, Feathered Raiment, Ancestral Tiara, Kamasan Tiara, Sirenscale Gloves, Sekhema Sandals and Deified, Vaal and Blacksteel Crest Shields at ilvl 82+. The same bases at ilvl 75+ get a smaller green highlight. The rules sit at the top of Mark-Semi-Strict.filter, under MARK’S CRAFTING HUNT.
+A green beam, minimap star and sound mark Normal wands, Tasalian Focus and Druidic Focus at ilvl 81+, and Vile Robe, Sacramental Robe, Feathered Raiment, Ancestral Tiara, Kamasan Tiara, Sirenscale Gloves and Sekhema Sandals at ilvl 82+. The same bases at ilvl 75+ get a smaller green highlight. The rules sit at the top of Mark-Semi-Strict.filter, under MARK’S CRAFTING HUNT.
 
-Sources: [ConquestCapped crafting (1.0)](https://conquestcapped.com/guides/path-of-exile-2/crafting/), [ConquestCapped essences (1.0)](https://conquestcapped.com/guides/path-of-exile-2/essences/), [RankedBoost body armour](https://rankedboost.com/path-of-exile-2/crafting/how-to-craft-body-armour/), [RankedBoost wands](https://rankedboost.com/path-of-exile-2/crafting/how-to-craft-wands/), [RankedBoost boots](https://rankedboost.com/path-of-exile-2/crafting/how-to-craft-boots/), [RankedBoost rings](https://rankedboost.com/path-of-exile-2/crafting/how-to-craft-rings/), [Exiled Bench 1.0 crafting changes](https://www.exiledbench.com/blog/poe2-1-0-crafting-changes), [poe2db shields](https://poe2db.tw/us/Shields).
+Sources: [poe.ninja](https://poe.ninja/poe2/economy) and the [official trade site](https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast) (prices), [ConquestCapped crafting (1.0)](https://conquestcapped.com/guides/path-of-exile-2/crafting/), [ConquestCapped essences (1.0)](https://conquestcapped.com/guides/path-of-exile-2/essences/), [RankedBoost body armour](https://rankedboost.com/path-of-exile-2/crafting/how-to-craft-body-armour/), [RankedBoost wands](https://rankedboost.com/path-of-exile-2/crafting/how-to-craft-wands/), [RankedBoost boots](https://rankedboost.com/path-of-exile-2/crafting/how-to-craft-boots/), [RankedBoost rings](https://rankedboost.com/path-of-exile-2/crafting/how-to-craft-rings/), [Exiled Bench 1.0 crafting changes](https://www.exiledbench.com/blog/poe2-1-0-crafting-changes).
 
 ## Skills by stage
 
