@@ -38,7 +38,7 @@
   let itemBaseFilter = $state('');
   let itemModFilter = $state('');
   // Top-level view: the four build categories, or the saved-regex library.
-  let view = $state<'build' | 'favorites' | 'quick'>('build');
+  let view = $state<'build' | 'favorites' | 'quick'>('quick');
   let copiedFavId = $state<number | null>(null);
   // Quick view: ready-made Plant Oracle searches.
   let copiedPresetId = $state<string | null>(null);
@@ -148,6 +148,13 @@
 <div class="regex-builder">
   <!-- Category selector -->
   <div class="cat-tabs" role="tablist" aria-label="Item categories">
+    <button
+      class="cat-tab"
+      class:active={view === 'quick'}
+      onclick={() => (view = 'quick')}
+      title="Ready-made searches for your Plant Oracle"
+      type="button"
+    >Quick</button>
     {#each CATEGORIES as cat (cat.id)}
       <button
         class="cat-tab"
@@ -159,13 +166,6 @@
         type="button"
       >{cat.label()}</button>
     {/each}
-    <button
-      class="cat-tab"
-      class:active={view === 'quick'}
-      onclick={() => (view = 'quick')}
-      title="Ready-made searches for your Plant Oracle"
-      type="button"
-    >Quick</button>
     <button
       class="cat-tab cat-tab-fav"
       class:active={view === 'favorites'}
@@ -180,20 +180,23 @@
   </div>
 
   {#if view === 'quick'}
-    <!-- Ready-made Plant Oracle searches: click a card to copy it -->
-    <div class="options-panel fav-panel ec-panel">
+    <!-- Ready-made Plant Oracle searches: one compact row each, click to copy -->
+    <div class="quick-panel ec-panel">
       <label class="quick-ilvl">
         <input type="checkbox" bind:checked={endgameOnly} />
         Item level 75+ only
       </label>
       {#each PLANT_ORACLE_PRESETS as p (p.id)}
-        <button class="fav-item ec-panel quick-item" type="button" onclick={() => copyPreset(p)} title="Copy">
-          <div class="fav-item-head">
-            <span class="fav-item-name">{p.name}</span>
-            <span class="quick-copied">{copiedPresetId === p.id ? '✓ Copied' : 'Copy'}</span>
-          </div>
+        <button
+          class="quick-row"
+          class:copied={copiedPresetId === p.id}
+          type="button"
+          onclick={() => copyPreset(p)}
+          title={`${p.hint}\n\n${presetText(p, endgameOnly)}`}
+        >
+          <span class="quick-name">{p.name}</span>
           <span class="quick-hint">{p.hint}</span>
-          <code class="fav-item-regex">{presetText(p, endgameOnly)}</code>
+          <span class="quick-copied">{copiedPresetId === p.id ? '✓' : 'Copy'}</span>
         </button>
       {/each}
     </div>
@@ -664,8 +667,7 @@
 
   /* Category tabs */
   .cat-tabs {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr) auto;
+    display: flex;
     gap: 3px;
     flex-shrink: 0;
   }
@@ -673,8 +675,11 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 30px;
-    padding: 5px 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 22px;
+    padding: 2px 5px;
+    white-space: nowrap;
     background: color-mix(in srgb, var(--c-bg) 88%, var(--c-mid));
     border: 1px solid color-mix(in srgb, var(--c-accent) 28%, transparent);
     border-radius: var(--radius);
@@ -697,8 +702,9 @@
     color: color-mix(in srgb, var(--c-accent) 100%, #fff 20%);
   }
   .cat-tab-fav {
+    flex: 0 0 auto;
     gap: 4px;
-    padding: 5px 9px;
+    padding: 2px 7px;
   }
   .cat-tab-fav .star {
     font-size: 13px;
@@ -943,34 +949,65 @@
     color: color-mix(in srgb, var(--c-accent) 92%, #fff 18%);
     word-break: break-all;
   }
+  .quick-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px;
+    overflow-y: auto;
+  }
   .quick-ilvl {
     display: flex;
     align-items: center;
     gap: 6px;
-    font-size: 12px;
+    padding: 0 2px 4px;
+    font-size: 11px;
     cursor: pointer;
   }
-  .quick-item {
+  .quick-row {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
+    align-items: baseline;
+    gap: 8px;
     width: 100%;
+    padding: 4px 6px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    color: inherit;
+    font: inherit;
     text-align: left;
     cursor: pointer;
-    font: inherit;
-    color: inherit;
   }
-  .quick-item:hover {
-    border-color: var(--accent, #f2c14e);
+  .quick-row:hover {
+    background: color-mix(in srgb, var(--c-primary) 8%, transparent);
+    border-color: color-mix(in srgb, var(--c-primary) 35%, transparent);
+  }
+  .quick-name {
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--c-primary);
   }
   .quick-hint {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: Inter, system-ui, sans-serif;
+    font-variant: normal;
+    text-transform: none;
     font-size: 11px;
-    opacity: 0.7;
+    opacity: 0.65;
   }
   .quick-copied {
-    margin-left: auto;
-    font-size: 11px;
-    opacity: 0.8;
+    flex-shrink: 0;
+    font-size: 10px;
+    opacity: 0.7;
+  }
+  .quick-row.copied .quick-copied {
+    color: var(--c-primary);
+    opacity: 1;
   }
   .fav-cat {
     flex-shrink: 0;
