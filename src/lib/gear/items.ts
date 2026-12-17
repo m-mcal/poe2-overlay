@@ -31,6 +31,8 @@ export interface GearItem {
   mods: string[];
   stats: StatMap;
   levelReq?: number;
+  /** Official item picture (web.poecdn.com), from the account page or trade site. */
+  icon?: string;
   source: 'game' | 'pob' | 'trade' | 'manual';
   addedAt: number;
 }
@@ -159,6 +161,7 @@ export interface TradeItem {
   craftedMods?: string[];
   desecratedMods?: string[];
   fracturedMods?: string[];
+  icon?: string;
 }
 
 const FRAME_RARITY: Record<number, GearItem['rarity']> = { 0: 'Normal', 1: 'Magic', 2: 'Rare', 3: 'Unique' };
@@ -181,7 +184,7 @@ export function fromTradeItem(it: TradeItem, slot: GearSlot, itemClass?: string)
   const rarity = (it.rarity as GearItem['rarity']) ?? FRAME_RARITY[it.frameType ?? 2] ?? 'Rare';
   return finish({
     slot, name: it.name || it.typeLine, base: it.baseType ?? it.typeLine, rarity, itemClass,
-    defences, mods, levelReq, source: 'trade', addedAt: Date.now(),
+    defences, mods, levelReq, icon: it.icon, source: 'trade', addedAt: Date.now(),
   });
 }
 

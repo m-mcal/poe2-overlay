@@ -67,6 +67,7 @@ interface Saved {
   characters: Record<string, CharacterGear>;
   profile: BuildProfile;
   budget: BudgetSettings;
+  icons?: Record<string, string>;
 }
 
 export const gear = $state({
@@ -89,6 +90,8 @@ export const gear = $state({
   message: '',
   /** Path of Building watcher: picks up your character when PoB saves it. */
   pob: { folder: '', lastPath: '', lastModified: 0 } as PobWatch,
+  /** Item pictures seen before, by unique name and by base type, so gear from PoB gets them too. */
+  icons: {} as Record<string, string>,
   pobStatus: { found: '' as string, checkedAt: 0, error: '' },
   /** Account sync status for the Gear tab. */
   sync: {
@@ -121,6 +124,7 @@ export function viewChar(): CharacterGear {
 async function save() {
   const data: Saved = {
     pob: $state.snapshot(gear.pob) as PobWatch,
+    icons: $state.snapshot(gear.icons),
     linked: gear.sync.linked,
     active: gear.active,
     characters: $state.snapshot(gear.characters) as Record<string, CharacterGear>,
@@ -145,6 +149,7 @@ export async function loadGear(): Promise<void> {
       if (d.budget) gear.budget = { ...gear.budget, ...d.budget };
       gear.sync.linked = !!d.linked;
       if (d.pob) gear.pob = { ...gear.pob, ...d.pob };
+      if (d.icons) gear.icons = d.icons;
     }
   } catch { /* start fresh */ }
   gear.loaded = true;
@@ -185,6 +190,28 @@ export function setActive(name: string) {
 }
 
 // ── recording gear ──────────────────────────────────────────────────────────
+
+/** Remember pictures of these items for later (keyed by unique name and base type). */
+export function rememberIcons(items: (GearItem | undefined)[]) {
+  let added = false;
+  for (const it of items) {
+    if (!it?.icon) continue;
+    const keys = [`base:${it.base}`, ...(it.rarity === 'Unique' ? [`name:${it.name}`] : [])];
+    for (const k of keys) {
+      if (gear.icons[k] !== it.icon) {
+        gear.icons[k] = it.icon;
+        added = true;
+      }
+    }
+  }
+  if (added) void save();
+}
+
+/** Best picture for an item: its own, else one seen for the same unique or base. */
+export function iconFor(it: GearItem | undefined): string | undefined {
+  if (!it) return undefined;
+  return it.icon ?? (it.rarity === 'Unique' ? gear.icons[`name:${it.name}`] : undefined) ?? gear.icons[`base:${it.base}`];
+}
 
 function onGearChanged() {
   logProgress();
@@ -383,6 +410,7 @@ export async function runUpgradeScan(slots?: GearSlot[]): Promise<void> {
     s.progress = 'Comparing sets…';
     await new Promise((r) => setTimeout(r, 0));
     s.plan = planUpgrades(c.set, all, budget, gear.profile, c.base);
+    rememberIcons(all.map((x) => x.item));
     s.at = Date.now();
     s.progress = '';
   } catch (e) {
@@ -520,6 +548,7 @@ export async function syncFromAccount(interactive: boolean): Promise<void> {
       onCharacter = (c) => {
         if (wanted && c.id !== wanted) return;
         const got = gearFromAccount(c.data);
+        rememberIcons(Object.values(got.items));
         if (!Object.keys(got.items).length) return;
         clearTimeout(timer);
         clearTimeout(quietTimer);
