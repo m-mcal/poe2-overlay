@@ -3,12 +3,15 @@
   // public stash tabs on the trade site (synced in the background, see
   // wealth.svelte.ts), priced live from poe.ninja.
   import { onMount } from 'svelte';
+  import CurrencyHistory from './CurrencyHistory.svelte';
   import {
     divineInEx, logNow, logToCsv, refreshPrices, valueItems, removeSnapshot, setAccount, setExtraDiv,
     startWealthSync, syncNow, totalDiv, wealth,
   } from '#lib/wealth.svelte.js';
 
   let unit = $state<'div' | 'ex'>('div');
+  /** Your worth, or Divine/Chaos/Exalted rates over the league. */
+  let view = $state<'worth' | 'rates'>('worth');
   let copied = $state(false);
   let accountInput = $state('');
   let editingAccount = $state(false);
@@ -139,7 +142,13 @@
 </script>
 
 <div class="wealth">
-  {#if !wealth.account || editingAccount}
+  <div class="w-views">
+    <button class="w-view" class:active={view === 'worth'} onclick={() => (view = 'worth')}>My worth</button>
+    <button class="w-view" class:active={view === 'rates'} onclick={() => (view = 'rates')} title="Divine, Chaos and Exalted prices over the league">Currency rates</button>
+  </div>
+  {#if view === 'rates'}
+    <CurrencyHistory />
+  {:else if !wealth.account || editingAccount}
     <form class="w-setup" onsubmit={(e) => { e.preventDefault(); void saveAccount(); }}>
       <p>
         Set the stash tabs you want counted to <b>Public</b> with a price note nobody will pay
@@ -302,6 +311,24 @@
     gap: 6px;
     color: var(--c-primary);
     font-size: 12px;
+  }
+  .w-views {
+    display: flex;
+    gap: 2px;
+    padding-top: 4px;
+  }
+  .w-view {
+    background: none;
+    border: none;
+    color: var(--c-accent);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .w-view.active {
+    background: var(--c-muted);
+    color: var(--c-primary);
   }
   .w-setup {
     background: var(--c-mid);
