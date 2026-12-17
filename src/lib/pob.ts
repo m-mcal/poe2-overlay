@@ -100,7 +100,7 @@ export const SLOT_LABEL: Record<string, string> = {
 // PoB <Slot name="..."> → canonical key
 const POB_SLOT_MAP: Record<string, string> = {
   'Weapon 1': 'weapon1', 'Weapon 2': 'offhand',
-  'Helm': 'helm', 'Body Armour': 'body', 'Gloves': 'gloves', 'Boots': 'boots',
+  'Helm': 'helm', 'Helmet': 'helm', 'Body Armour': 'body', 'Gloves': 'gloves', 'Boots': 'boots',
   'Amulet': 'amulet', 'Ring 1': 'ring1', 'Ring 2': 'ring2', 'Belt': 'belt',
   'Flask 1': 'flask1', 'Flask 2': 'flask2', 'Flask 3': 'flask3',
   'Trinket': 'trinket',

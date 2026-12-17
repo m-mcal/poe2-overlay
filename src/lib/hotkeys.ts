@@ -7,7 +7,8 @@ export type HotkeyActionId =
   | 'campaignCompleteNext'
   | 'campaignUndoLast'
   | 'toggleActDecoder'
-  | 'priceCheck';
+  | 'priceCheck'
+  | 'recordGear';
 
 export interface HotkeyAction {
   id: HotkeyActionId;
@@ -28,6 +29,7 @@ export const HOTKEY_ACTIONS: HotkeyAction[] = [
   { id: 'campaignUndoLast', description: 'Undo last campaign objective', defaultCombo: 'Ctrl+Shift+Z' },
   { id: 'toggleActDecoder', description: 'Toggle zone layout overlay', defaultCombo: 'Ctrl+Shift+D' },
   { id: 'priceCheck', description: 'Price check hovered item', defaultCombo: 'Alt+D', game: 'poe2' },
+  { id: 'recordGear', description: 'Record hovered equipped item (Gear tab)', defaultCombo: 'Alt+G', game: 'poe2' },
 ];
 
 const STORAGE_KEY = 'EXILECOMPASS_HOTKEYS_V1';
