@@ -24,6 +24,7 @@
   import type { SelectOption } from '#lib/regex/types.js';
   import { VENDOR_OPTIONS, VENDOR_SECTIONS } from '#lib/regex/vendorOptions.js';
   import { itemModKey } from '#lib/regex/generators/item.js';
+  import { PLANT_ORACLE_PRESETS, presetText, type RegexPreset } from '#lib/regex/buildPresets.js';
 
   onMount(() => {
     initBuilder();
@@ -37,8 +38,16 @@
   let itemBaseFilter = $state('');
   let itemModFilter = $state('');
   // Top-level view: the four build categories, or the saved-regex library.
-  let view = $state<'build' | 'favorites'>('build');
+  let view = $state<'build' | 'favorites' | 'quick'>('build');
   let copiedFavId = $state<number | null>(null);
+  // Quick view: ready-made Plant Oracle searches.
+  let copiedPresetId = $state<string | null>(null);
+  let endgameOnly = $state(false);
+  async function copyPreset(p: RegexPreset) {
+    await navigator.clipboard.writeText(presetText(p, endgameOnly));
+    copiedPresetId = p.id;
+    setTimeout(() => (copiedPresetId = null), 1500);
+  }
 
   const CATEGORIES: { id: Category; label: () => string }[] = [
     { id: 'vendor', label: () => m.regex_cat_vendor() },
@@ -151,6 +160,13 @@
       >{cat.label()}</button>
     {/each}
     <button
+      class="cat-tab"
+      class:active={view === 'quick'}
+      onclick={() => (view = 'quick')}
+      title="Ready-made searches for your Plant Oracle"
+      type="button"
+    >Quick</button>
+    <button
       class="cat-tab cat-tab-fav"
       class:active={view === 'favorites'}
       onclick={() => (view = 'favorites')}
@@ -163,7 +179,25 @@
     </button>
   </div>
 
-  {#if view === 'favorites'}
+  {#if view === 'quick'}
+    <!-- Ready-made Plant Oracle searches: click a card to copy it -->
+    <div class="options-panel fav-panel ec-panel">
+      <label class="quick-ilvl">
+        <input type="checkbox" bind:checked={endgameOnly} />
+        Item level 75+ only
+      </label>
+      {#each PLANT_ORACLE_PRESETS as p (p.id)}
+        <button class="fav-item ec-panel quick-item" type="button" onclick={() => copyPreset(p)} title="Copy">
+          <div class="fav-item-head">
+            <span class="fav-item-name">{p.name}</span>
+            <span class="quick-copied">{copiedPresetId === p.id ? '✓ Copied' : 'Copy'}</span>
+          </div>
+          <span class="quick-hint">{p.hint}</span>
+          <code class="fav-item-regex">{presetText(p, endgameOnly)}</code>
+        </button>
+      {/each}
+    </div>
+  {:else if view === 'favorites'}
     <!-- Saved regex library -->
     <div class="options-panel fav-panel ec-panel">
       {#if builder.favorites.length === 0}
@@ -908,6 +942,35 @@
     line-height: 1.4;
     color: color-mix(in srgb, var(--c-accent) 92%, #fff 18%);
     word-break: break-all;
+  }
+  .quick-ilvl {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .quick-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+  }
+  .quick-item:hover {
+    border-color: var(--accent, #f2c14e);
+  }
+  .quick-hint {
+    font-size: 11px;
+    opacity: 0.7;
+  }
+  .quick-copied {
+    margin-left: auto;
+    font-size: 11px;
+    opacity: 0.8;
   }
   .fav-cat {
     flex-shrink: 0;
