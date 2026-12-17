@@ -223,6 +223,108 @@
   background: #1a202c;
 }
 
+/* ── Charcoal theme (default) ──────────────────────────────────────────────
+   Modelled on Claude's dark mode: warm charcoal surfaces, soft off-white
+   text, muted warm-gray labels and one clay-orange accent. Plain sans text
+   (no small caps, no forced uppercase) and the same compact chrome as
+   Exchange, so the overlay stays small over the game. */
+:root[data-theme='charcoal'] {
+  --c-bg: #1f1e1d;
+  --c-mid: #2b2a27;
+  --c-muted: #3e3d39;
+  --c-accent: #a8a59b;
+  --c-primary: #f5f4ef;
+  --c-red: #d97757; /* clay accent */
+  --c-red-bright: #e8957a;
+  --c-red-deep: #8a3f26;
+  --c-on-accent: #ffffff;
+  --c-success: #7fb77e;
+  --c-success-deep: #355e3b;
+  --c-warning: #e5b567;
+  --font-ui: 'Inter', system-ui, 'Segoe UI', sans-serif;
+  --radius: 8px;
+  --shadow-pop: 0 0 0 1px rgba(168, 165, 155, 0.14), 0 10px 24px -8px rgba(0, 0, 0, 0.6);
+}
+:root[data-theme='charcoal'] body {
+  font-family: var(--font-ui);
+}
+:root[data-theme='charcoal'] * {
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+:root[data-theme='charcoal'] :is(button, input, select, textarea, summary) {
+  font-family: var(--font-ui);
+}
+:root[data-theme='charcoal'] .ec-panel {
+  border-color: rgba(168, 165, 155, 0.12);
+}
+:root[data-theme='charcoal'] .titlebar {
+  height: 30px;
+  padding: 0 4px 0 10px;
+  background: var(--c-bg);
+  border-bottom-color: var(--c-mid);
+}
+:root[data-theme='charcoal'] .titlebar .app-title {
+  font-size: 12px;
+  font-weight: 600;
+}
+:root[data-theme='charcoal'] .titlebar .brand-mark {
+  width: 12px;
+  height: 12px;
+}
+:root[data-theme='charcoal'] .titlebar .ctrl-btn {
+  width: 24px;
+  height: 24px;
+}
+:root[data-theme='charcoal'] .pf-root {
+  border: none;
+}
+:root[data-theme='charcoal'] .content {
+  padding: 6px 8px;
+}
+:root[data-theme='charcoal'] .view-wrapper {
+  gap: 6px;
+}
+:root[data-theme='charcoal'] .view-tabs {
+  gap: 0;
+  background: var(--c-bg);
+  border-bottom: 1px solid var(--c-muted);
+  border-radius: 6px 6px 0 0;
+}
+:root[data-theme='charcoal'] .view-tab {
+  height: 28px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--c-accent);
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: -1px;
+}
+:root[data-theme='charcoal'] .view-tab:hover {
+  color: var(--c-primary);
+  background: var(--c-mid);
+}
+:root[data-theme='charcoal'] .view-tab.active {
+  color: var(--c-primary);
+  background: var(--c-mid);
+  border-bottom-color: var(--c-red);
+}
+:root[data-theme='charcoal'] .tab-options-btn {
+  height: 28px;
+}
+:root[data-theme='charcoal'] ::-webkit-scrollbar {
+  width: 8px;
+}
+:root[data-theme='charcoal'] ::-webkit-scrollbar-thumb {
+  background: var(--c-muted);
+  border-radius: 4px;
+}
+:root[data-theme='charcoal'] ::-webkit-scrollbar-track {
+  background: var(--c-bg);
+}
+
 /* Keyboard-only focus; mouse users never see it. Selects are excluded —
    Chromium treats a click-opened <select> as :focus-visible, and the native
    popup already signals focus. */
