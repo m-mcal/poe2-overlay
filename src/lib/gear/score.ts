@@ -78,10 +78,18 @@ export function levelFactor(level: number): number {
   return Math.max(0.35, Math.min(1, 0.35 + (0.65 * (level - 1)) / 79));
 }
 
+/** "Staves" → "a staff", "Foci" → "a focus", "Wands" → "a wand". */
+function classNoun(cls: string): string {
+  const one: Record<string, string> = { Staves: 'staff', Quarterstaves: 'quarterstaff', Foci: 'focus' };
+  const n = one[cls] ?? cls.replace(/s$/, '').toLowerCase();
+  return `${/^[aeiou]/.test(n) ? 'an' : 'a'} ${n}`;
+}
+
 const TWO_HANDED = /^(Staves|Quarterstaves|Bows|Crossbows|Two Hand|Talismans)/;
 
 /** Gear slots that matter for this set (no off hand behind a two-hander). */
-export function activeSlots(set: Partial<Record<GearSlot, GearItem>>): GearSlot[] {
+export function activeSlots(set: Partial<Record<GearSlot, GearItem>>, p?: BuildProfile): GearSlot[] {
+  if (p?.weaponPlan?.offhand) return GEAR_SLOTS;
   const w = set.weapon1?.itemClass ?? '';
   return TWO_HANDED.test(w) && !set.offhand ? GEAR_SLOTS.filter((s) => s !== 'offhand') : GEAR_SLOTS;
 }
@@ -125,7 +133,7 @@ export function rateSlots(
   set: Partial<Record<GearSlot, GearItem>>,
   p: BuildProfile,
   base: CharacterBase,
-  slots: GearSlot[] = activeSlots(set),
+  slots: GearSlot[] = activeSlots(set, p),
 ): SlotRating[] {
   const all = slots.map((s) => set[s]);
   const full = evalSet(all, p, base);
@@ -137,7 +145,7 @@ export function rateSlots(
     const without = evalSet(all.filter((x) => x !== item), p, base);
     const issues: string[] = [];
     if (!item) {
-      issues.push('Empty slot');
+      issues.push(slot === 'offhand' && p.weaponPlan?.offhand ? `Empty: the build wants a ${p.weaponPlan.offhand === 'Foci' ? 'focus' : p.weaponPlan.offhand} here` : 'Empty slot');
     } else {
       if (ARMOUR_SLOTS.includes(slot) && !want.some((d) => (item.defences[d] ?? 0) > 0)) {
         issues.push(`Base has no ${want.map((d) => (d === 'es' ? 'Energy Shield' : d === 'evasion' ? 'Evasion' : 'Armour')).join(' or ')}`);
@@ -146,6 +154,10 @@ export function rateSlots(
       const itemRes = RES_KEYS.reduce((s, k) => s + (item.stats[k] ?? 0), 0);
       if (underCap && itemRes <= 0 && slot !== 'weapon1') issues.push('No elemental resistances while you are under cap');
       if (item.levelReq && base.level - item.levelReq >= 25) issues.push(`Level ${item.levelReq} item on a level ${base.level} character`);
+      const planned = p.weaponPlan?.[slot as 'weapon1' | 'offhand'];
+      if (planned && item.itemClass && item.itemClass !== planned) {
+        issues.push(`Endgame plan is ${classNoun(planned)}, not ${classNoun(item.itemClass)}`);
+      }
       if (slot === 'boots' && (p.weights.ms ?? 0) > 0 && !(item.stats.ms ?? 0)) issues.push('No movement speed');
     }
     return { slot, item, value, rating: Math.min(1.5, value / bench), marginal: full.value - without.value, issues };

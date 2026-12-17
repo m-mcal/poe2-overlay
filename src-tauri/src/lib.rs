@@ -80,6 +80,7 @@ use voice::{
 };
 
 mod price;
+mod poe_account;
 mod tts_offline;
 use tts_offline::{
     tts_offline_download, tts_offline_remove, tts_offline_speak, tts_offline_voices, TtsOfflineState,
@@ -2420,6 +2421,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             price::price_copy_item,
             price::price_http,
+            poe_account::poe_account_open,
+            poe_account::poe_account_show,
+            poe_account::poe_account_close,
             find_game_window,
             set_active_game,
             attach_to_game,

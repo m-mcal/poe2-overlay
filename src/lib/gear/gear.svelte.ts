@@ -1,12 +1,19 @@
 // Gear tab state: what each character is wearing, the build profile it's
 // judged against, a progress log, and the last upgrade scan. Saved to disk
 // through persist.ts so it survives restarts.
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { persistGet, persistSet } from '#lib/persist.js';
+import { CAMPAIGN_DATA } from '#lib/campaign.js';
+import { campaignProgress } from '#lib/campaignProgress.svelte.js';
 import { importBuild, resolveCode, zlibInflate } from '#lib/pob.js';
 import { league, loadLeague } from '#lib/price/league.js';
 import { checkOverviews } from '#lib/price/overviews.js';
 import { currencyDiv, divineInEx, totalDiv, wealth } from '#lib/wealth.svelte.js';
-import { fromPobItem, GEAR_SLOTS, loadBaseClasses, parseGameItem, type GearItem, type GearSlot } from './items.js';
+import {
+  classForBase, fromPobItem, fromTradeItem, GEAR_SLOTS, loadBaseClasses, parseGameItem,
+  type GearItem, type GearSlot, type TradeItem,
+} from './items.js';
 import { presetById, type BuildProfile } from './profiles.js';
 import { DEFAULT_BASE, evalSet, rateSlots, type CharacterBase } from './score.js';
 import { planUpgrades, searchSlot, type Candidate, type UpgradePlan } from './upgrades.js';
@@ -27,8 +34,12 @@ export interface CharacterGear {
   name: string;
   set: Partial<Record<GearSlot, GearItem>>;
   base: CharacterBase;
-  /** Where base.res came from. */
-  baseSource: 'default' | 'pob' | 'sheet';
+  /** Where base.res came from. 'campaign' = resist penalty from acts done. */
+  baseSource: 'default' | 'pob' | 'sheet' | 'campaign';
+  /** pathofexile2.com character id, once synced from the account page. */
+  accountId?: string;
+  /** Epoch ms of the last account sync. */
+  syncedAt?: number;
   history: ProgressPoint[];
 }
 
@@ -42,6 +53,7 @@ export interface BudgetSettings {
 }
 
 interface Saved {
+  linked?: boolean;
   active: string;
   characters: Record<string, CharacterGear>;
   profile: BuildProfile;
@@ -66,6 +78,15 @@ export const gear = $state({
     candidates: [] as Candidate[],
   },
   message: '',
+  /** Account sync status for the Gear tab. */
+  sync: {
+    running: false,
+    /** True after a sync has worked once (you're signed in in the overlay). */
+    linked: false,
+    needsSignIn: false,
+    status: '',
+    error: '',
+  },
 });
 
 function newCharacter(name: string): CharacterGear {
@@ -87,6 +108,7 @@ export function viewChar(): CharacterGear {
 
 async function save() {
   const data: Saved = {
+    linked: gear.sync.linked,
     active: gear.active,
     characters: $state.snapshot(gear.characters) as Record<string, CharacterGear>,
     profile: $state.snapshot(gear.profile) as BuildProfile,
@@ -105,7 +127,10 @@ export async function loadGear(): Promise<void> {
       gear.active = d.active || 'Main';
       gear.characters = d.characters ?? {};
       if (d.profile) gear.profile = d.profile;
+      // Profiles saved before the wand + focus plan (17 Dec) pick it up.
+      if (gear.profile.id === 'plant-oracle' && !gear.profile.weaponPlan) gear.profile = presetById('plant-oracle');
       if (d.budget) gear.budget = { ...gear.budget, ...d.budget };
+      gear.sync.linked = !!d.linked;
     }
   } catch { /* start fresh */ }
   gear.loaded = true;
@@ -132,7 +157,11 @@ export async function followCharacter(name: string | undefined, level: number | 
     changed = true;
     logProgress();
   }
-  if (changed) await save();
+  if (changed) {
+    await save();
+    // New level or a different character: pick up its gear in the background.
+    void autoSync(5 * 60_000);
+  }
 }
 
 export function setActive(name: string) {
@@ -307,7 +336,8 @@ export async function runUpgradeScan(slots?: GearSlot[]): Promise<void> {
     s.budgetDiv = budget;
 
     const ratings = rateSlots(c.set, gear.profile, c.base);
-    const order = (slots ?? GEAR_SLOTS).filter((sl) => c.set[sl]);
+    const plan = gear.profile.weaponPlan ?? {};
+    const order = (slots ?? GEAR_SLOTS).filter((sl) => c.set[sl] || (sl === 'offhand' && plan.offhand));
     if (!order.length) throw new Error('Record or import your gear first.');
     // The 4 weakest slots also get a cheapest-first search.
     const weakest = new Set(
@@ -321,7 +351,7 @@ export async function runUpgradeScan(slots?: GearSlot[]): Promise<void> {
       s.progress = `Searching ${slot} (${i}/${order.length})…`;
       try {
         const res = await searchSlot(
-          { slot, current: c.set[slot], cheap: weakest.has(slot) },
+          { slot, current: c.set[slot], itemClass: plan[slot as 'weapon1' | 'offhand'], cheap: weakest.has(slot) || !c.set[slot] },
           gear.profile, c.base, setRes,
           { budgetDiv: budget, divEx, wearableNow: gear.budget.wearableNow, status: gear.budget.status },
           lg, currencyDiv,
@@ -347,4 +377,189 @@ export async function runUpgradeScan(slots?: GearSlot[]): Promise<void> {
   } finally {
     s.running = false;
   }
+}
+
+// ── sync from your pathofexile2.com account ─────────────────────────────────
+// The overlay opens your account page in its own window (hidden once you're
+// signed in); a script there passes along the character data the page loads.
+// See src-tauri/src/poe_account.rs.
+
+interface AccountCharacter {
+  id: string;
+  name: string;
+  realm?: string;
+  class?: string;
+  league?: string;
+  level?: number;
+  lastLoginTime?: number;
+  expired?: boolean;
+}
+interface PagePayload { path: string; signedIn: boolean; characters: AccountCharacter[] | null }
+interface CharacterPayload {
+  id: string;
+  data: { character?: Record<string, unknown> } & Record<string, unknown>;
+}
+
+// GGG inventory ids → Gear tab slots. Both PoE2 spellings seen in exports.
+const INVENTORY_SLOT: Record<string, GearSlot> = {
+  Weapon: 'weapon1', Weapon1: 'weapon1', Offhand: 'offhand', Offhand1: 'offhand',
+  Helm: 'helm', BodyArmour: 'body', Gloves: 'gloves', Boots: 'boots',
+  Amulet: 'amulet', Ring: 'ring1', Ring1: 'ring1', Ring2: 'ring2', Belt: 'belt',
+};
+const SLOT_CLASS: Partial<Record<GearSlot, string>> = {
+  helm: 'Helmets', body: 'Body Armours', gloves: 'Gloves', boots: 'Boots', amulet: 'Amulets',
+  ring1: 'Rings', ring2: 'Rings', belt: 'Belts',
+};
+
+/** Elemental resist penalty from the acts you've finished in the Campaign tab
+ *  (-10% per act, -60% after Act 6). Falls back to character level. */
+export function campaignPenalty(level: number): number {
+  let done = 0;
+  for (const act of CAMPAIGN_DATA) {
+    if (act.temporary || act.number < 1 || act.number > 6) continue;
+    const req = act.zones.flatMap((z) => z.objectives).filter((o) => !o.optional && !o.league);
+    if (req.length && req.every((o) => campaignProgress.completed.has(o.id))) done++;
+  }
+  if (done === 0 && level >= 65) done = 6;
+  return -10 * Math.min(6, done);
+}
+
+/** Turn the account page's character JSON into gear. */
+export function gearFromAccount(data: CharacterPayload['data']): {
+  name?: string; level?: number; items: Partial<Record<GearSlot, GearItem>>;
+} {
+  const ch = (data.character ?? data) as Record<string, unknown>;
+  const list = ((ch.equipment ?? ch.items ?? []) as (TradeItem & { inventoryId?: string })[]);
+  const items: Partial<Record<GearSlot, GearItem>> = {};
+  for (const raw of list) {
+    const slot = INVENTORY_SLOT[raw.inventoryId ?? ''];
+    if (!slot) continue;
+    const base = raw.baseType ?? raw.typeLine;
+    items[slot] = { ...fromTradeItem(raw, slot, SLOT_CLASS[slot] ?? classForBase(base)), source: 'game' };
+  }
+  return { name: ch.name as string | undefined, level: ch.level as number | undefined, items };
+}
+
+let listening: Promise<void> | null = null;
+let onPage: ((p: PagePayload) => void) | null = null;
+let onCharacter: ((c: CharacterPayload) => void) | null = null;
+
+function ensureListeners(): Promise<void> {
+  listening ??= (async () => {
+    await listen<PagePayload>('poe-account-page', (e) => onPage?.(e.payload));
+    await listen<CharacterPayload>('poe-account-character', (e) => onCharacter?.(e.payload));
+  })();
+  return listening;
+}
+
+function pickCharacter(list: AccountCharacter[], c: CharacterGear): AccountCharacter | undefined {
+  const poe2 = list.filter((x) => (x.realm ?? 'poe2') === 'poe2' && !x.expired);
+  return (
+    poe2.find((x) => x.id === c.accountId) ??
+    poe2.find((x) => x.name === c.name) ??
+    [...poe2].sort((a, b) => (b.lastLoginTime ?? 0) - (a.lastLoginTime ?? 0))[0]
+  );
+}
+
+/** Read the active character's equipped gear from your account page.
+ *  `interactive`: show the sign-in window if needed (button press); the
+ *  automatic refresh stays quiet and just flags that sign-in is needed. */
+export async function syncFromAccount(interactive: boolean): Promise<void> {
+  await loadGear();
+  if (gear.sync.running) return;
+  const s = gear.sync;
+  s.running = true;
+  s.error = '';
+  s.status = 'Reading your character from pathofexile2.com…';
+  await ensureListeners();
+  let shown = false;
+  let wanted: string | null = null;
+  const show = async () => {
+    if (shown || !interactive) return;
+    shown = true;
+    await invoke('poe_account_show');
+  };
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(
+        shown ? 'Timed out waiting for the account page. Try Sync again.' : 'The account page didn\'t answer. Press Sync to open it and check you\'re signed in.',
+      )), shown ? 5 * 60_000 : 45_000);
+      const quietTimer = setTimeout(() => void show(), 20_000);
+      onPage = (p) => {
+        if (!p.signedIn || p.path.startsWith('/login')) {
+          s.needsSignIn = true;
+          s.status = interactive
+            ? 'Sign in to your Path of Exile account in the window that opened. The overlay remembers it after that.'
+            : 'Press Sync and sign in once to let the overlay read your gear.';
+          if (!interactive) { clearTimeout(timer); clearTimeout(quietTimer); reject(new Error('')); return; }
+          void show();
+          return;
+        }
+        s.needsSignIn = false;
+        if (wanted || !p.characters?.length) return;
+        const pick = pickCharacter(p.characters, activeChar());
+        if (!pick) { clearTimeout(timer); reject(new Error('No PoE2 characters found on your account.')); return; }
+        wanted = pick.id;
+        s.status = `Reading ${pick.name}…`;
+        if (!p.path.endsWith(`/${pick.id}`)) void invoke('poe_account_open', { path: `/my-account/characters/${pick.id}`, show: shown });
+      };
+      onCharacter = (c) => {
+        if (wanted && c.id !== wanted) return;
+        const got = gearFromAccount(c.data);
+        if (!Object.keys(got.items).length) return;
+        clearTimeout(timer);
+        clearTimeout(quietTimer);
+        applyAccountGear(c.id, got);
+        resolve();
+      };
+      void invoke('poe_account_open', { path: '/my-account/characters', show: false }).catch((e) => {
+        clearTimeout(timer);
+        reject(e instanceof Error ? e : new Error(String(e)));
+      });
+    });
+    s.linked = true;
+    s.status = '';
+    await invoke('poe_account_close');
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (msg) s.error = msg;
+    if (!s.needsSignIn) s.status = '';
+    if (!interactive) await invoke('poe_account_close').catch(() => {});
+  } finally {
+    onPage = null;
+    onCharacter = null;
+    s.running = false;
+    void save();
+  }
+}
+
+function applyAccountGear(id: string, got: ReturnType<typeof gearFromAccount>) {
+  // Follow the character the account page gave us.
+  if (got.name && got.name !== gear.active) {
+    if (!gear.characters[got.name] && gear.characters[gear.active] && !Object.keys(gear.characters[gear.active].set).length) {
+      delete gear.characters[gear.active];
+    }
+    gear.active = got.name;
+  }
+  const c = activeChar();
+  c.accountId = id;
+  c.set = got.items;
+  if (got.level) c.base.level = got.level;
+  if (c.baseSource === 'default' || c.baseSource === 'campaign') {
+    const pen = campaignPenalty(c.base.level);
+    c.base.res = { fireRes: pen, coldRes: pen, lightRes: pen, chaosRes: 0 };
+    c.baseSource = 'campaign';
+  }
+  c.syncedAt = Date.now();
+  gear.message = `Synced ${Object.keys(got.items).length} items for ${c.name} (level ${c.base.level}) from your account.`;
+  onGearChanged();
+}
+
+/** Refresh from the account in the background when it's been a while. */
+export async function autoSync(maxAgeMs = 15 * 60_000): Promise<void> {
+  await loadGear();
+  if (!gear.sync.linked || gear.sync.running) return;
+  const c = gear.characters[gear.active];
+  if (c?.syncedAt && Date.now() - c.syncedAt < maxAgeMs) return;
+  await syncFromAccount(false);
 }

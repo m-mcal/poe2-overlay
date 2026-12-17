@@ -10,6 +10,7 @@
   import {
     budgetDiv, followCharacter, gear, importPob, loadGear, moveItem, recordItemText, removeItem,
     runUpgradeScan, saveBudget, setActive, setPools, setProfile, setSheetResists, viewChar,
+    autoSync, syncFromAccount,
   } from '#lib/gear/gear.svelte.js';
   import { GEAR_SLOT_LABEL, GEAR_SLOTS, type GearSlot } from '#lib/gear/items.js';
   import { DEFENCE_LABEL, PRESETS, presetById, type DefenceStyle } from '#lib/gear/profiles.js';
@@ -37,7 +38,7 @@
   }
 
   const char = $derived.by(() => { void gear.active; void gear.characters; return viewChar(); });
-  const slots = $derived(activeSlots(char.set));
+  const slots = $derived(activeSlots(char.set, gear.profile));
   const ratings = $derived(rateSlots(char.set, gear.profile, char.base, slots));
   const setEval = $derived(evalSet(slots.map((s) => char.set[s]), gear.profile, char.base));
   const filled = $derived(ratings.filter((r) => r.item));
@@ -116,6 +117,7 @@
     void (async () => {
       await loadGear();
       await followCharacter(activeCharacter.current?.name, activeCharacter.current?.level);
+      void autoSync();
       await refreshPrices();
     })();
     return () => window.removeEventListener(BUILD_CHANGED_EVENT, loadPlanned);
@@ -167,6 +169,11 @@
       </select>
       <span class="g-dim">Level {char.base.level}</span>
     </div>
+    <button class="g-btn g-primary" disabled={gear.sync.running} onclick={() => syncFromAccount(true)}
+      title="Read your equipped gear from your pathofexile2.com account">
+      {gear.sync.running ? 'Syncing…' : 'Sync gear'}
+    </button>
+    {#if char.syncedAt}<span class="g-dim">synced {new Date(char.syncedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>{/if}
     <div class="g-score" title="Whole set, resistances counted up to the cap">
       <span class="g-score-val">{Math.round(setEval.value)}</span>
       <span class="g-dim">gear score</span>
@@ -186,7 +193,7 @@
     {/each}
     <span class="g-dim">Life +{Math.round(setEval.gear.life ?? 0)} · ES {Math.round(setEval.gear.es ?? 0)} from gear</span>
     <button class="g-link" onclick={openSheet} title="Correct the resistances to match your character sheet">
-      {char.baseSource === 'pob' ? 'from PoB' : char.baseSource === 'sheet' ? 'from your sheet' : 'set from sheet'}
+      {char.baseSource === 'pob' ? 'from PoB' : char.baseSource === 'sheet' ? 'from your sheet' : char.baseSource === 'campaign' ? 'act penalty only, fix from sheet' : 'set from sheet'}
     </button>
   </div>
   {#if editingSheet}
@@ -201,6 +208,8 @@
       </div>
     </form>
   {/if}
+  {#if gear.sync.status}<div class="g-note">{gear.sync.status}</div>{/if}
+  {#if gear.sync.error}<div class="g-warn">{gear.sync.error}</div>{/if}
   {#if error || gear.message}
     <div class={error ? 'g-warn' : 'g-note'}>{error || gear.message}</div>
   {/if}
@@ -209,7 +218,7 @@
     {#if section === 'gear'}
       {#if !filled.length}
         <div class="g-box">
-          <p><b>Add your gear.</b> Either paste a PoB code of this character below, or in game open your inventory, hover each equipped item and press <b>Alt+G</b> (change it in Settings → Hotkeys).</p>
+          <p><b>Press Sync gear.</b> The overlay reads what your character is wearing from your pathofexile2.com account. The first time, a window opens for you to sign in to your Path of Exile account; after that it refreshes on its own when you open this tab or level up.</p>
         </div>
       {/if}
       {#each ratings as r (r.slot)}
@@ -259,7 +268,7 @@
       {/each}
 
       <details class="g-box">
-        <summary>Import or paste gear</summary>
+        <summary>Other ways to add gear (PoB code, paste an item)</summary>
         <div class="g-inner">
         <label for="g-pob">PoB code or pobb.in link of this character (replaces all slots, sets resistances)</label>
         <div class="g-row">
