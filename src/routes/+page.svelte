@@ -15,7 +15,7 @@
   import ChatCommandBar from '#lib/components/ChatCommandBar.svelte';
   import { chatButtons, loadChatButtons, setChatButtonsEnabled } from '#lib/chatCommands.svelte.js';
   import GearTracker from '#lib/components/GearTracker.svelte';
-  import { followCharacter, recordItemText } from '#lib/gear/gear.svelte.js';
+  import { followCharacter, recordItemText, startPobWatch } from '#lib/gear/gear.svelte.js';
   import { startWealthSync } from '#lib/wealth.svelte.js';
   import { startRemnantWatch, toggleRemnantPrices } from '#lib/price/remnantScan.js';
   import PermanentRewards from '#lib/components/PermanentRewards.svelte';
@@ -1101,6 +1101,8 @@
     // Wealth tab: keep syncing public stash tabs and logging daily in the
     // background, not only while the tab is open.
     void startWealthSync();
+    // Gear tab: pick up the character whenever Path of Building saves it.
+    startPobWatch();
     // Verisium Remnant prices: watch for a Remnant's reward list (on by default).
     void startRemnantWatch();
 

@@ -83,6 +83,7 @@ mod chat;
 mod price;
 mod remnant;
 mod poe_account;
+mod pob_builds;
 mod tts_offline;
 use tts_offline::{
     tts_offline_download, tts_offline_remove, tts_offline_speak, tts_offline_voices, TtsOfflineState,
@@ -2432,6 +2433,8 @@ pub fn run() {
             poe_account::poe_account_open,
             poe_account::poe_account_show,
             poe_account::poe_account_close,
+            pob_builds::pob_builds_folder,
+            pob_builds::list_pob_builds,
             find_game_window,
             set_active_game,
             attach_to_game,
