@@ -316,7 +316,7 @@
             class:off={!r}
             class:tall={cell.slot === 'weapon1' || cell.slot === 'offhand' || cell.slot === 'body'}
             disabled={!r}
-            title={r ? [`${GEAR_SLOT_LABEL[cell.slot]}: ${pct(r.rating)} of a well-rolled item for this slot at your level`, ...r.issues].join('\n') : 'Not used with a two-handed weapon'}
+            title={r ? [`${GEAR_SLOT_LABEL[cell.slot]}${r.item ? `: ${r.item.name}` : ''}`, `${pct(r.rating)} of a well-rolled item for this slot at your level`, ...r.issues].join('\n') : 'Not used with a two-handed weapon'}
             onclick={() => (expanded = cell.slot)}
           >
             <span class="g-cell-label">{GEAR_SLOT_LABEL[cell.slot]}</span>
@@ -325,7 +325,7 @@
               <span class="g-cell-name" style:color={RARITY_COLOR[r.item.rarity]}>{r.item.name}</span>
               <span class="g-cell-score">{pct(r.rating)}</span>
               <span class="g-bar"><span class="g-bar-fill" class:low={r.rating < 0.35} class:mid={r.rating >= 0.35 && r.rating < 0.7} style:width="{Math.min(100, r.rating * 100)}%"></span></span>
-              {#if r.issues.length}<span class="g-cell-warn">⚠ {r.issues.length}</span>{/if}
+              {#if r.issues.length}<span class="g-cell-warn">⚠</span>{/if}
             {:else if r}
               <span class="g-dim">empty</span>
               <span class="g-cell-score">0%</span>
@@ -383,7 +383,7 @@
       <div class="g-box g-compare">
         <h4>Is this an upgrade?</h4>
         <div class="g-dim">Hover an item in game (stash, trade, ground), press Ctrl+C, then paste it here. Add a wand and a focus together to compare them against your staff.</div>
-        <textarea rows="3" bind:value={cmpText} placeholder="Item Class: Wands&#10;Rarity: Rare&#10;…" onpaste={() => setTimeout(addCompare, 0)}></textarea>
+        <textarea rows="2" bind:value={cmpText} placeholder="Item Class: Wands&#10;Rarity: Rare&#10;…" onpaste={() => setTimeout(addCompare, 0)}></textarea>
         <div class="g-row">
           <button class="g-btn g-primary" onclick={pasteCompare}>Paste from clipboard</button>
           {#if cmpText.trim()}<button class="g-btn" onclick={addCompare}>Add</button>{/if}
@@ -572,16 +572,16 @@
     flex-direction: column;
     height: 100%;
     min-height: 0;
-    gap: 6px;
+    gap: 4px;
     color: var(--c-primary);
-    font-size: 12px;
+    font-size: 11px;
   }
   .g-head {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 6px;
     flex-wrap: wrap;
-    padding-top: 4px;
+    padding-top: 2px;
   }
   .g-who {
     display: flex;
@@ -594,7 +594,7 @@
     gap: 4px;
   }
   .g-score-val {
-    font-size: 18px;
+    font-size: 15px;
     font-weight: 600;
   }
   .g-sections {
@@ -626,11 +626,11 @@
   .g-box {
     background: var(--c-mid);
     border-radius: 4px;
-    padding: 8px 10px;
-    line-height: 1.45;
+    padding: 5px 7px;
+    line-height: 1.35;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
   }
   .g-box p {
     margin: 0;
@@ -743,84 +743,93 @@
   }
   .g-doll {
     display: grid;
-    grid-template-columns: 1fr 0.8fr 1.1fr 0.8fr 1fr;
-    grid-template-rows: auto auto auto auto;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     grid-template-areas:
       'weap .     helm  .     off'
       'weap ring1 body  amu   off'
       'weap .     body  ring2 off'
       'total glove belt boots .';
-    gap: 6px;
-    padding: 8px;
-    background: radial-gradient(ellipse at center, color-mix(in srgb, var(--c-mid) 80%, transparent), var(--c-bg));
-    border: 1px solid var(--c-border, #3a3328);
+    gap: 3px;
+    padding: 4px;
+    max-width: 340px;
+    background: var(--c-bg);
+    border: 1px solid color-mix(in srgb, var(--c-accent) 18%, transparent);
     border-radius: 4px;
   }
   .g-cell {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
-    min-height: 62px;
+    gap: 1px;
+    min-height: 40px;
     min-width: 0;
-    padding: 5px 4px;
-    background: var(--c-bg);
-    border: 1px solid #4a3f2e;
+    padding: 2px;
+    background: var(--c-mid);
+    border: 1px solid color-mix(in srgb, var(--c-accent) 20%, transparent);
     border-radius: 3px;
     color: inherit;
     cursor: pointer;
-    font-size: 11px;
+    font-size: 10px;
     text-align: center;
-    box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.6);
   }
   .g-cell.tall {
-    min-height: 120px;
+    min-height: 84px;
   }
-  .g-cell.good { border-color: color-mix(in srgb, var(--c-success) 70%, #4a3f2e); }
-  .g-cell.mid { border-color: color-mix(in srgb, var(--c-warning) 70%, #4a3f2e); }
-  .g-cell.low { border-color: color-mix(in srgb, var(--c-red-bright) 70%, #4a3f2e); }
-  .g-cell.weak { box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--c-warning); }
-  .g-cell.sel { outline: 2px solid var(--c-accent); outline-offset: 1px; }
-  .g-cell.off { opacity: 0.35; cursor: default; }
+  .g-cell.good { border-color: color-mix(in srgb, var(--c-success) 70%, transparent); }
+  .g-cell.mid { border-color: color-mix(in srgb, var(--c-warning) 70%, transparent); }
+  .g-cell.low { border-color: color-mix(in srgb, var(--c-red-bright) 70%, transparent); }
+  .g-cell.weak { box-shadow: 0 0 0 1px var(--c-warning); }
+  .g-cell.sel { outline: 1px solid var(--c-primary); outline-offset: 1px; }
+  .g-cell.off { opacity: 0.3; cursor: default; }
   .g-total { cursor: default; background: none; border-style: dashed; }
   .g-cell-icon {
     max-width: 90%;
-    max-height: 44px;
+    max-height: 26px;
     object-fit: contain;
-    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8));
   }
   .g-cell.tall .g-cell-icon {
-    max-height: 120px;
+    max-height: 62px;
   }
   .g-pick-icon {
-    width: 24px;
-    height: 24px;
+    width: 20px;
+    height: 20px;
     object-fit: contain;
     flex-shrink: 0;
   }
   .g-cell-label {
     color: var(--c-accent);
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    font-size: 9px;
+    line-height: 1;
   }
+  /* Names live in the tooltip; the picture is the glanceable bit. */
   .g-cell-name {
+    display: none;
+  }
+  .g-cell:not(:has(.g-cell-icon)) .g-cell-name {
+    display: block;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-size: 9px;
   }
   .g-cell-score {
-    font-size: 16px;
+    font-size: 12px;
     font-weight: bold;
+    line-height: 1.1;
   }
   .g-cell.good .g-cell-score { color: var(--c-success); }
   .g-cell.mid .g-cell-score { color: var(--c-warning); }
   .g-cell.low .g-cell-score { color: var(--c-red-bright); }
-  .g-cell .g-bar { width: 80%; }
+  .g-cell .g-bar { display: none; }
+  .g-cell .g-tag { display: none; }
   .g-cell-warn {
-    font-size: 10px;
+    position: absolute;
+    top: 1px;
+    right: 2px;
+    font-size: 9px;
     color: var(--c-warning);
   }
   .g-src {

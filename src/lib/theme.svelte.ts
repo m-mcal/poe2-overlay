@@ -14,13 +14,14 @@
 import { persistSet } from '#lib/persist.js';
 import { emit } from '@tauri-apps/api/event';
 
-export type ThemeId = 'exchange' | 'default' | 'abyss' | 'breach' | 'ritual' | 'vaal' | 'aldur' | 'mono';
+export type ThemeId = 'charcoal' | 'exchange' | 'default' | 'abyss' | 'breach' | 'ritual' | 'vaal' | 'aldur' | 'mono';
 
 const KEY = 'EXILECOMPASS_THEME_V1';
 
 // Labels are PoE league names (proper nouns) — deliberately not localized.
 // Swatches feed the settings picker: bg, panel, accent, text.
 export const THEMES: { id: ThemeId; label: string; swatches: string[] }[] = [
+  { id: 'charcoal', label: 'Charcoal', swatches: ['#1f1e1d', '#2b2a27', '#d97757', '#f5f4ef'] },
   { id: 'exchange', label: 'Exchange', swatches: ['#1a202c', '#2d3748', '#d69e2e', '#edf2f7'] },
   { id: 'default', label: 'Compass', swatches: ['#0a0a0a', '#121212', '#b5102d', '#ededed'] },
   { id: 'abyss', label: 'Abyss', swatches: ['#090c0a', '#0f1912', '#35bb58', '#dfece1'] },
@@ -31,7 +32,11 @@ export const THEMES: { id: ThemeId; label: string; swatches: string[] }[] = [
   { id: 'mono', label: 'Mono', swatches: ['#0a0a0a', '#161616', '#9e9e9e', '#ffffff'] },
 ];
 
-let _theme = $state<ThemeId>('exchange');
+let _theme = $state<ThemeId>('charcoal');
+// One-time switch (17 Dec 2026): Mark asked for the Charcoal look, so installs
+// still on the old default (Exchange) move to it once; picking Exchange again
+// afterwards sticks.
+const MIGRATED_KEY = 'POE2OVERLAY_THEME_CHARCOAL_V1';
 
 export const theme = {
   get current(): ThemeId {
@@ -53,6 +58,13 @@ export function loadTheme() {
   try {
     const raw = window.localStorage.getItem(KEY) as ThemeId | null;
     if (raw && THEMES.some((t) => t.id === raw)) _theme = raw;
+    if (!window.localStorage.getItem(MIGRATED_KEY)) {
+      if (_theme === 'exchange') {
+        _theme = 'charcoal';
+        window.localStorage.setItem(KEY, _theme);
+      }
+      window.localStorage.setItem(MIGRATED_KEY, '1');
+    }
   } catch {
     /* ignore corrupt state */
   }
