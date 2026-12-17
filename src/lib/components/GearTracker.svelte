@@ -10,7 +10,7 @@
   import {
     budgetDiv, followCharacter, gear, importPob, loadGear, moveItem, recordItemText, removeItem,
     runUpgradeScan, saveBudget, setActive, setPools, setProfile, setSheetResists, viewChar,
-    autoSync, syncFromAccount, syncFromPob, startPobWatch, setPobFolder, pobFolder,
+    autoSync, syncFromAccount, syncFromPob, startPobWatch, setPobFolder, pobFolder, iconFor,
   } from '#lib/gear/gear.svelte.js';
   import { GEAR_SLOT_LABEL, GEAR_SLOTS, parseGameItem, type GearItem, type GearSlot } from '#lib/gear/items.js';
   import { DEFENCE_LABEL, PRESETS, presetById, type DefenceStyle } from '#lib/gear/profiles.js';
@@ -191,6 +191,7 @@
     {#each s.picks as c (c.id)}
       <div class="g-pick">
         <span class="g-slot-label">{GEAR_SLOT_LABEL[c.slot]}</span>
+        {#if iconFor(c.item)}<img class="g-pick-icon" src={iconFor(c.item)} alt="" loading="lazy" />{/if}
         <span class="g-item-name" style:color={RARITY_COLOR[c.item.rarity]}>{c.item.name}</span>
         <span class="g-dim">{c.item.base !== c.item.name ? c.item.base : ''}</span>
         <span class="g-price">{c.price.amount} {c.price.currency}</span>
@@ -299,6 +300,7 @@
             onclick={() => (expanded = cell.slot)}
           >
             <span class="g-cell-label">{GEAR_SLOT_LABEL[cell.slot]}</span>
+            {#if r?.item && iconFor(r.item)}<img class="g-cell-icon" src={iconFor(r.item)} alt="" loading="lazy" />{/if}
             {#if r?.item}
               <span class="g-cell-name" style:color={RARITY_COLOR[r.item.rarity]}>{r.item.name}</span>
               <span class="g-cell-score">{pct(r.rating)}</span>
@@ -372,6 +374,7 @@
           {#each cmp.placed as pl, i (i)}
             <div class="g-cmp-line">
               <span class="g-slot-label">{GEAR_SLOT_LABEL[pl.slot]}</span>
+              {#if iconFor(pl.item)}<img class="g-pick-icon" src={iconFor(pl.item)} alt="" loading="lazy" />{/if}
               <span style:color={RARITY_COLOR[pl.item.rarity]}>{pl.item.name}</span>
               <span class="g-dim">replaces {pl.replaces ? pl.replaces.name : 'empty slot'}</span>
               <button class="g-x" title="Remove from comparison" onclick={() => (cmpList = cmpList.filter((c) => c.item.name !== pl.item.name || c.item.base !== pl.item.base))}>✕</button>
@@ -761,6 +764,21 @@
   .g-cell.sel { outline: 2px solid var(--c-accent); outline-offset: 1px; }
   .g-cell.off { opacity: 0.35; cursor: default; }
   .g-total { cursor: default; background: none; border-style: dashed; }
+  .g-cell-icon {
+    max-width: 90%;
+    max-height: 44px;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8));
+  }
+  .g-cell.tall .g-cell-icon {
+    max-height: 120px;
+  }
+  .g-pick-icon {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
   .g-cell-label {
     color: var(--c-accent);
     font-size: 10px;
