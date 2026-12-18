@@ -184,17 +184,17 @@ Your endgame plan is a wand plus a focus, as in Raxx’s expensive tier. The sta
 
 ## Crafting your endgame gear
 
-At today’s prices, buy every slot: good finished pieces cost 1-10 Exalted on trade, while one Perfect Exalted Orb costs 342. Crafting pays only for top pieces nobody is selling, such as a wand with +3 spells and 45%+ more spell damage, or a robe with 50+ Spirit, 500+ ES and resistances. Keep the recipes below for that stage. Prices: poe.ninja and the official trade site, 17 Dec 2026 (1 Divine = 210 Exalted), refreshed daily.
+At today’s prices, buy every slot: good finished pieces cost 1-15 Exalted on trade, and even top wands with +3 spells and 45% more spell damage are listed at 1-2 Divine, while one Perfect Exalted Orb costs 435. Crafting pays only for pieces nobody is selling, such as a robe with 45+ Spirit, 450+ ES and resistances, or 35% movement speed boots with ES and resistances. Keep the recipes below for that stage. Prices: poe.ninja and the official trade site, 18 Dec 2026 (1 Divine = 256 Exalted), refreshed daily.
 
 ### Craft or buy, by slot
 
-| Slot | Buy now (cheapest online listings) | Craft cost | Verdict |
+| Slot | Buy now (cheapest online listings, 18 Dec) | Craft cost | Verdict |
 |---|---|---|---|
-| Wand | +3 all spells: from 1 ex. +3 and 20%+ cast speed: 1-10 ex. +3, 35%+ more spell damage, 20%+ cast speed: one listing, 210 ex. With 45%+ more spell damage: none listed | Budget recipe 5-20 ex; Perfect recipe about 785 ex per full attempt | Buy; craft later for a top wand |
-| Focus | +1 all spells: 1-8 ex. +1 all spells with 164 ES (Druidic Focus): 5 ex | Perfect recipe about 785 ex | Buy |
-| Body armour | 30+ Spirit and 350+ ES: 1-3 ex. 50+ Spirit and 500+ ES: 3 ex to 50 Divine (6 listed). Same with 60%+ resistances: none listed | About 94 ex per failed attempt, 785 ex for a finished one | Buy; craft later if you want Spirit, ES and resistances on one robe |
-| Boots | 30% movement speed and 100+ ES: from 1 ex. 35% with 150+ ES and 60%+ resistances: none listed | 15-35 ex | Buy now; the boots recipe is a cheap way to learn crafting |
-| Helmet, gloves, rings, amulet, belt | Not checked one by one; same market | Essence resist ring about 7 ex | Buy |
+| Wand | +3 all spells and 20%+ cast speed: 2-13 ex. +3, 35%+ more spell damage, 20%+ cast speed: 254 ex (2 listed). +3 with 45%+ more spell damage: 256-512 ex (2 listed) | Budget recipe 5-20 ex; Perfect recipe about 983 ex per full attempt | Buy, including a top wand |
+| Focus | +1 all spells with 150+ ES: 5-64 ex | Perfect recipe about 983 ex | Buy |
+| Body armour | 30+ Spirit and 350+ ES: 1 ex. 50+ Spirit and 500+ ES: from 256 ex (3 listed). 45+ Spirit, 450+ ES and 60%+ resistances: none listed | About 105 ex per failed attempt, 983 ex for a finished one | Buy; craft only if you want Spirit, ES and resistances on one robe |
+| Boots | 30% movement speed and 100+ ES: 1 ex. 35% with 150+ ES and 60%+ resistances: none listed | 15-35 ex | Buy now; the boots recipe is a cheap way to learn crafting |
+| Helmet, gloves, rings, amulet, belt | Not checked one by one; same market | Essence resist ring about 8 ex | Buy |
 
 ### Crafting words
 
@@ -209,13 +209,13 @@ At today’s prices, buy every slot: good finished pieces cost 1-10 Exalted on t
 
 Base: Normal, ilvl 81+ (wand, Tasalian or Druidic Focus) or 80+ (Vile Robe, Sacramental Robe). Costs are today’s.
 
-1. Perfect Orb of Transmutation (21 ex). Keep going only if it rolled a prefix you want (robe: +Spirit or ES; wand: spell levels or more spell damage; focus: spell levels or ES). A suffix is fine.
-2. Perfect Orb of Augmentation (42 ex). Same rule.
-3. Perfect Regal Orb (31 ex). Still no wanted prefix: start a new base.
-4. Perfect Exalted Orb (342 ex).
-5. Activate Omen of Greater Exaltation (9 ex), then a second Perfect Exalted Orb to add the last two mods.
+1. Perfect Orb of Transmutation (24 ex). Keep going only if it rolled a prefix you want (robe: +Spirit or ES; wand: spell levels or more spell damage; focus: spell levels or ES). A suffix is fine.
+2. Perfect Orb of Augmentation (49 ex). Same rule.
+3. Perfect Regal Orb (33 ex). Still no wanted prefix: start a new base.
+4. Perfect Exalted Orb (435 ex).
+5. Activate Omen of Greater Exaltation (8 ex), then a second Perfect Exalted Orb to add the last two mods.
 
-A failed attempt usually stops by step 3, at about 94 Exalted; a finished one costs about 785. Finish a robe with Armourer’s Scraps (3 ex each) to 20% quality and Perfect Iron Runes (195 ex each).
+A failed attempt usually stops by step 3, at about 105 Exalted; a finished one costs about 983. Finish a robe with Armourer’s Scraps (2 ex each) to 20% quality and Perfect Iron Runes (261 ex each).
 
 ### Recipe 2: budget wand or focus (5-20 Exalted)
 
@@ -223,8 +223,8 @@ Base: any Normal wand or focus, ilvl 81+. Plant skills are physical spells, so +
 
 1. Orb of Transmutation, then Orb of Augmentation (under 1 ex together). Keep it if it has spell levels or spell damage, otherwise take the next base.
 2. Regal Orb (1 ex).
-3. Exalted Orbs (1 ex) until full. Activate Omen of Sinistral Exaltation (10 ex) first while you still need prefixes, Omen of Dextral Exaltation (15 ex) for suffixes.
-4. Wand only: Perfect Essence of Sorcery (3 ex) adds +2 to all spells but removes a random mod first, so use it on a wand with a weak line to lose.
+3. Exalted Orbs (1 ex) until full. Activate Omen of Sinistral Exaltation (9 ex) first while you still need prefixes, Omen of Dextral Exaltation (14 ex) for suffixes.
+4. Wand only: Perfect Essence of Sorcery (2 ex) adds +2 to all spells but removes a random mod first, so use it on a wand with a weak line to lose.
 
 ### Recipe 3: movement speed boots (15-35 Exalted)
 
@@ -232,12 +232,12 @@ Base: Sekhema Sandals. ilvl 82 allows 35% movement speed; ilvl 65 tops out at 30
 
 1. Transmutation and Augmentation until 30%+ movement speed rolls. Otherwise take the next base.
 2. Regal Orb, then Omen of Dextral Exaltation + Exalted Orbs for resistances and chaos resistance.
-3. One resistance in the wrong element: fix it with a Flux (19-25 ex).
+3. One resistance in the wrong element: fix it with a Flux (18-24 ex).
 
 ### Cheap resistance fixes
 
-- **Resist ring (about 7 ex):** Normal Prismatic Ring ilvl 65, Transmutation, Augmentation, then the essence for the element you’re missing (Insulation = fire, Thawing = cold, Grounding = lightning, 2-4 ex), then two Exalted Orbs.
-- **Wrong element on good gear (19-25 ex):** a Flux converts it, as long as the item has only one elemental resistance.
+- **Resist ring (about** **8****ex):** Normal Prismatic Ring ilvl 65, Transmutation, Augmentation, then the essence for the element you’re missing (Insulation = fire, Thawing = cold, Grounding = lightning, 4-6 ex), then two Exalted Orbs.
+- **Wrong element on good gear (1****8-24****ex):** a Flux converts it, as long as the item has only one elemental resistance.
 
 ### What your loot filter highlights
 
