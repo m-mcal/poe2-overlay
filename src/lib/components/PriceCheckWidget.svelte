@@ -11,15 +11,21 @@
   import { createQuery } from '#lib/price/createQuery.js';
   import { loadMods } from '#lib/price/mods.js';
   import { fetchLeagues, league, loadLeague, setLeague, type LeagueInfo } from '#lib/price/league.js';
-  import { overviewPrice, priceCheck, tradeUrl } from '#lib/price/priceChecker.js';
+  import { priceCheck, tradeUrl } from '#lib/price/priceChecker.js';
+  import { checkOverviews } from '#lib/price/overviews.js';
+  import {
+    applySearchDefaults, displayAmount, groupListings, isExchangeItem, likelyPriceFixed, ninjaEstimate,
+    suggestedPrice, autoCurrency, type GroupedListing, type Listing, type NinjaEstimate,
+  } from '#lib/price/pricing.js';
   import { TradeServerError } from '#lib/price/tradeHttp.js';
-  import type { Item, ItemMod, Prices, Toggleable, MinMax } from '#lib/price/types.js';
+  import type { Item, ItemMod, Toggleable, MinMax } from '#lib/price/types.js';
 
   const ITEM_KEY = 'POE2OVERLAY_PRICE_ITEM_V1';
 
   let item = $state<Item | null>(null);
-  let prices = $state<Prices[]>([]);
-  let source = $state<'trade' | 'ninja' | null>(null);
+  let prices = $state<Listing[]>([]);
+  let ninja = $state<NinjaEstimate | null>(null);
+  let searched = $state(false);
   let searchId = $state<string | null>(null);
   let total = $state<number | null>(null);
   let status = $state('Hover an item in game and press the price-check hotkey (Alt+D).');
@@ -50,13 +56,27 @@
     lastText = text;
     try {
       await Promise.all([loadMods(), currentLeague ? Promise.resolve() : initLeague()]);
-      const parsed = applyDps(parseItem(text) as Item);
+      const parsed = applySearchDefaults(applyDps(parseItem(text) as Item));
       if (!parsed.TypeFilters.filters.category.value && !parsed.name?.value) {
         status = "Couldn't read that item.";
         item = null;
+        ninja = null;
+        prices = [];
         return;
       }
       item = parsed;
+      await checkOverviews();
+      ninja = ninjaEstimate(parsed);
+      // Currency/fragments etc: poe.ninja's exchange price is the answer.
+      // Gear (uniques included, like EE2) also gets a live trade search.
+      if (isExchangeItem(parsed) && ninja) {
+        prices = [];
+        searchId = null;
+        total = null;
+        searched = false;
+        status = '';
+        return;
+      }
       await search();
     } catch (e) {
       status = `Couldn't read that item: ${e}`;
@@ -97,15 +117,9 @@
     prices = [];
     searchId = null;
     total = null;
+    searched = false;
     status = 'Searching…';
     try {
-      const ninja = await overviewPrice($state.snapshot(item) as Item);
-      if (ninja.length) {
-        prices = ninja;
-        source = 'ninja';
-        status = '';
-        return;
-      }
       const query = JSON.stringify(createQuery($state.snapshot(item) as Item));
       const r = await priceCheck(query);
       if (r.timeout) {
@@ -114,7 +128,7 @@
         return;
       }
       prices = r.prices;
-      source = 'trade';
+      searched = true;
       searchId = r.searchId ?? null;
       total = r.total ?? null;
       status = r.prices.length ? '' : 'No listings match. Untick some mods and search again.';
@@ -138,6 +152,7 @@
   const modGroups = $derived(
     item
       ? ([
+          ['Total', item.pseudo ?? []],
           ['Enchant', item.enhancement],
           ['Implicit', item.implicit],
           ['Explicit', item.explicit],
@@ -156,6 +171,16 @@
     ];
     return out.filter((e): e is [string, Toggleable<MinMax>] => !!e[1]);
   });
+
+  const rows = $derived<GroupedListing[]>(groupListings(prices));
+  const suggested = $derived(suggestedPrice(rows));
+  const priceFixed = $derived(likelyPriceFixed(rows));
+  const fmt = (m: { amount: number; currency: string }) => `${displayAmount(m.amount)} ${curLabel(m.currency)}`;
+  const curLabel = (c: string) => (c === 'exalted' ? 'ex' : c === 'divine' ? 'div' : c);
+  const listingNorm = (r: Listing) => {
+    if (r.divines === undefined || r.currency === 'exalted' || r.currency === 'divine') return '';
+    return `≈ ${fmt(autoCurrency(r.divines))}`;
+  };
 
   const title = $derived(item ? [item.name?.value, item.type?.value].filter(Boolean).join(' — ') : '');
 
@@ -212,7 +237,25 @@
     {/if}
   </div>
 
-  {#if item && source !== 'ninja' && (eqFilters.length || modGroups.length)}
+  {#if ninja}
+    <div class="estimate" title="poe.ninja average{ninja.listingCount ? ` from ${ninja.listingCount} listings` : ''}">
+      <span class="est-label">poe.ninja</span>
+      <span class="est-price"><span class="amount">{displayAmount(ninja.price.amount)}</span> <span class="currency cur-{ninja.price.currency}">{curLabel(ninja.price.currency)}</span></span>
+      {#if ninja.change !== undefined && ninja.change !== null}
+        <span class="trend" class:up={ninja.change > 2} class:down={ninja.change < -2}>
+          {ninja.change > 2 ? '▲' : ninja.change < -2 ? '▼' : '±'}{Math.abs(Math.round(ninja.change))}% <span class="dim">7d</span>
+        </span>
+      {/if}
+      {#if ninja.stack}
+        <span class="dim">stack {fmt(ninja.stack)}</span>
+      {/if}
+      {#if ninja.variant}
+        <span class="dim" title="poe.ninja has no line for this exact base">({ninja.variant})</span>
+      {/if}
+    </div>
+  {/if}
+
+  {#if item && !(isExchangeItem(item) && ninja) && (eqFilters.length || modGroups.length)}
     <div class="filters">
       {#if eqFilters.length}
         <div class="chips">
@@ -225,13 +268,13 @@
       {/if}
       {#each modGroups as [label, list] (label)}
         {#each list as m, i (i)}
-          <div class="mod" class:off={m.disabled || !m.id} class:unknown={!m.id}>
+          <div class="mod" class:off={m.disabled || !m.id} class:unknown={!m.id} class:pseudo={label === 'Total'}>
             <button class="tick" aria-label="Toggle mod" disabled={!m.id} onclick={() => toggleMod(m)}>
               {#if !m.disabled && m.id}✓{/if}
             </button>
-            <span class="mod-text">{m.min !== undefined ? m.mod.replace("#", String(m.min)) : m.mod}</span>
+            <span class="mod-text">{(m.value ?? m.min) !== undefined ? m.mod.replace("#", String(m.value ?? m.min)) : m.mod}</span>
             {#if m.min !== undefined}
-              <input class="num" type="number" bind:value={m.min} />
+              <input class="num" type="number" title="Search from this value" bind:value={m.min} />
             {/if}
             <span class="mod-kind">{label}</span>
           </div>
@@ -244,21 +287,30 @@
     <p class="hint">{status}{waitMs > 0 ? ` (${Math.ceil(waitMs / 1000)}s)` : ''}</p>
   {/if}
 
-  {#if prices.length}
-    {#if source === 'trade' && total !== null}
-      <div class="matched">Matched: <span>{total}</span>{total > 10 ? ' · 10 cheapest' : ''}</div>
-    {:else if source === 'ninja'}
-      <div class="matched">poe.ninja average</div>
+  {#if searched && rows.length}
+    <div class="matched">
+      Matched: <span>{total}</span>
+      {#if suggested}
+        · sells for about <span class="amount">{displayAmount(suggested.amount)}</span> <span class="currency cur-{suggested.currency}">{curLabel(suggested.currency)}</span>
+      {/if}
+    </div>
+    {#if priceFixed}
+      <p class="warn">Most of these are priced in odd currencies, likely price fixing. Check the trade site.</p>
     {/if}
     <table class="listings">
       <thead>
-        <tr><th>Price</th><th class="right">Listed</th></tr>
+        <tr><th>Price</th><th></th><th class="right">Listed</th></tr>
       </thead>
       <tbody>
-        {#each prices as p, i (i)}
+        {#each rows as r, i (i)}
           <tr>
-            <td><span class="amount">{round2(p.amount)}</span> <span class="currency cur-{p.currency}">{p.currency}</span></td>
-            <td class="right listed">{p.listed}</td>
+            <td>
+              <span class="status st-{r.online}" class:instant={r.instant} title={r.instant ? 'Instant buyout' : r.online}></span>
+              <span class="amount">{displayAmount(r.amount)}</span> <span class="currency cur-{r.currency}">{curLabel(r.currency)}</span>
+              {#if r.times > 1}<span class="times" title="Same seller listed this {r.times} times">×{r.times}</span>{/if}
+            </td>
+            <td class="dim">{listingNorm(r)}</td>
+            <td class="right listed">{r.listed}</td>
           </tr>
         {/each}
       </tbody>
@@ -453,6 +505,54 @@
   }
   .currency {
     color: #a0aec0;
+  }
+  .estimate {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 2px 10px 6px;
+    flex-wrap: wrap;
+  }
+  .est-label, .dim {
+    color: #718096;
+    font-size: 10px;
+  }
+  .est-price {
+    font-size: 14px;
+  }
+  .trend {
+    font-size: 10px;
+    color: #a0aec0;
+  }
+  .trend.up { color: #68d391; }
+  .trend.down { color: #fc8181; }
+  .warn {
+    margin: 0 10px 4px;
+    padding: 4px 6px;
+    border: 1px solid #4a5568;
+    border-radius: 4px;
+    color: #a0aec0;
+    font-size: 10px;
+  }
+  .mod.pseudo .mod-text {
+    color: #e2e8f0;
+  }
+  .status {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: middle;
+    background: #e53e3e;
+  }
+  .status.st-online { background: #f687b3; }
+  .status.st-afk { background: #ed8936; }
+  .status.instant { background: #68d391; }
+  .times {
+    margin-left: 4px;
+    color: #a0aec0;
+    font-size: 10px;
   }
   .cur-divine { color: #f6e05e; }
   .cur-exalted { color: #90cdf4; }

@@ -218,6 +218,7 @@ export const buildStats = (item: Item): PoeStatGroup[] => {
         ...item.enhancement.map((m) => toStatFilter(m, m.id)),
         ...item.implicit.map((m) => toStatFilter(m, m.id)),
         ...item.runes.map((m) => toStatFilter(m, m.id)),
+        ...(item.pseudo ?? []).map((m) => toStatFilter(m, m.id)),
       ],
     },
     {

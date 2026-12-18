@@ -177,6 +177,8 @@ export interface Item {
   explicit: ItemMod[];
   skill: ItemMod[];
   runes: Rune[];
+  /** summed stats (e.g. total resistance), added by applySearchDefaults */
+  pseudo?: ItemMod[];
 }
 
 export interface Toggleable<T> {
@@ -188,6 +190,8 @@ export interface ItemMod {
   id: string;
   mod: string;
   disabled: boolean;
+  /** the item's own roll, kept for display when min is loosened for search */
+  value?: number;
   min?: number;
   max?: number;
   fractured?: Toggleable<boolean>;
