@@ -11,6 +11,7 @@
     budgetDiv, followCharacter, gear, importPob, loadGear, moveItem, recordItemText, removeItem,
     runUpgradeScan, saveBudget, setActive, setPools, setProfile, setSheetResists, viewChar,
     autoSync, syncFromAccount, syncFromPob, startPobWatch, setPobFolder, pobFolder, iconFor, loadUniqueIcons, setSource, type GearSource,
+    effectiveProfile, pobStaleReasons,
   } from '#lib/gear/gear.svelte.js';
   import { GEAR_SLOT_LABEL, GEAR_SLOTS, parseGameItem, type GearItem, type GearSlot } from '#lib/gear/items.js';
   import { DEFENCE_LABEL, PRESETS, presetById, type DefenceStyle } from '#lib/gear/profiles.js';
@@ -18,7 +19,7 @@
   import { STATS, type StatKey } from '#lib/gear/stats.js';
   import type { Swap } from '#lib/gear/upgrades.js';
 
-  type Section = 'gear' | 'upgrades' | 'progress' | 'build';
+  type Section = 'gear' | 'skills' | 'upgrades' | 'progress' | 'build';
   let section = $state<Section>('gear');
   let pobInput = $state('');
   let pasteInput = $state('');
@@ -69,9 +70,13 @@
   }
 
   const char = $derived.by(() => { void gear.active; void gear.characters; return viewChar(); });
-  const slots = $derived(activeSlots(char.set, gear.profile));
-  const ratings = $derived(rateSlots(char.set, gear.profile, char.base, slots));
-  const setEval = $derived(evalSet(slots.map((s) => char.set[s]), gear.profile, char.base));
+  // Profile weights tuned to the skills in your PoB build.
+  const prof = $derived.by(() => { void gear.profile; void char.skills; return effectiveProfile(); });
+  const slots = $derived(activeSlots(char.set, prof));
+  const ratings = $derived(rateSlots(char.set, prof, char.base, slots));
+  const setEval = $derived(evalSet(slots.map((s) => char.set[s]), prof, char.base));
+  const stale = $derived.by(() => { void char.pob; void char.set; void char.base.level; void gear.source; return pobStaleReasons(); });
+  const tuned = $derived(Object.entries(prof.weights).filter(([k, v]) => (gear.profile.weights[k as StatKey] ?? 0) !== v));
   const filled = $derived(ratings.filter((r) => r.item));
   const weakest = $derived([...ratings].sort((a, b) => a.rating - b.rating)[0]?.slot);
   const divEx = $derived.by(() => { void wealth.priceTick; return divineInEx(); });
@@ -82,7 +87,7 @@
   let cmpText = $state('');
   let cmpError = $state('');
   let cmpList = $state<{ item: GearItem; text: string }[]>([]);
-  const cmp = $derived(cmpList.length ? compareItems(char.set, cmpList.map((c) => c.item), gear.profile, char.base) : null);
+  const cmp = $derived(cmpList.length ? compareItems(char.set, cmpList.map((c) => c.item), prof, char.base) : null);
   function addCompare() {
     cmpError = '';
     const text = cmpText.trim();
@@ -263,7 +268,7 @@
       <span class="g-dim">gear score</span>
     </div>
     <div class="g-sections">
-      {#each [['gear', 'Gear'], ['upgrades', 'Upgrades'], ['progress', 'Progress'], ['build', 'Profile']] as [id, label] (id)}
+      {#each [['gear', 'Gear'], ['skills', 'Skills'], ['upgrades', 'Upgrades'], ['progress', 'Progress'], ['build', 'Profile']] as [id, label] (id)}
         <button class="g-range" class:active={section === id} onclick={() => (section = id as Section)}>{label}</button>
       {/each}
     </div>
@@ -298,6 +303,11 @@
   {#if gear.sync.error}<div class="g-warn">{gear.sync.error}</div>{/if}
   {#if error || gear.message}
     <div class={error ? 'g-warn' : 'g-note'}>{error || gear.message}</div>
+  {/if}
+  {#if stale.length}
+    <div class="g-warn g-stale" title="Skills and upgrade checks use your saved PoB build">
+      Update Path of Building: {stale.join(', ')}. In PoB, Import/Export Build → Import character, then Ctrl+S.
+    </div>
   {/if}
 
   <div class="g-body">
@@ -517,6 +527,28 @@
           </details>
         {/if}
         <div class="g-dim">Checked {gear.scan.candidates.length} listings across {Object.keys(gear.scan.searches).length} slots, budget {fmtDiv(gear.scan.budgetDiv)}.</div>
+      {/if}
+
+    {:else if section === 'skills'}
+      {#if !char.skills?.length}
+        <div class="g-box">Skills come from your Path of Building build. In PoB, import your character (Import/Export Build → Import character) and save it (Ctrl+S); this tab picks it up within a minute.</div>
+      {:else}
+        <div class="g-dim">From {char.pob?.file ?? 'PoB'}{char.pob ? `, saved ${new Date(char.pob.savedAt).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} at level ${char.pob.level}` : ''}.</div>
+        {#each char.skills as sk (sk.name)}
+          <div class="g-skill" class:main={sk.main}>
+            <div class="g-skill-head">
+              <span class="g-skill-name">{sk.main ? '★ ' : ''}{sk.name}</span>
+              <span class="g-dim">{sk.level ? `lvl ${sk.level}` : ''}{sk.quality ? ` · ${sk.quality}%` : ''}{sk.kind === 'spirit' ? ' · spirit' : ''}</span>
+              {#if sk.tags.length}<span class="g-skill-tags">{sk.tags.filter((t) => !['area', 'duration', 'sustained', 'payoff', 'conditional'].includes(t)).join(' · ')}</span>{/if}
+            </div>
+            {#if sk.supports.length}
+              <div class="g-skill-sup">{#each sk.supports as su, i (i)}<span>{su.name}{su.level && su.level > 1 ? ` ${su.level}` : ''}{su.quality ? `/${su.quality}%` : ''}</span>{/each}</div>
+            {/if}
+          </div>
+        {/each}
+        {#if tuned.length}
+          <div class="g-dim">Upgrade checks are tuned to your main skill: {tuned.map(([k, v]) => `${STATS.find((s) => s.key === k)?.label ?? k} ${v ? `→ ${v}` : 'ignored'}`).join(' · ')}.</div>
+        {/if}
       {/if}
 
     {:else if section === 'progress'}
@@ -869,6 +901,33 @@
   .g-find {
     margin-left: auto;
     padding: 1px 8px;
+  }
+  .g-stale { font-size: 10px; }
+  .g-skill {
+    background: var(--c-mid);
+    border-radius: 4px;
+    padding: 3px 6px;
+  }
+  .g-skill.main { box-shadow: inset 2px 0 0 var(--c-red); }
+  .g-skill-head {
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+  .g-skill-name { font-weight: 600; }
+  .g-skill-tags {
+    margin-left: auto;
+    font-size: 9px;
+    color: var(--c-accent);
+  }
+  .g-skill-sup {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    font-size: 10px;
+    color: var(--c-accent);
+    padding-left: 8px;
   }
   .g-compare textarea { width: 100%; }
   .g-cmp-line {
