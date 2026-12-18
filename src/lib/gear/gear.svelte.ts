@@ -18,6 +18,7 @@ import { presetById, type BuildProfile } from './profiles.js';
 import { DEFAULT_BASE, evalSet, rateSlots, type CharacterBase } from './score.js';
 import { planUpgrades, searchSlot, type Candidate, type UpgradePlan } from './upgrades.js';
 import { sumStats } from './stats.js';
+import { loadGemData, profileForSkills, skillsFromBuild, type TrackedSkill } from './skills.js';
 
 const KEY = 'POE2OVERLAY_GEAR_V1';
 const SCAN_KEY = 'POE2OVERLAY_GEAR_SCAN_V1';
@@ -52,6 +53,10 @@ export interface CharacterGear {
   /** Epoch ms of the last account sync. */
   syncedAt?: number;
   history: ProgressPoint[];
+  /** Skills from the Path of Building build (active skill set, main first). */
+  skills?: TrackedSkill[];
+  /** The PoB build last read for this character, to tell when it's out of date. */
+  pob?: { file: string; savedAt: number; level: number; gear: Partial<Record<GearSlot, string>> };
 }
 
 export interface BudgetSettings {
@@ -295,11 +300,11 @@ function playerStats(xml: string): Record<string, number> {
 }
 
 /** Import gear (and resists/life/ES) from a PoB code of the character. */
-export async function importPob(input: string): Promise<void> {
+export async function importPob(input: string, opts: { gear?: boolean; file?: string; savedAt?: number } = {}): Promise<void> {
   const trimmed = input.trim();
   const xml = trimmed.startsWith('<') ? trimmed : await zlibInflate(await resolveCode(trimmed));
   const build = await importBuild(xml);
-  await loadBaseClasses();
+  await Promise.all([loadBaseClasses(), loadGemData()]);
   const set = build.itemSets[build.activeItemSet] ?? build.itemSets[0];
   const c = activeChar();
   const items: Partial<Record<GearSlot, GearItem>> = {};
@@ -307,13 +312,22 @@ export async function importPob(input: string): Promise<void> {
     const it = fromPobItem(p);
     if (it) items[it.slot] = it;
   }
-  if (!Object.keys(items).length) throw new Error('No equipped items found in that PoB code');
-  c.set = items;
-  c.base.level = build.level || c.base.level;
+  // Skills (and what the build looked like) are kept whatever the gear source.
+  c.skills = skillsFromBuild(build, xml);
+  c.pob = {
+    file: opts.file ?? 'PoB code',
+    savedAt: opts.savedAt ?? Date.now(),
+    level: build.level || 0,
+    gear: Object.fromEntries(Object.entries(items).map(([k, v]) => [k, v!.name])),
+  };
+  // Resistances not coming from gear (passives, quest rewards, the act
+  // penalty) = PoB's totals minus PoB's own gear. Kept in both gear modes,
+  // unless you typed your character sheet's numbers in.
   const ps = playerStats(xml);
   const gearSum = sumStats(Object.values(items).map((x) => x!.stats));
   const total = (k: string) => (ps[`${k}Resist`] ?? 0) + (ps[`${k}ResistOverCap`] ?? 0);
-  if ('FireResist' in ps) {
+  const useBase = opts.gear !== false || c.baseSource !== 'sheet';
+  if ('FireResist' in ps && useBase) {
     c.base.res = {
       fireRes: total('Fire') - (gearSum.fireRes ?? 0),
       coldRes: total('Cold') - (gearSum.coldRes ?? 0),
@@ -324,8 +338,38 @@ export async function importPob(input: string): Promise<void> {
   }
   if (ps.Life) c.base.lifePool = ps.Life;
   if (ps.EnergyShield) c.base.esPool = Math.max(ps.EnergyShield, 1);
+  if (opts.gear === false) {
+    onGearChanged();
+    return;
+  }
+  if (!Object.keys(items).length) throw new Error('No equipped items found in that PoB code');
+  c.set = items;
+  c.base.level = build.level || c.base.level;
   gear.message = `Imported ${Object.keys(items).length} items from PoB (level ${build.level}).`;
   onGearChanged();
+}
+
+/** The build profile, tuned to the skills in your PoB build (see skills.ts). */
+export function effectiveProfile(): BuildProfile {
+  return profileForSkills(gear.profile, gear.characters[gear.active]?.skills);
+}
+
+/** Why the PoB build looks out of date for the active character; empty when it's fine. */
+export function pobStaleReasons(): string[] {
+  const c = gear.characters[gear.active];
+  if (!c) return [];
+  if (!c.pob) return ['no Path of Building build found for this character yet'];
+  const out: string[] = [];
+  if (c.base.level - c.pob.level >= 2) out.push(`you're ${c.base.level - c.pob.level} levels past it`);
+  if (gear.source === 'account') {
+    const changed = (Object.keys(c.set) as GearSlot[]).filter((s) => c.pob!.gear[s] && c.set[s]!.name !== c.pob!.gear[s]);
+    const added = (Object.keys(c.set) as GearSlot[]).filter((s) => !c.pob!.gear[s]);
+    const n = changed.length + added.length;
+    if (n) out.push(`${n} piece${n > 1 ? 's' : ''} of gear changed since`);
+  }
+  const days = (Date.now() - c.pob.savedAt) / 86_400_000;
+  if (days >= 1 && !out.length) out.push(`it was saved ${Math.floor(days)} day${days >= 2 ? 's' : ''} ago`);
+  return out;
 }
 
 /** Set resistances as the in-game character sheet shows them now (uncapped
@@ -364,7 +408,7 @@ export function saveBudget() {
 
 function logProgress() {
   const c = activeChar();
-  const ev = evalSet(GEAR_SLOTS.map((s) => c.set[s]), gear.profile, c.base);
+  const ev = evalSet(GEAR_SLOTS.map((s) => c.set[s]), effectiveProfile(), c.base);
   const pt: ProgressPoint = {
     t: Date.now(),
     level: c.base.level,
@@ -394,6 +438,7 @@ export async function runUpgradeScan(slots?: GearSlot[]): Promise<void> {
   if (gear.scan.running) return;
   const c = activeChar();
   const s = gear.scan;
+  const prof = effectiveProfile();
   s.running = true;
   s.error = '';
   s.plan = null;
@@ -416,15 +461,15 @@ export async function runUpgradeScan(slots?: GearSlot[]): Promise<void> {
     }
     s.budgetDiv = budget;
 
-    const ratings = rateSlots(c.set, gear.profile, c.base);
-    const plan = gear.profile.weaponPlan ?? {};
+    const ratings = rateSlots(c.set, prof, c.base);
+    const plan = prof.weaponPlan ?? {};
     const order = (slots ?? GEAR_SLOTS).filter((sl) => c.set[sl] || (sl === 'offhand' && plan.offhand));
     if (!order.length) throw new Error('Record or import your gear first.');
     // The 4 weakest slots also get a cheapest-first search.
     const weakest = new Set(
       [...ratings].filter((r) => r.item && order.includes(r.slot)).sort((a, b) => a.rating - b.rating).slice(0, 4).map((r) => r.slot),
     );
-    const setRes = evalSet(GEAR_SLOTS.map((sl) => c.set[sl]), gear.profile, c.base).res;
+    const setRes = evalSet(GEAR_SLOTS.map((sl) => c.set[sl]), prof, c.base).res;
     const all: Candidate[] = [];
     let i = 0;
     for (const slot of order) {
@@ -433,7 +478,7 @@ export async function runUpgradeScan(slots?: GearSlot[]): Promise<void> {
       try {
         const res = await searchSlot(
           { slot, current: c.set[slot], itemClass: plan[slot as 'weapon1' | 'offhand'], cheap: weakest.has(slot) || !c.set[slot] },
-          gear.profile, c.base, setRes,
+          prof, c.base, setRes,
           { budgetDiv: budget, divEx, wearableNow: gear.budget.wearableNow, status: gear.budget.status },
           lg, currencyDiv,
           (ms) => { s.progress = `Trade site rate limit, waiting ${Math.ceil(ms / 1000)}s (${slot}, ${i}/${order.length})…`; },
@@ -452,7 +497,7 @@ export async function runUpgradeScan(slots?: GearSlot[]): Promise<void> {
     }
     s.progress = 'Comparing sets…';
     await new Promise((r) => setTimeout(r, 0));
-    s.plan = planUpgrades(c.set, all, budget, gear.profile, c.base);
+    s.plan = planUpgrades(c.set, all, budget, prof, c.base);
     for (const sw of s.plan.singles) { const r = s.report[sw.picks[0].slot]; if (r) r.better++; }
     for (const sw of s.plan.blocked) { const r = s.report[sw.picks[0].slot]; if (r) r.blocked++; }
     // Kept on disk so a failed scan can be looked into afterwards.
@@ -708,7 +753,8 @@ export async function pobFolder(): Promise<string> {
 export async function syncFromPob(force = false): Promise<boolean> {
   await loadGear();
   // The minute-by-minute watcher only applies while PoB is the chosen source.
-  if (!force && gear.source !== 'pob') return false;
+  // In Account mode the build is still read, for skills only.
+  const gearFromPob = gear.source === 'pob';
   const st = gear.pobStatus;
   st.error = '';
   const folder = await pobFolder();
@@ -753,18 +799,20 @@ export async function syncFromPob(force = false): Promise<boolean> {
     return false;
   }
   st.found = pick.f.path.split(/[\\/]/).pop() ?? pick.f.path;
-  if (!force && pick.f.path === gear.pob.lastPath && pick.f.modified === gear.pob.lastModified) return false;
+  const c0 = activeChar();
+  const fresh = pick.f.path === gear.pob.lastPath && pick.f.modified === gear.pob.lastModified && !!c0.skills;
+  if (!force && fresh) return false;
   try {
-    await importPob(pick.xml);
+    await importPob(pick.xml, { gear: gearFromPob, file: st.found, savedAt: pick.f.modified });
   } catch (e) {
     st.error = e instanceof Error ? e.message : String(e);
     return false;
   }
   const c = activeChar();
-  c.syncedAt = Date.now();
+  if (gearFromPob) c.syncedAt = Date.now();
   gear.pob.lastPath = pick.f.path;
   gear.pob.lastModified = pick.f.modified;
-  gear.message = `Updated from Path of Building: ${st.found}.`;
+  gear.message = gearFromPob ? `Updated from Path of Building: ${st.found}.` : `Skills updated from Path of Building: ${st.found}.`;
   await save();
   return true;
 }
