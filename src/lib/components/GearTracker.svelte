@@ -44,6 +44,12 @@
       pobBusy = false;
     }
   }
+  /** Search the trade site for upgrades to just this slot. */
+  function findFor(slot: GearSlot) {
+    if (gear.scan.running) return;
+    section = 'upgrades';
+    void runUpgradeScan([slot]);
+  }
   async function pickSource(src: GearSource) {
     if (src === gear.source) return;
     error = '';
@@ -316,8 +322,9 @@
             class:off={!r}
             class:tall={cell.slot === 'weapon1' || cell.slot === 'offhand' || cell.slot === 'body'}
             disabled={!r}
-            title={r ? [`${GEAR_SLOT_LABEL[cell.slot]}${r.item ? `: ${r.item.name}` : ''}`, `${pct(r.rating)} of a well-rolled item for this slot at your level`, ...r.issues].join('\n') : 'Not used with a two-handed weapon'}
+            title={r ? [`${GEAR_SLOT_LABEL[cell.slot]}${r.item ? `: ${r.item.name}` : ''}`, `${pct(r.rating)} of a well-rolled item for this slot at your level`, ...r.issues, 'Double-click to find upgrades for this slot'].join('\n') : 'Not used with a two-handed weapon'}
             onclick={() => (expanded = cell.slot)}
+            ondblclick={() => findFor(cell.slot)}
           >
             <span class="g-cell-label">{GEAR_SLOT_LABEL[cell.slot]}</span>
             {#if r?.item && iconFor(r.item)}<img class="g-cell-icon" src={iconFor(r.item)} alt="" loading="lazy" />{/if}
@@ -350,6 +357,10 @@
             <span class="g-slot-label">{GEAR_SLOT_LABEL[r.slot]}</span>
             {#if r.item}<span class="g-item-name" style:color={RARITY_COLOR[r.item.rarity]}>{r.item.name}</span>{:else}<span class="g-dim">empty</span>{/if}
             <span class="g-pct">{pct(r.rating)}</span>
+            <button class="g-btn g-primary g-find" disabled={gear.scan.running} onclick={() => findFor(r.slot)}
+              title="Search the trade site for a better {GEAR_SLOT_LABEL[r.slot].toLowerCase()} within your budget">
+              {gear.scan.running ? 'Searching…' : `Find ${r.item ? 'upgrades' : 'one'}`}
+            </button>
           </div>
           {#if r.issues.length}<div class="g-issues">{r.issues.join(' · ')}</div>{/if}
           <div class="g-detail">
@@ -372,7 +383,6 @@
             <div class="g-row">
               {#if r.item}
                 {#if r.slot === 'ring1'}<button class="g-btn" onclick={() => moveItem('ring1', 'ring2')}>Swap rings</button>{/if}
-                <button class="g-btn" onclick={() => { section = 'upgrades'; void runUpgradeScan([r.slot]); }}>Find upgrades for this slot</button>
                 <button class="g-btn" onclick={() => removeItem(r.slot)}>Remove</button>
               {/if}
             </div>
@@ -855,6 +865,10 @@
   .g-src-btn.on {
     background: var(--c-accent);
     color: var(--c-bg);
+  }
+  .g-find {
+    margin-left: auto;
+    padding: 1px 8px;
   }
   .g-compare textarea { width: 100%; }
   .g-cmp-line {
