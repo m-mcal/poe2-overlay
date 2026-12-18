@@ -15,7 +15,7 @@
   import ChatCommandBar from '#lib/components/ChatCommandBar.svelte';
   import { chatButtons, loadChatButtons, setChatButtonsEnabled } from '#lib/chatCommands.svelte.js';
   import GearTracker from '#lib/components/GearTracker.svelte';
-  import { followCharacter, recordItemText, startPobWatch } from '#lib/gear/gear.svelte.js';
+  import { followCharacter, gearOnAreaChange, recordItemText, startAccountWatch, startPobWatch } from '#lib/gear/gear.svelte.js';
   import { startWealthSync } from '#lib/wealth.svelte.js';
   import { startRemnantWatch, toggleRemnantPrices } from '#lib/price/remnantScan.js';
   import PermanentRewards from '#lib/components/PermanentRewards.svelte';
@@ -1103,6 +1103,8 @@
     void startWealthSync();
     // Gear tab: pick up the character whenever Path of Building saves it.
     startPobWatch();
+    // ...or re-read it from the account page every few minutes and after area changes.
+    startAccountWatch();
     // Verisium Remnant prices: watch for a Remnant's reward list (on by default).
     void startRemnantWatch();
 
@@ -1252,6 +1254,7 @@
             lastAreaId = areaId;
             void persistSet(POE2_ZONE_KEY, areaId);
             void emit('poe2-zone', { areaId });
+            gearOnAreaChange();
           }
           for (const s of scenes) {
             campaignTimer.handleScene(s.scene, s.timeMs);

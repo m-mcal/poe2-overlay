@@ -257,7 +257,7 @@
       title={gear.source === 'pob' ? 'Re-read your saved Path of Building build' : 'Read your gear from your pathofexile2.com account page'}>
       {gear.sync.running || pobBusy ? 'Syncing…' : 'Sync gear'}
     </button>
-    {#if char.syncedAt}<span class="g-dim">synced {new Date(char.syncedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>{/if}
+    {#if char.syncedAt}<span class="g-dim" title={gear.source === 'account' ? 'Re-read from your account page every 5 minutes and after you change area' : 'Re-read whenever you save the build in Path of Building'}>synced {new Date(char.syncedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</span>{/if}
     <div class="g-score" title="Whole set, resistances counted up to the cap">
       <span class="g-score-val">{Math.round(setEval.value)}</span>
       <span class="g-dim">gear score</span>

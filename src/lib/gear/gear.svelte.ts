@@ -659,7 +659,28 @@ export async function autoSync(maxAgeMs = 15 * 60_000): Promise<void> {
   if (gear.source !== 'account' || !gear.sync.linked || gear.sync.running) return;
   const c = gear.characters[gear.active];
   if (c?.syncedAt && Date.now() - c.syncedAt < maxAgeMs) return;
+  // After a failure (site down, 502s) wait a couple of minutes before trying again.
+  if (Date.now() - lastAutoAttempt < 2 * 60_000) return;
+  lastAutoAttempt = Date.now();
   await syncFromAccount(false);
+}
+
+let lastAutoAttempt = 0;
+let accountTimer: ReturnType<typeof setInterval> | null = null;
+/** How often gear is re-read from the account page while that's the source. */
+export const ACCOUNT_SYNC_MS = 5 * 60_000;
+
+/** Keep gear fresh from the account page: every 5 minutes, and soon after
+ *  you change area (GGG's character page updates as you play). */
+export function startAccountWatch(): void {
+  if (accountTimer) return;
+  void autoSync(ACCOUNT_SYNC_MS);
+  accountTimer = setInterval(() => void autoSync(ACCOUNT_SYNC_MS), 60_000);
+}
+
+/** Call on every area change: re-read gear if the last read is over a minute old. */
+export function gearOnAreaChange(): void {
+  void autoSync(60_000);
 }
 
 // ── Path of Building watcher ────────────────────────────────────────────────
