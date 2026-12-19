@@ -10,6 +10,7 @@ import { checkOverviews, overviews } from '#lib/price/overviews.js';
 import { league, loadLeague } from '#lib/price/league.js';
 import { countByName, fetchPublicItems, RateLimited } from '#lib/publicStash.js';
 import { TradeServerError } from '#lib/price/tradeHttp.js';
+import { updateListings } from '#lib/selling.svelte.js';
 
 export interface Holdings {
   /** Item name (as poe.ninja names it) → count, from the last sync. */
@@ -288,6 +289,12 @@ export async function syncNow(manual = false): Promise<void> {
       .filter((it) => it.price && !isPlaceholderPrice(it.price.amount, it.price.currency))
       .map((it) => ({ name: it.name, count: it.count, amount: it.price!.amount, currency: it.price!.currency }));
     wealth.holdings.syncedAt = Date.now();
+    // Selling tab: the same listings, each checked against the market.
+    void updateListings(
+      wealth.league,
+      wealth.account,
+      items.filter((it) => it.price && !isPlaceholderPrice(it.price.amount, it.price.currency)),
+    );
     wealth.error = items.length ? '' : 'No public listings found for this account in this league yet.';
     await saveHoldings();
     await refreshPrices();

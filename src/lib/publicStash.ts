@@ -14,14 +14,38 @@ export interface PublicItem {
   price: { amount: number; currency: string } | null;
   /** True for rarity normal/magic/rare/unique gear rather than stackables. */
   gear: boolean;
+  /** The trade site's item JSON, kept so the Selling tab can price the exact item. */
+  item?: RawTradeItem;
+  /** When the listing was (re)indexed, ISO time. */
+  indexed?: string;
+}
+
+/** The parts of a trade2 fetch item that we read. */
+export interface RawTradeItem {
+  name: string;
+  typeLine: string;
+  baseType?: string;
+  stackSize?: number;
+  frameType: number;
+  ilvl?: number;
+  icon?: string;
+  identified?: boolean;
+  corrupted?: boolean;
+  properties?: { name: string; values: [string, number][] }[];
+  implicitMods?: string[];
+  explicitMods?: string[];
+  fracturedMods?: string[];
+  desecratedMods?: string[];
+  runeMods?: string[];
+  enchantMods?: string[];
 }
 
 interface SearchResult { id: string; result: string[]; total: number; error?: { message: string } }
 interface FetchResult {
   result: ({
     id: string;
-    listing: { price?: { amount: number; currency: string } };
-    item: { name: string; typeLine: string; baseType?: string; stackSize?: number; frameType: number };
+    listing: { price?: { amount: number; currency: string }; indexed?: string };
+    item: RawTradeItem;
   } | null)[];
 }
 
@@ -81,6 +105,8 @@ async function fetchIds(ids: string[], queryId: string): Promise<PublicItem[]> {
         count: it.stackSize ?? 1,
         price: x.listing.price ?? null,
         gear,
+        item: it,
+        indexed: x.listing.indexed,
       });
     }
   }
