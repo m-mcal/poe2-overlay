@@ -1552,6 +1552,55 @@ fn read_log_tail_blocking(path: &str, from_byte: u64) -> Result<LogTailResult, S
     Ok(LogTailResult { lines, file_size, next_offset: start + end as u64 })
 }
 
+#[derive(serde::Serialize)]
+struct LogGrepResult {
+    lines: Vec<String>,
+    /// Where the next scan should start: just past the last complete line.
+    next_offset: u64,
+}
+
+/// Every complete line from `from_byte` on that contains `needle`. Streams the
+/// file, so a first scan of a years-old Client.txt (hundreds of MB) is fine;
+/// only the matching lines cross to the webview. Used by the Maps tab to
+/// count every map instance since the league started.
+#[tauri::command]
+async fn grep_log(path: String, from_byte: u64, needle: String) -> Result<LogGrepResult, String> {
+    tauri::async_runtime::spawn_blocking(move || grep_log_blocking(&path, from_byte, &needle))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn grep_log_blocking(path: &str, from_byte: u64, needle: &str) -> Result<LogGrepResult, String> {
+    use std::fs::File;
+    use std::io::{BufRead, BufReader, Seek, SeekFrom};
+
+    let mut file = File::open(path).map_err(|e| e.to_string())?;
+    let size = file.metadata().map_err(|e| e.to_string())?.len();
+    // A file smaller than the saved offset was replaced: start over.
+    let start = if from_byte > size { 0 } else { from_byte };
+    file.seek(SeekFrom::Start(start)).map_err(|e| e.to_string())?;
+    let mut reader = BufReader::with_capacity(1 << 20, file);
+    let needle = needle.as_bytes();
+    let mut lines = Vec::new();
+    let mut offset = start;
+    let mut buf = Vec::with_capacity(512);
+    loop {
+        buf.clear();
+        let n = reader.read_until(b'\n', &mut buf).map_err(|e| e.to_string())?;
+        // Stop before a half-written last line; the next scan picks it up.
+        if n == 0 || buf.last() != Some(&b'\n') {
+            break;
+        }
+        offset += n as u64;
+        if !needle.is_empty() && buf.windows(needle.len()).any(|w| w == needle) {
+            let line = buf.strip_suffix(b"\n").unwrap_or(&buf);
+            let line = line.strip_suffix(b"\r").unwrap_or(line);
+            lines.push(String::from_utf8_lossy(line).into_owned());
+        }
+    }
+    Ok(LogGrepResult { lines, next_offset: offset })
+}
+
 /// Read an entire UTF-8 text file (used for importing GGG `.build` files).
 #[tauri::command]
 fn read_text_file(path: String) -> Result<String, String> {
@@ -2446,6 +2495,7 @@ pub fn run() {
             get_overlay_status,
             detect_log_file,
             read_log_tail,
+            grep_log,
             read_text_file,
             copy_text,
             list_build_files,

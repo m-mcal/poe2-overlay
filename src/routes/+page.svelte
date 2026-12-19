@@ -18,6 +18,8 @@
   import SellingTracker from '#lib/components/SellingTracker.svelte';
   import { entryVerdict, selling, startSelling } from '#lib/selling.svelte.js';
   import { followCharacter, gearOnAreaChange, recordItemText, startAccountWatch, startPobWatch } from '#lib/gear/gear.svelte.js';
+  import { scanMaps } from '#lib/maps.svelte.js';
+  import MapsTracker from '#lib/components/MapsTracker.svelte';
   import { startWealthSync, wealth } from '#lib/wealth.svelte.js';
   import { startRemnantWatch, toggleRemnantPrices } from '#lib/price/remnantScan.js';
   import PermanentRewards from '#lib/components/PermanentRewards.svelte';
@@ -172,6 +174,7 @@
     | 'wealth'
     | 'gear'
     | 'selling'
+    | 'maps'
     | 'rewards'
     | 'stash'
     | 'crafting'
@@ -188,7 +191,7 @@
   // guide (+ addons, which are game-agnostic) plus its own auto-split timer
   // (poe1CampaignTimer, driven by area-id act prefixes rather than PoE2's
   // scene-name table — see SpeedrunTimer.svelte for the gameMode branch).
-  const POE2_TABS: MainViewId[] = ['campaign', 'guide', 'stash', 'wealth', 'selling', 'gear', 'crafting', 'timer', 'build', 'addons'];
+  const POE2_TABS: MainViewId[] = ['campaign', 'guide', 'stash', 'wealth', 'selling', 'maps', 'gear', 'crafting', 'timer', 'build', 'addons'];
   const POE1_TABS: MainViewId[] = ['leveling', 'gems', 'tree', 'stash', 'timer', 'addons'];
   const visibleTabs = $derived<MainViewId[]>(gameMode.current === 'poe1' ? POE1_TABS : POE2_TABS);
   /** Listings whose price should change, for the Selling tab's badge. */
@@ -324,6 +327,11 @@
   let activeSettingsTab = $state<SettingsTabId>('hotkeys');
   let selectedLocale = $state<AppLocale>('en');
   let logFilePath = $state('');
+  // Maps tab: catch up on map runs from Client.txt once the log is known
+  // (later area changes rescan from the syncLog loop).
+  $effect(() => {
+    if (logFilePath && gameMode.current === 'poe2') void scanMaps(logFilePath);
+  });
   let logFileError = $state('');
   let autoDetecting = $state(false);
   let hotkeyBindings = $state<HotkeyBindings>(getDefaultHotkeyBindings());
@@ -1277,6 +1285,7 @@
             void persistSet(POE2_ZONE_KEY, areaId);
             void emit('poe2-zone', { areaId });
             gearOnAreaChange();
+            void scanMaps(polledPath);
           }
           for (const s of scenes) {
             campaignTimer.handleScene(s.scene, s.timeMs);
@@ -2921,6 +2930,15 @@
               type="button"
             >Selling{#if sellingToChange}<span class="tab-badge">{sellingToChange}</span>{/if}</button>
           {/if}
+          {#if visibleTabs.includes('maps')}
+            <button
+              class="view-tab"
+              class:active={mainView === 'maps'}
+              onclick={() => (mainView = 'maps')}
+              title="How many maps you have run this league"
+              type="button"
+            >Maps</button>
+          {/if}
           {#if visibleTabs.includes('crafting')}
             <button
               class="view-tab"
@@ -3013,7 +3031,7 @@
         <!-- Tab content -->
         <div
           class="view-content"
-          class:hide-scrollbar={mainView === 'guide' || mainView === 'wealth' || mainView === 'gear' || mainView === 'selling' || mainView === 'campaign' || mainView === 'rewards' || mainView === 'crafting' || mainView === 'leveling'}
+          class:hide-scrollbar={mainView === 'guide' || mainView === 'wealth' || mainView === 'gear' || mainView === 'selling' || mainView === 'maps' || mainView === 'campaign' || mainView === 'rewards' || mainView === 'crafting' || mainView === 'leveling'}
         >
           {#if mainView === 'campaign' && gameMode.current === 'poe2'}
             <div class="camp-wrap">
@@ -3039,6 +3057,8 @@
             <GearTracker />
           {:else if mainView === 'selling'}
             <SellingTracker />
+          {:else if mainView === 'maps'}
+            <MapsTracker />
           {:else if mainView === 'leveling'}
             <PoE1LevelingGuide />
           {:else if mainView === 'tree'}
