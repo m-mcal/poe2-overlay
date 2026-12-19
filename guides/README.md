@@ -124,3 +124,19 @@ result:
 - Guides are English-only for now.
 - The generated file (`src/lib/crafting.generated.ts`) is built from these YAML
   files — don't edit it directly.
+
+## Build guides (Guide tab)
+
+The **Guide** tab shows markdown build guides from `guides/builds/`. Each one
+must be listed in `guides/builds/index.json`:
+
+```json
+[
+  { "id": "plant-oracle", "title": "Plant Oracle (1.0)", "file": "plant-oracle.md" }
+]
+```
+
+The app fetches the list and the guides from GitHub every time the tab opens,
+so adding or editing a guide is just a push to `main` (no new app version).
+A guide must start with a `# ` heading; its `## ` headings fill the "Jump to
+section" menu. The guide picked in the tab also feeds the zone notes window.

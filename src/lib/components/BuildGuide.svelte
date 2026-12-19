@@ -1,24 +1,38 @@
 <script lang="ts">
-  // In-app build guide (Plant Oracle). The guide lives in this repo at
-  // guides/builds/plant-oracle.md and is fetched from GitHub on open, so a
-  // guide edit is just a push to main, no new app version needed. A copy is
-  // bundled as the offline fallback and the last good fetch is cached.
+  // In-app build guides. Each guide lives in this repo under guides/builds/
+  // (listed in guides/builds/index.json) and is fetched from GitHub on open,
+  // so a guide edit or a new guide is just a push to main, no new app version
+  // needed. Copies are bundled as the offline fallback and the last good fetch
+  // of each guide is cached. The picker remembers which guide you chose.
   import { onMount } from 'svelte';
   import { marked } from 'marked';
   import DOMPurify from 'dompurify';
   import { openUrl } from '@tauri-apps/plugin-opener';
   import { persistGet, persistSet } from '#lib/persist.js';
-  import bundled from '../../../guides/builds/plant-oracle.md?raw';
+  import {
+    BUNDLED_INDEX,
+    DEFAULT_GUIDE_ID,
+    SELECTED_GUIDE_KEY,
+    bundledGuide,
+    cacheKey,
+    cacheTsKey,
+    cachedIndex,
+    fetchGuide,
+    fetchIndex,
+    scrollKey,
+    type GuideInfo,
+  } from '#lib/buildGuides.js';
 
-  const REMOTE_URL = 'https://raw.githubusercontent.com/m-mcal/poe2-overlay/main/guides/builds/plant-oracle.md';
-  const CACHE_KEY = 'POE2OVERLAY_GUIDE_PLANT_ORACLE_V1';
-  const CACHE_TS_KEY = 'POE2OVERLAY_GUIDE_PLANT_ORACLE_TS_V1';
-  const SCROLL_KEY = 'POE2OVERLAY_GUIDE_PLANT_ORACLE_SCROLL_V1';
-
-  let source = $state<string>(bundled);
+  let guides = $state<GuideInfo[]>(BUNDLED_INDEX);
+  let selectedId = $state<string>(DEFAULT_GUIDE_ID);
+  let source = $state<string>(bundledGuide(BUNDLED_INDEX[0]?.file ?? '') ?? '');
   let fetchedAt = $state<number | null>(null);
   let status = $state<'idle' | 'loading' | 'error'>('idle');
   let body: HTMLDivElement | undefined = $state();
+  let jumpSel: HTMLSelectElement | undefined = $state();
+  let loadSeq = 0;
+
+  const current = $derived(guides.find((g) => g.id === selectedId) ?? guides[0]);
 
   const html = $derived(DOMPurify.sanitize(marked.parse(source, { async: false, gfm: true }) as string));
 
@@ -27,20 +41,52 @@
   );
 
   async function refresh() {
+    const g = current;
+    if (!g) return;
+    const seq = loadSeq;
     status = 'loading';
     try {
-      const res = await fetch(`${REMOTE_URL}?t=${Date.now()}`, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const text = await res.text();
-      if (!text.startsWith('#')) throw new Error('unexpected content');
+      const text = await fetchGuide(g);
+      if (seq !== loadSeq) return;
       source = text;
       fetchedAt = Date.now();
       status = 'idle';
-      await persistSet(CACHE_KEY, text);
-      await persistSet(CACHE_TS_KEY, String(fetchedAt));
     } catch {
-      status = 'error';
+      if (seq === loadSeq) status = 'error';
     }
+  }
+
+  // Show a guide from cache (or the bundled copy) straight away, restore where
+  // you were in it, then fetch the latest.
+  async function load(id: string) {
+    const seq = ++loadSeq;
+    const g = guides.find((x) => x.id === id) ?? guides[0];
+    if (!g) return;
+    selectedId = g.id;
+    const [cached, ts, scroll] = await Promise.all([
+      persistGet(cacheKey(g.id)),
+      persistGet(cacheTsKey(g.id)),
+      persistGet(scrollKey(g.id)),
+    ]);
+    if (seq !== loadSeq) return;
+    if (cached && cached.startsWith('#')) {
+      source = cached;
+      fetchedAt = ts ? Number(ts) : null;
+    } else {
+      source = bundledGuide(g.file) ?? `# ${g.title}\n\nLoading…`;
+      fetchedAt = null;
+    }
+    if (jumpSel) jumpSel.selectedIndex = 0;
+    requestAnimationFrame(() => {
+      if (body) body.scrollTop = scroll ? Number(scroll) : 0;
+    });
+    await refresh();
+  }
+
+  async function pick(id: string) {
+    if (id === selectedId) return;
+    await persistSet(SELECTED_GUIDE_KEY, id);
+    await load(id);
   }
 
   function jump(i: number) {
@@ -67,31 +113,39 @@
 
   onMount(() => {
     (async () => {
-      const [cached, ts] = await Promise.all([persistGet(CACHE_KEY), persistGet(CACHE_TS_KEY)]);
-      if (cached) {
-        source = cached;
-        fetchedAt = ts ? Number(ts) : null;
-      }
-      const scroll = await persistGet(SCROLL_KEY);
-      requestAnimationFrame(() => {
-        if (body && scroll) body.scrollTop = Number(scroll);
-      });
-      await refresh();
+      guides = await cachedIndex();
+      const saved = (await persistGet(SELECTED_GUIDE_KEY)) || DEFAULT_GUIDE_ID;
+      const loading = load(saved);
+      // Pick up guides added since the last open.
+      const fresh = await fetchIndex();
+      if (fresh) guides = fresh;
+      await loading;
     })();
   });
 
   let scrollTimer: ReturnType<typeof setTimeout> | undefined;
   function onScroll() {
     clearTimeout(scrollTimer);
+    const id = selectedId;
     scrollTimer = setTimeout(() => {
-      if (body) void persistSet(SCROLL_KEY, String(Math.round(body.scrollTop)));
+      if (body) void persistSet(scrollKey(id), String(Math.round(body.scrollTop)));
     }, 400);
   }
 </script>
 
 <div class="build-guide">
   <div class="bg-toolbar">
-    <select onchange={(e) => jump(Number((e.target as HTMLSelectElement).value))}>
+    <select
+      class="bg-guide"
+      title="Choose a guide"
+      value={selectedId}
+      onchange={(e) => void pick((e.target as HTMLSelectElement).value)}
+    >
+      {#each guides as g (g.id)}
+        <option value={g.id}>{g.title}</option>
+      {/each}
+    </select>
+    <select bind:this={jumpSel} onchange={(e) => jump(Number((e.target as HTMLSelectElement).value))}>
       <option value="" disabled selected>Jump to section…</option>
       {#each sections as s (s.i)}
         <option value={s.i}>{s.title}</option>
@@ -132,6 +186,12 @@
     border-radius: 4px;
     padding: 3px 6px;
     font-size: 10px;
+  }
+  .bg-toolbar select.bg-guide {
+    flex: 0 1 auto;
+    max-width: 220px;
+    font-weight: 600;
+    border-color: color-mix(in srgb, var(--c-accent) 55%, transparent);
   }
   .bg-status {
     margin-left: auto;
