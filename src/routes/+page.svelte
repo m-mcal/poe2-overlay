@@ -214,6 +214,20 @@
 
   let error = $state('');
   let showSettings = $state(false);
+
+  // "Open without the game": show the tabs (Wealth, Gear, Guide…) while PoE2 is
+  // closed instead of the waiting screen. Remembered once chosen.
+  const OPEN_WITHOUT_GAME_KEY = 'POE2OVERLAY_OPEN_WITHOUT_GAME_V1';
+  let openWithoutGame = $state(false);
+  void persistGet(OPEN_WITHOUT_GAME_KEY).then((v) => { if (v === '1') openWithoutGame = true; });
+  function setOpenWithoutGame(on: boolean) {
+    openWithoutGame = on;
+    void persistSet(OPEN_WITHOUT_GAME_KEY, on ? '1' : '0');
+  }
+  /** The game is closed but the tabs are showing: act like a normal window. */
+  const offlineWindow = $derived(
+    !overlayState.gameRunning && !overlayState.standalone && openWithoutGame,
+  );
   let mainView = $state<ViewId>('campaign');
 
   // Account status is only fetched when the tab is actually opened — it makes
@@ -949,6 +963,13 @@
     document.documentElement.classList.toggle('ec-opaque', !overlayState.transparent);
   });
 
+  // Over the game the window stays on top; with the game closed it behaves like
+  // a normal window so it doesn't sit over the browser or desktop.
+  $effect(() => {
+    const onTop = !offlineWindow;
+    void getCurrentWindow().setAlwaysOnTop(onTop).catch(() => {});
+  });
+
   // PoB build state
   let pobBuild = $state<PobBuild | null>(null);
 
@@ -1546,7 +1567,7 @@
       return await run();
     } finally {
       try {
-        await win.setAlwaysOnTop(true);
+        await win.setAlwaysOnTop(!offlineWindow);
         await win.setFocus();
       } catch { /* best effort */ }
     }
@@ -2814,7 +2835,7 @@
           </div>
         </div>
       </div>
-    {:else if !overlayState.gameRunning && !overlayState.standalone}
+    {:else if !overlayState.gameRunning && !overlayState.standalone && !openWithoutGame}
       <!-- Waiting for the active game (Windows only — standalone platforms skip this) -->
       <div class="waiting-screen">
         <div class="waiting-spinner" aria-hidden="true"></div>
@@ -2825,14 +2846,23 @@
           {m.waiting_title({ game: gameMode.current === 'poe1' ? 'Path of Exile' : 'Path of Exile 2' })}
         </p>
         <p class="waiting-sub">{m.waiting_sub()}</p>
+        <button class="btn btn-primary" onclick={() => setOpenWithoutGame(true)}>Open without the game</button>
+        <p class="waiting-sub">Wealth, Gear, Guide and the other tabs work with the game closed. The overlay still attaches when you launch it.</p>
         <button class="btn btn-ghost" onclick={() => (showSettings = true)}>{m.action_settings()}</button>
         {#if error}
           <p class="error-bar" style="margin-top:12px">{error}</p>
         {/if}
       </div>
     {:else}
-      <!-- Main content (game is running) -->
+      <!-- Main content (game is running, or opened without the game) -->
       <div class="view-wrapper">
+        {#if offlineWindow}
+          <div class="offline-bar">
+            <span class="offline-bar-text">Path of Exile 2 isn't running. The overlay attaches when you launch it.</span>
+            <button class="offline-bar-btn" type="button" onclick={() => setOpenWithoutGame(false)}
+              title="Show the waiting screen while the game is closed">Wait for game</button>
+          </div>
+        {/if}
         <!-- Tab nav -->
         <div class="view-tabs">
           {#if visibleTabs.includes('campaign')}
@@ -4318,6 +4348,34 @@
     background: color-mix(in srgb, var(--c-red-deep) 55%, var(--c-bg));
     border-radius: var(--radius);
     border: 1px solid color-mix(in srgb, var(--c-red) 42%, transparent);
+  }
+
+  /* ── Opened without the game ────────────────────────────────── */
+  .offline-bar {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 3px 8px;
+    font-size: 9px;
+    color: color-mix(in srgb, var(--c-accent) 25%, #d8d2ca 75%);
+    border-bottom: 1px solid color-mix(in srgb, var(--c-accent) 18%, transparent);
+  }
+
+  .offline-bar-text {
+    color: color-mix(in srgb, var(--c-accent) 25%, #d8d2ca 75%);
+  }
+
+  .offline-bar-btn {
+    flex-shrink: 0;
+    background: none;
+    border: 1px solid color-mix(in srgb, var(--c-accent) 30%, transparent);
+    border-radius: var(--radius);
+    color: color-mix(in srgb, var(--c-accent) 85%, #fff 15%);
+    font-size: 9px;
+    padding: 1px 6px;
+    cursor: pointer;
   }
 
   /* ── Waiting screen ─────────────────────────────────────────── */
