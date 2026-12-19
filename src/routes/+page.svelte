@@ -15,8 +15,10 @@
   import ChatCommandBar from '#lib/components/ChatCommandBar.svelte';
   import { chatButtons, loadChatButtons, setChatButtonsEnabled } from '#lib/chatCommands.svelte.js';
   import GearTracker from '#lib/components/GearTracker.svelte';
+  import SellingTracker from '#lib/components/SellingTracker.svelte';
+  import { entryVerdict, selling, startSelling } from '#lib/selling.svelte.js';
   import { followCharacter, gearOnAreaChange, recordItemText, startAccountWatch, startPobWatch } from '#lib/gear/gear.svelte.js';
-  import { startWealthSync } from '#lib/wealth.svelte.js';
+  import { startWealthSync, wealth } from '#lib/wealth.svelte.js';
   import { startRemnantWatch, toggleRemnantPrices } from '#lib/price/remnantScan.js';
   import PermanentRewards from '#lib/components/PermanentRewards.svelte';
   import StashRegex from '#lib/components/StashRegex.svelte';
@@ -169,6 +171,7 @@
     | 'guide'
     | 'wealth'
     | 'gear'
+    | 'selling'
     | 'rewards'
     | 'stash'
     | 'crafting'
@@ -185,9 +188,14 @@
   // guide (+ addons, which are game-agnostic) plus its own auto-split timer
   // (poe1CampaignTimer, driven by area-id act prefixes rather than PoE2's
   // scene-name table — see SpeedrunTimer.svelte for the gameMode branch).
-  const POE2_TABS: MainViewId[] = ['campaign', 'guide', 'rewards', 'stash', 'wealth', 'gear', 'crafting', 'timer', 'build', 'addons'];
+  const POE2_TABS: MainViewId[] = ['campaign', 'guide', 'rewards', 'stash', 'wealth', 'selling', 'gear', 'crafting', 'timer', 'build', 'addons'];
   const POE1_TABS: MainViewId[] = ['leveling', 'gems', 'tree', 'stash', 'timer', 'addons'];
   const visibleTabs = $derived<MainViewId[]>(gameMode.current === 'poe1' ? POE1_TABS : POE2_TABS);
+  /** Listings whose price should change, for the Selling tab's badge. */
+  const sellingToChange = $derived.by(() => {
+    void selling.tick;
+    return selling.entries.filter((e) => ['lower', 'raise'].includes(entryVerdict(e).advice)).length;
+  });
 
   // Per-game so switching the footer game switch doesn't clobber the other
   // game's saved log path. EXILECOMPASS_LOG_FILE_PATH_V1 (no game) is the old
@@ -1121,7 +1129,8 @@
 
     // Wealth tab: keep syncing public stash tabs and logging daily in the
     // background, not only while the tab is open.
-    void startWealthSync();
+    // Selling tab: re-check listed prices in the background too.
+    void startWealthSync().then(() => startSelling(wealth.league));
     // Gear tab: pick up the character whenever Path of Building saves it.
     startPobWatch();
     // ...or re-read it from the account page every few minutes and after area changes.
@@ -2940,6 +2949,17 @@
               type="button"
             >Gear</button>
           {/if}
+          {#if visibleTabs.includes('selling')}
+            <button
+              class="view-tab"
+              class:active={mainView === 'selling'}
+              onclick={() => (mainView = 'selling')}
+              title={sellingToChange
+                ? `${sellingToChange} listed price${sellingToChange === 1 ? '' : 's'} to change`
+                : 'What you have listed, and whether each price is right'}
+              type="button"
+            >Selling{#if sellingToChange}<span class="tab-badge">{sellingToChange}</span>{/if}</button>
+          {/if}
           {#if visibleTabs.includes('crafting')}
             <button
               class="view-tab"
@@ -3032,7 +3052,7 @@
         <!-- Tab content -->
         <div
           class="view-content"
-          class:hide-scrollbar={mainView === 'guide' || mainView === 'wealth' || mainView === 'gear' || mainView === 'campaign' || mainView === 'rewards' || mainView === 'crafting' || mainView === 'leveling'}
+          class:hide-scrollbar={mainView === 'guide' || mainView === 'wealth' || mainView === 'gear' || mainView === 'selling' || mainView === 'campaign' || mainView === 'rewards' || mainView === 'crafting' || mainView === 'leveling'}
         >
           {#if mainView === 'campaign'}
             <CampaignGuide />
@@ -3042,6 +3062,8 @@
             <WealthTracker />
           {:else if mainView === 'gear'}
             <GearTracker />
+          {:else if mainView === 'selling'}
+            <SellingTracker />
           {:else if mainView === 'leveling'}
             <PoE1LevelingGuide />
           {:else if mainView === 'tree'}
@@ -4222,6 +4244,19 @@
     flex-shrink: 0;
   }
 
+  .tab-badge {
+    display: inline-block;
+    margin-left: 4px;
+    min-width: 12px;
+    padding: 0 3px;
+    border-radius: 6px;
+    background: var(--c-accent);
+    color: var(--c-bg);
+    font-size: 8px;
+    line-height: 12px;
+    letter-spacing: 0;
+    text-align: center;
+  }
   .view-tab {
     flex: 1;
     height: 30px;

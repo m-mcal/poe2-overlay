@@ -15,7 +15,7 @@
   import { checkOverviews } from '#lib/price/overviews.js';
   import {
     applySearchDefaults, displayAmount, groupListings, isExchangeItem, likelyPriceFixed, ninjaEstimate,
-    suggestedPrice, autoCurrency, type GroupedListing, type Listing, type NinjaEstimate,
+    suggestedPrice, autoCurrency, applyDps, type GroupedListing, type Listing, type NinjaEstimate,
   } from '#lib/price/pricing.js';
   import { TradeServerError } from '#lib/price/tradeHttp.js';
   import type { Item, ItemMod, Toggleable, MinMax } from '#lib/price/types.js';
@@ -35,21 +35,6 @@
   let currentLeague = $state('');
   let lastText = '';
   let waitTimer: ReturnType<typeof setInterval> | undefined;
-
-  const round2 = (n: number) => Math.round(n * 100) / 100;
-
-  // Qutm's parser stores per-second weapon damage as per-hit averages;
-  // multiply by attacks per second and add a combined DPS filter.
-  function applyDps(it: Item): Item {
-    const ef = it.EquipmentFilters.filters;
-    if (!ef.pdps && !ef.edps) return it;
-    const aps = ef.aps?.value.min ?? 0;
-    if (ef.pdps) ef.pdps.value.min = round2((ef.pdps.value.min ?? 0) * aps);
-    if (ef.edps) ef.edps.value.min = round2((ef.edps.value.min ?? 0) * aps);
-    const dps = (ef.pdps?.value.min ?? 0) + (ef.edps?.value.min ?? 0);
-    ef.dps = { value: { min: round2(dps) }, disabled: true };
-    return it;
-  }
 
   async function handleText(text: string) {
     if (!text || text === lastText) return;

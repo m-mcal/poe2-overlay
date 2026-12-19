@@ -107,6 +107,23 @@ export function isExchangeItem(item: Item): boolean {
   return !!name && item.TypeFilters.filters.rarity?.value !== 'Unique' && !!overviews[name] && !overviews[name].base;
 }
 
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Qutm's parser stores weapon damage as per-hit averages; multiply by attacks
+ * per second and add a combined DPS filter (off by default).
+ */
+export function applyDps(it: Item): Item {
+  const ef = it.EquipmentFilters.filters;
+  if (!ef.pdps && !ef.edps) return it;
+  const aps = ef.aps?.value.min ?? 0;
+  if (ef.pdps) ef.pdps.value.min = round2((ef.pdps.value.min ?? 0) * aps);
+  if (ef.edps) ef.edps.value.min = round2((ef.edps.value.min ?? 0) * aps);
+  const dps = (ef.pdps?.value.min ?? 0) + (ef.edps?.value.min ?? 0);
+  ef.dps = { value: { min: round2(dps) }, disabled: true };
+  return it;
+}
+
 // ---- search defaults (EE2's default preset) ----
 
 const RES_ELEMENTS: Record<string, { ele: number; chaos: boolean }> = {
