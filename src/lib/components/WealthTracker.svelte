@@ -6,7 +6,7 @@
   import CurrencyHistory from './CurrencyHistory.svelte';
   import {
     divineInEx, logNow, logToCsv, refreshPrices, valueItems, removeSnapshot, setAccount, setExtraDiv,
-    startWealthSync, syncNow, totalDiv, wealth,
+    startWealthSync, syncNow, totalDiv, wealth, type WealthEvent,
   } from '#lib/wealth.svelte.js';
 
   let unit = $state<'div' | 'ex'>('div');
@@ -118,8 +118,23 @@
     const pts = points.map((p, i) => ({ x: x(p.t), y: y(vals[i]), v: vals[i], t: p.t, div: p.div }));
     const line = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
     const area = `${pts[0].x.toFixed(1)},${H - PAD.b} ${line} ${pts[pts.length - 1].x.toFixed(1)},${H - PAD.b}`;
-    return { pts, line, area, lo, hi, t0, t1 };
+    // Gear put on and stash in/outflows, as markers along the time axis.
+    const marks = wealth.events
+      .filter((e) => e.t >= t0 && e.t <= t1 + 60e3)
+      .map((e) => ({ x: x(Math.min(e.t, t1)), e }));
+    return { pts, line, area, lo, hi, t0, t1, marks };
   });
+
+  /** Worth change over the 2 hours up to an event, from the chart points. */
+  function dipBefore(t: number): number | null {
+    const all = [...wealth.series.map(([pt, div]) => ({ t: pt, div })), ...wealth.log.map((s) => ({ t: s.t, div: s.div }))]
+      .sort((a, b) => a.t - b.t);
+    const before = [...all].reverse().find((p) => p.t <= t - 2 * 3600e3) ?? all.find((p) => p.t <= t);
+    const after = [...all].reverse().find((p) => p.t <= t + 15 * 60e3);
+    return before && after && after.t > before.t ? after.div - before.div : null;
+  }
+  const markClass = (e: WealthEvent) => (e.kind === 'gear' ? 'gear' : (e.div ?? 0) < 0 ? 'out' : 'in');
+  let hoverMarks = $state<WealthEvent[]>([]);
 
   function onMove(e: MouseEvent) {
     if (!chart || !svgEl) return;
@@ -130,6 +145,9 @@
       if (Math.abs(chart.pts[i].x - mx) < Math.abs(chart.pts[best].x - mx)) best = i;
     }
     hover = best;
+    // Markers under the mouse win over the line point; ones that sit close
+    // together (a buy and the gear put on minutes later) show together.
+    hoverMarks = chart.marks.filter((m) => Math.abs(m.x - mx) <= 6).map((m) => m.e);
   }
   const hovered = $derived(chart && hover !== null ? chart.pts[Math.min(hover, chart.pts.length - 1)] : null);
   const axisVal = (v: number) => (unit === 'ex' ? fmt(v / (divEx || 1)) : fmt(v));
@@ -206,7 +224,7 @@
           preserveAspectRatio="none"
           bind:this={svgEl}
           onmousemove={onMove}
-          onmouseleave={() => (hover = null)}
+          onmouseleave={() => { hover = null; hoverMarks = []; }}
           role="img"
           aria-label="Account worth over time"
         >
@@ -230,7 +248,26 @@
         <span class="w-ax w-ax-bottom">{axisVal(chart.lo)}</span>
         <span class="w-ax w-ax-left">{axisTime(chart.t0)}</span>
         <span class="w-ax w-ax-right">{axisTime(chart.t1)}</span>
-        {#if hovered}
+        {#each chart.marks as m, i (i)}
+          <span class="w-mark {markClass(m.e)}" class:hot={hoverMarks.includes(m.e)} style="left: {(m.x / W) * 100}%">
+            <span class="w-mark-glyph">{m.e.kind === 'gear' ? '◆' : (m.e.div ?? 0) < 0 ? '▼' : '▲'}</span>
+          </span>
+        {/each}
+        {#if hoverMarks.length}
+          {@const mx = chart.marks.find((m) => m.e === hoverMarks[0])?.x ?? W / 2}
+          <div class="w-tip w-tip-event" style="left: {Math.min(Math.max((mx / W) * 100, 25), 75)}%">
+            {#each hoverMarks as ev, k (k)}
+              <div class:w-tip-sep={k > 0}><b>{ev.title}</b> · {when(ev.t)}</div>
+              {#each ev.lines.slice(0, 5) as l, i (i)}
+                <div class="w-tip-line"><span>{l.text}</span>{#if l.div}<span class="num">{ev.kind === 'stash' ? fmtDelta(l.div) : `~${fmt(l.div)}`}</span>{/if}</div>
+              {/each}
+              {#if ev.kind === 'gear'}
+                {@const d = dipBefore(ev.t)}
+                {#if d !== null}<div class="w-tip-line w-dim">Worth in the 2h before: <b class:up={d >= 0} class:down={d < 0}>{fmtDelta(d)}</b></div>{/if}
+              {/if}
+            {/each}
+          </div>
+        {:else if hovered}
           <span class="w-tip" style="left: {Math.min(Math.max((hovered.x / W) * 100, 12), 88)}%">
             <b>{fmt(hovered.div)}</b> · {when(hovered.t)}
           </span>
@@ -280,6 +317,30 @@
       </table>
       {#if askingTotal}<p class="w-dim w-note">Includes {fmt(askingTotal)} of items for sale, valued at your asking prices.</p>{/if}
       {#if unpriced}<p class="w-dim w-note">{unpriced} item{unpriced === 1 ? '' : 's'} without a poe.ninja price {unpriced === 1 ? 'is' : 'are'} not counted.</p>{/if}
+
+      {#if wealth.events.length}
+        <div class="w-log-head">
+          <span>What changed ({wealth.events.length})</span>
+          <span class="w-dim"><span class="w-key gear">◆</span> new gear <span class="w-key out">▼</span> out <span class="w-key in">▲</span> in</span>
+        </div>
+        <ul class="w-events">
+          {#each [...wealth.events].reverse().slice(0, 30) as e, i (i)}
+            {@const d = e.kind === 'gear' ? dipBefore(e.t) : null}
+            <li>
+              <div class="w-ev-head">
+                <span class="w-key {markClass(e)}">{e.kind === 'gear' ? '◆' : (e.div ?? 0) < 0 ? '▼' : '▲'}</span>
+                <span class="w-ev-title">{e.title}</span>
+                <span class="w-dim">{when(e.t)}</span>
+                {#if e.kind === 'stash' && e.div}<b class="num" class:up={e.div >= 0} class:down={e.div < 0}>{fmtDelta(e.div)}</b>{/if}
+              </div>
+              {#each e.lines.slice(0, 4) as l, j (j)}
+                <div class="w-ev-line w-dim">{l.text}{#if l.div && e.kind === 'gear'}&nbsp;· ~{fmt(l.div)}{/if}</div>
+              {/each}
+              {#if d !== null && d < 0}<div class="w-ev-line w-dim">Worth dropped {fmt(-d)} in the 2h before: likely the price paid.</div>{/if}
+            </li>
+          {/each}
+        </ul>
+      {/if}
 
       {#if log.length}
         <div class="w-log-head">
@@ -624,6 +685,98 @@
     grid-template-columns: 1fr auto 20px;
     gap: 8px;
     padding: 1px 0;
+  }
+  .w-mark {
+    position: absolute;
+    top: 18px;
+    bottom: 16px;
+    width: 0;
+    border-left: 1px dashed color-mix(in srgb, var(--mk) 45%, transparent);
+    pointer-events: none;
+  }
+  .w-mark.hot {
+    border-left-style: solid;
+    border-left-color: var(--mk);
+  }
+  .w-mark-glyph {
+    position: absolute;
+    bottom: -3px;
+    left: -4px;
+    width: 8px;
+    text-align: center;
+    font-size: 8px;
+    line-height: 1;
+    color: var(--mk);
+  }
+  .w-mark.gear,
+  .w-key.gear {
+    --mk: var(--c-info);
+    color: var(--c-info);
+  }
+  .w-mark.out,
+  .w-key.out {
+    --mk: var(--c-red-bright);
+    color: var(--c-red-bright);
+  }
+  .w-mark.in,
+  .w-key.in {
+    --mk: var(--c-success);
+    color: var(--c-success);
+  }
+  .w-mark-glyph {
+    color: inherit;
+  }
+  /* New gear sits on top, stash moves at the bottom, so both show when close. */
+  .w-mark.gear .w-mark-glyph {
+    bottom: auto;
+    top: -5px;
+  }
+  .w-tip-sep {
+    margin-top: 4px;
+    padding-top: 3px;
+    border-top: 1px solid var(--c-muted);
+  }
+  .w-tip-event {
+    white-space: normal;
+    width: max-content;
+    max-width: 260px;
+    z-index: 2;
+    line-height: 1.4;
+  }
+  .w-tip-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .w-events {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0;
+  }
+  .w-events li {
+    padding: 3px 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--c-muted) 60%, transparent);
+  }
+  .w-ev-head {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .w-ev-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .w-ev-line {
+    padding-left: 14px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .w-key {
+    font-size: 8px;
   }
   .w-hint {
     color: var(--c-accent);

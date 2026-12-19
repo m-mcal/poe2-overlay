@@ -9,9 +9,9 @@ import { campaignProgress } from '#lib/campaignProgress.svelte.js';
 import { importBuild, resolveCode, zlibInflate } from '#lib/pob.js';
 import { league, loadLeague } from '#lib/price/league.js';
 import { checkOverviews, overviews } from '#lib/price/overviews.js';
-import { currencyDiv, divineInEx, totalDiv, wealth } from '#lib/wealth.svelte.js';
+import { addWealthEvent, currencyDiv, divineInEx, priceDiv, totalDiv, wealth } from '#lib/wealth.svelte.js';
 import {
-  classForBase, fromPobItem, fromTradeItem, GEAR_SLOTS, loadBaseClasses, parseGameItem,
+  classForBase, fromPobItem, fromTradeItem, GEAR_SLOT_LABEL, GEAR_SLOTS, loadBaseClasses, parseGameItem,
   type GearItem, type GearSlot, type TradeItem,
 } from './items.js';
 import { presetById, type BuildProfile } from './profiles.js';
@@ -255,6 +255,44 @@ export async function loadUniqueIcons(): Promise<void> {
   gear.iconTick++;
 }
 
+/** Same item, wherever it sits (a ring moved to the other hand isn't new).
+ *  Name + base only: PoB and the account page word mods differently. */
+const itemKey = (it: GearItem) => `${it.name}|${it.base}`;
+
+/** Items in `next` that weren't anywhere in `prev`. None when `prev` is empty
+ *  (first read of a character), so a fresh sync doesn't flood the chart. */
+export function newlyEquipped(
+  prev: Partial<Record<GearSlot, GearItem>>,
+  next: Partial<Record<GearSlot, GearItem>>,
+): GearItem[] {
+  const old = Object.values(prev).filter(Boolean) as GearItem[];
+  if (!old.length) return [];
+  const had = new Set(old.map(itemKey));
+  return GEAR_SLOTS.map((s) => next[s]).filter((it): it is GearItem => !!it && !had.has(itemKey(it)));
+}
+
+/** Mark new gear on the Wealth chart, so a dip next to it can be read as a purchase. */
+function noteNewGear(prev: Partial<Record<GearSlot, GearItem>>, next: Partial<Record<GearSlot, GearItem>>) {
+  const fresh = newlyEquipped(prev, next);
+  if (!fresh.length) return;
+  const lines = fresh.map((it) => {
+    const replaced = prev[it.slot];
+    const price = it.rarity === 'Unique' ? priceDiv(it.name) ?? undefined : undefined;
+    return {
+      text: `${GEAR_SLOT_LABEL[it.slot]}: ${it.name}${it.name !== it.base ? ` (${it.base})` : ''}${replaced ? `, replaced ${replaced.name}` : ''}`,
+      div: price,
+    };
+  });
+  const priced = lines.filter((l) => l.div !== undefined);
+  void addWealthEvent({
+    t: Date.now(),
+    kind: 'gear',
+    title: fresh.length === 1 ? `New gear: ${fresh[0].name}` : `New gear: ${fresh.length} pieces`,
+    lines,
+    div: priced.length ? priced.reduce((s, l) => s + (l.div ?? 0), 0) : undefined,
+  });
+}
+
 function onGearChanged() {
   logProgress();
   gear.scan.plan = null;
@@ -270,6 +308,7 @@ export function recordItemText(text: string, slot?: GearSlot): GearItem | null {
   }
   const c = activeChar();
   if (!slot && it.slot === 'ring1' && c.set.ring1 && !c.set.ring2) it = { ...it, slot: 'ring2' };
+  noteNewGear({ ...c.set }, { ...c.set, [it.slot]: it });
   c.set[it.slot] = it;
   gear.message = `Recorded ${it.name} as ${it.slot}.`;
   onGearChanged();
@@ -343,6 +382,7 @@ export async function importPob(input: string, opts: { gear?: boolean; file?: st
     return;
   }
   if (!Object.keys(items).length) throw new Error('No equipped items found in that PoB code');
+  noteNewGear($state.snapshot(c.set) as Partial<Record<GearSlot, GearItem>>, items);
   c.set = items;
   c.base.level = build.level || c.base.level;
   gear.message = `Imported ${Object.keys(items).length} items from PoB (level ${build.level}).`;
@@ -686,6 +726,7 @@ function applyAccountGear(id: string, got: ReturnType<typeof gearFromAccount>) {
   }
   const c = activeChar();
   c.accountId = id;
+  noteNewGear($state.snapshot(c.set) as Partial<Record<GearSlot, GearItem>>, got.items);
   c.set = got.items;
   if (got.level) c.base.level = got.level;
   if (c.baseSource === 'default' || c.baseSource === 'campaign') {
