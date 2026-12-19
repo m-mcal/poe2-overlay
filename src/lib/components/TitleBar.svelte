@@ -11,9 +11,12 @@
     /** 'idle' | 'busy' | 'ready' (update waiting) | 'latest' (just checked, none) */
     updateState?: 'idle' | 'busy' | 'ready' | 'latest';
     updateTitle?: string;
+    /** Green light when the game window is found; grey while it's closed. */
+    gameDetected?: boolean;
+    gameName?: string;
   }
 
-  let { title = 'PoE2 Overlay', extra, controlsLeft, onUpdate, updateState = 'idle', updateTitle = 'Update now' }: Props = $props();
+  let { title = 'PoE2 Overlay', extra, controlsLeft, onUpdate, updateState = 'idle', updateTitle = 'Update now', gameDetected, gameName = 'Path of Exile 2' }: Props = $props();
 
   // Wordmark: render the "Exile" half bone-white, keep "Compass" red. Falls back
   // to the plain red title for any name that doesn't end in "Compass".
@@ -31,6 +34,18 @@
   <div class="titlebar-left">
     <span class="brand-mark" aria-hidden="true"></span>
     <span class="app-title">{#if wordmark.lead}<span class="title-lead">{wordmark.lead}</span>{/if}{wordmark.rest}</span>
+    {#if gameDetected !== undefined}
+      <span
+        class="game-light"
+        class:on={gameDetected}
+        title={gameDetected ? `${gameName} is running` : `${gameName} isn't running`}
+        aria-label={gameDetected ? `${gameName} is running` : `${gameName} isn't running`}
+        role="status"
+      >
+        <span class="game-dot" aria-hidden="true"></span>
+        {#if gameDetected}<span class="game-label">In game</span>{/if}
+      </span>
+    {/if}
   </div>
 
   {#if extra}
@@ -94,6 +109,29 @@
     user-select: none;
     -webkit-user-select: none;
     flex-shrink: 0;
+  }
+
+  .game-light {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: 4px;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #4ade80;
+  }
+
+  .game-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--c-accent) 30%, transparent);
+  }
+
+  .game-light.on .game-dot {
+    background: #4ade80;
+    box-shadow: 0 0 6px #4ade80;
   }
 
   .titlebar-left {
