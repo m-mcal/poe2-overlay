@@ -392,7 +392,7 @@ Entangle is your main skill the whole way. Thunderstorm, Thrashing Vines and Bon
 
 ### Maps
 
-Same gems. Screamcatcher is the cheap unique staff. On bosses, stand in Sigil of Power and cast one Thrashing Vines, then three Entangles per Vines.
+Early maps use the Acts 5-6 gems plus Rapid Casting II, Vulnerability and Sigil of Power. When your character sheet reaches 130 Spirit, drop Ravenous Swarm and Attrition for Mana Remnants and Raxx’s Cast on Critical setup. The full gem tables for each stage are in **Mapping stages**, higher up this guide (pick it in the jump menu). Screamcatcher is the cheap unique staff. On bosses, stand in Sigil of Power and cast one Thrashing Vines, then three Entangles per Vines.
 
 **Weapons while levelling:** a staff, or a wand and focus, with + levels to physical or all spells. In 1.0 staves top out at +4 to all spells (was +6), wands at +3 and a focus at +1. Then look for spell damage, damage as extra lightning, cast speed, life, and whichever resistance the next boss needs. A Voltaic Staff (Lightning Bolt) helps on early bosses.
 
