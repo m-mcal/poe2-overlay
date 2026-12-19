@@ -188,7 +188,7 @@
   // guide (+ addons, which are game-agnostic) plus its own auto-split timer
   // (poe1CampaignTimer, driven by area-id act prefixes rather than PoE2's
   // scene-name table — see SpeedrunTimer.svelte for the gameMode branch).
-  const POE2_TABS: MainViewId[] = ['campaign', 'guide', 'rewards', 'stash', 'wealth', 'selling', 'gear', 'crafting', 'timer', 'build', 'addons'];
+  const POE2_TABS: MainViewId[] = ['campaign', 'guide', 'stash', 'wealth', 'selling', 'gear', 'crafting', 'timer', 'build', 'addons'];
   const POE1_TABS: MainViewId[] = ['leveling', 'gems', 'tree', 'stash', 'timer', 'addons'];
   const visibleTabs = $derived<MainViewId[]>(gameMode.current === 'poe1' ? POE1_TABS : POE2_TABS);
   /** Listings whose price should change, for the Selling tab's badge. */
@@ -223,19 +223,11 @@
   let error = $state('');
   let showSettings = $state(false);
 
-  // "Open without the game": show the tabs (Wealth, Gear, Guide…) while PoE2 is
-  // closed instead of the waiting screen. Remembered once chosen.
-  const OPEN_WITHOUT_GAME_KEY = 'POE2OVERLAY_OPEN_WITHOUT_GAME_V1';
-  let openWithoutGame = $state(false);
-  void persistGet(OPEN_WITHOUT_GAME_KEY).then((v) => { if (v === '1') openWithoutGame = true; });
-  function setOpenWithoutGame(on: boolean) {
-    openWithoutGame = on;
-    void persistSet(OPEN_WITHOUT_GAME_KEY, on ? '1' : '0');
-  }
-  /** The game is closed but the tabs are showing: act like a normal window. */
-  const offlineWindow = $derived(
-    !overlayState.gameRunning && !overlayState.standalone && openWithoutGame,
-  );
+  // The tabs always show, game or no game. With the game closed the window
+  // acts like a normal window; a light in the title bar shows when it's found.
+  // Campaign tab: zone notes or permanent rewards (they used to be two tabs).
+  let campaignSub = $state<'zones' | 'rewards'>('zones');
+  const offlineWindow = $derived(!overlayState.gameRunning && !overlayState.standalone);
   let mainView = $state<ViewId>('campaign');
 
   // Account status is only fetched when the tab is actually opened — it makes
@@ -847,7 +839,7 @@
       case 'next': voiceStepGuide('next'); break;
       case 'back': voiceStepGuide('back'); break;
       case 'nextstep': speakNextStep(); break;
-      case 'rewards': voiceNavigate('rewards', 'poe2'); break;
+      case 'rewards': voiceNavigate('campaign', 'poe2'); if (gameMode.current === 'poe2') campaignSub = 'rewards'; break;
       case 'campaign':
       case 'leveling': voiceNavigate(gameMode.current === 'poe1' ? 'leveling' : 'campaign'); break;
       case 'build': voiceNavigate(gameMode.current === 'poe1' ? 'gems' : 'build'); break;
@@ -2006,6 +1998,8 @@
   <!-- Title bar sits above the frame -->
   <TitleBar
     title={appName || m.app_title()}
+    gameDetected={overlayState.gameRunning && !overlayState.standalone}
+    gameName={gameMode.current === 'poe1' ? 'Path of Exile' : 'Path of Exile 2'}
     onUpdate={updateSupported ? forceUpdate : undefined}
     updateState={updateInstalling || forceUpdateState === 'busy' ? 'busy' : forceUpdateState === 'latest' ? 'latest' : updateHandle ? 'ready' : 'idle'}
     updateTitle={updateInstalling ? `${m.update_installing()} ${updateProgress}%` : updateHandle ? `Install update v${updateHandle.version}` : forceUpdateState === 'latest' ? m.update_up_to_date() : 'Check for updates and install now'}
@@ -2844,34 +2838,9 @@
           </div>
         </div>
       </div>
-    {:else if !overlayState.gameRunning && !overlayState.standalone && !openWithoutGame}
-      <!-- Waiting for the active game (Windows only — standalone platforms skip this) -->
-      <div class="waiting-screen">
-        <div class="waiting-spinner" aria-hidden="true"></div>
-        <span class="game-tag game-tag-{gameMode.current}">
-          {gameMode.current === 'poe1' ? m.game_switch_poe1() : m.game_switch_poe2()}
-        </span>
-        <p class="waiting-title">
-          {m.waiting_title({ game: gameMode.current === 'poe1' ? 'Path of Exile' : 'Path of Exile 2' })}
-        </p>
-        <p class="waiting-sub">{m.waiting_sub()}</p>
-        <button class="btn btn-primary" onclick={() => setOpenWithoutGame(true)}>Open without the game</button>
-        <p class="waiting-sub">Wealth, Gear, Guide and the other tabs work with the game closed. The overlay still attaches when you launch it.</p>
-        <button class="btn btn-ghost" onclick={() => (showSettings = true)}>{m.action_settings()}</button>
-        {#if error}
-          <p class="error-bar" style="margin-top:12px">{error}</p>
-        {/if}
-      </div>
     {:else}
-      <!-- Main content (game is running, or opened without the game) -->
+      <!-- Main content (shown whether or not the game is running) -->
       <div class="view-wrapper">
-        {#if offlineWindow}
-          <div class="offline-bar">
-            <span class="offline-bar-text">Path of Exile 2 isn't running. The overlay attaches when you launch it.</span>
-            <button class="offline-bar-btn" type="button" onclick={() => setOpenWithoutGame(false)}
-              title="Show the waiting screen while the game is closed">Wait for game</button>
-          </div>
-        {/if}
         <!-- Tab nav -->
         <div class="view-tabs">
           {#if visibleTabs.includes('campaign')}
@@ -2914,14 +2883,6 @@
               onclick={() => (mainView = 'tree')}
               type="button"
             >{m.nav_tree()}</button>
-          {/if}
-          {#if visibleTabs.includes('rewards')}
-            <button
-              class="view-tab"
-              class:active={mainView === 'rewards'}
-              onclick={() => (mainView = 'rewards')}
-              type="button"
-            >{m.nav_rewards()}</button>
           {/if}
           {#if visibleTabs.includes('stash')}
             <button
@@ -3054,7 +3015,21 @@
           class="view-content"
           class:hide-scrollbar={mainView === 'guide' || mainView === 'wealth' || mainView === 'gear' || mainView === 'selling' || mainView === 'campaign' || mainView === 'rewards' || mainView === 'crafting' || mainView === 'leveling'}
         >
-          {#if mainView === 'campaign'}
+          {#if mainView === 'campaign' && gameMode.current === 'poe2'}
+            <div class="camp-wrap">
+              <div class="camp-views">
+                <button class="camp-view" class:active={campaignSub === 'zones'} onclick={() => (campaignSub = 'zones')} type="button">Zones</button>
+                <button class="camp-view" class:active={campaignSub === 'rewards'} onclick={() => (campaignSub = 'rewards')} type="button">{m.nav_rewards()}</button>
+              </div>
+              <div class="camp-body">
+                {#if campaignSub === 'rewards'}
+                  <PermanentRewards />
+                {:else}
+                  <CampaignGuide />
+                {/if}
+              </div>
+            </div>
+          {:else if mainView === 'campaign'}
             <CampaignGuide />
           {:else if mainView === 'guide'}
             <BuildGuide />
@@ -4385,71 +4360,40 @@
     border: 1px solid color-mix(in srgb, var(--c-red) 42%, transparent);
   }
 
-  /* ── Opened without the game ────────────────────────────────── */
-  .offline-bar {
-    flex-shrink: 0;
+  /* ── Campaign tab: Zones | Rewards ─────────────────────────── */
+  .camp-wrap {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 3px 8px;
-    font-size: 9px;
-    color: color-mix(in srgb, var(--c-accent) 25%, #d8d2ca 75%);
-    border-bottom: 1px solid color-mix(in srgb, var(--c-accent) 18%, transparent);
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
   }
 
-  .offline-bar-text {
-    color: color-mix(in srgb, var(--c-accent) 25%, #d8d2ca 75%);
-  }
-
-  .offline-bar-btn {
+  .camp-views {
+    display: flex;
+    gap: 2px;
+    padding: 0 0 4px;
     flex-shrink: 0;
+  }
+
+  .camp-view {
     background: none;
-    border: 1px solid color-mix(in srgb, var(--c-accent) 30%, transparent);
-    border-radius: var(--radius);
-    color: color-mix(in srgb, var(--c-accent) 85%, #fff 15%);
+    border: none;
+    color: var(--c-accent);
     font-size: 9px;
-    padding: 1px 6px;
+    padding: 2px 8px;
+    border-radius: 3px;
     cursor: pointer;
   }
 
-  /* ── Waiting screen ─────────────────────────────────────────── */
-  .waiting-screen {
+  .camp-view.active {
+    background: var(--c-muted);
+    color: var(--c-primary);
+  }
+
+  .camp-body {
     flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    padding: 24px 16px;
-    text-align: center;
-  }
-
-  .waiting-spinner {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    border: 2px solid color-mix(in srgb, var(--c-accent) 18%, transparent);
-    border-top-color: color-mix(in srgb, var(--c-accent) 70%, transparent);
-    animation: spin 1.1s linear infinite;
-  }
-
-  @keyframes spin {
-    to { transform: rotate(360deg); }
-  }
-
-  .waiting-title {
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    color: color-mix(in srgb, var(--c-accent) 85%, #fff 15%);
-  }
-
-  .waiting-sub {
-    font-size: 9px;
-    color: color-mix(in srgb, var(--c-muted) 80%, transparent);
-    max-width: 240px;
-    line-height: 1.5;
+    min-height: 0;
+    overflow-y: auto;
   }
 
   /* .btn / .btn-primary / .btn-ghost come from the shared app.css button
