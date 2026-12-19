@@ -1,7 +1,7 @@
 <script lang="ts">
   // Campaign notes for the zone you're in, shown under the zone layout map:
   // this zone's steps (with tips and rewards, ticked as in the Campaign tab)
-  // and the Plant Oracle guide's notes for the current act.
+  // and the selected build guide's notes for the current act.
   //
   // The zone comes from Campaign auto-progress, which the main window keeps in
   // localStorage (shared by every window of the app), so it handles repeat
@@ -10,15 +10,14 @@
   import { marked } from 'marked';
   import DOMPurify from 'dompurify';
   import { CAMPAIGN_DATA } from '#lib/campaign.js';
-  import { persistGet } from '#lib/persist.js';
   import bundledGuide from '../../../guides/builds/plant-oracle.md?raw';
+  import { selectedGuideText } from '#lib/buildGuides.js';
 
   const POS_KEY = 'EXILECOMPASS_CAMPAIGN_AUTO_PROGRESS_POS_V2';
   const ENABLED_KEY = 'EXILECOMPASS_CAMPAIGN_AUTO_PROGRESS_ENABLED_V1';
   const PROGRESS_KEY = 'EXILECOMPASS_CAMPAIGN_PROGRESS_V1';
   const SHOW_LEAGUE_KEY = 'EXILECOMPASS_CAMPAIGN_SHOW_LEAGUE_V1';
   const SHOW_OPTIONAL_KEY = 'EXILECOMPASS_CAMPAIGN_SHOW_OPTIONAL_V1';
-  const GUIDE_CACHE_KEY = 'POE2OVERLAY_GUIDE_PLANT_ORACLE_V1';
 
   let zoneId = $state<string | null>(null);
   let autoEnabled = $state(true);
@@ -106,8 +105,9 @@
 
   onMount(() => {
     readState();
-    void persistGet(GUIDE_CACHE_KEY).then((g) => {
-      if (g && g.startsWith('#')) guide = g;
+    // Build notes come from whichever guide is picked in the Guide tab.
+    void selectedGuideText().then((g) => {
+      if (g) guide = g;
     });
     // storage events cover other windows' writes; the poll is a backstop.
     const onStorage = () => readState();
