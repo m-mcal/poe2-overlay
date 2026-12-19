@@ -43,7 +43,7 @@
         role="status"
       >
         <span class="game-dot" aria-hidden="true"></span>
-        {#if gameDetected}<span class="game-label">In game</span>{/if}
+        <span class="game-label">{gameDetected ? 'PoE detected' : 'PoE not detected'}</span>
       </span>
     {/if}
   </div>
@@ -119,6 +119,11 @@
     font-size: 9px;
     font-weight: 600;
     letter-spacing: 0.04em;
+    color: #facc15;
+    white-space: nowrap;
+  }
+
+  .game-light.on {
     color: #4ade80;
   }
 
@@ -126,12 +131,8 @@
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: color-mix(in srgb, var(--c-accent) 30%, transparent);
-  }
-
-  .game-light.on .game-dot {
-    background: #4ade80;
-    box-shadow: 0 0 6px #4ade80;
+    background: currentColor;
+    box-shadow: 0 0 5px currentColor;
   }
 
   .titlebar-left {
