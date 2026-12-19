@@ -4,14 +4,15 @@
   // wealth.svelte.ts), priced live from poe.ninja.
   import { onMount } from 'svelte';
   import CurrencyHistory from './CurrencyHistory.svelte';
+  import MarketWatch from './MarketWatch.svelte';
   import {
     divineInEx, logNow, logToCsv, refreshPrices, valueItems, removeSnapshot, setAccount, setExtraDiv,
     startWealthSync, syncNow, totalDiv, wealth, type WealthEvent,
   } from '#lib/wealth.svelte.js';
 
   let unit = $state<'div' | 'ex'>('div');
-  /** Your worth, or Divine/Chaos/Exalted rates over the league. */
-  let view = $state<'worth' | 'rates'>('worth');
+  /** Your worth, Divine/Chaos/Exalted rates over the league, or the whole market. */
+  let view = $state<'worth' | 'rates' | 'market'>('worth');
   let copied = $state(false);
   let accountInput = $state('');
   let editingAccount = $state(false);
@@ -163,9 +164,12 @@
   <div class="w-views">
     <button class="w-view" class:active={view === 'worth'} onclick={() => (view = 'worth')}>My worth</button>
     <button class="w-view" class:active={view === 'rates'} onclick={() => (view = 'rates')} title="Divine, Chaos and Exalted prices over the league">Currency rates</button>
+    <button class="w-view" class:active={view === 'market'} onclick={() => (view = 'market')} title="Every currency, omen, rune, fragment and gem price, with buy and sell ideas">Market</button>
   </div>
   {#if view === 'rates'}
     <CurrencyHistory />
+  {:else if view === 'market'}
+    <MarketWatch />
   {:else if !wealth.account || editingAccount}
     <form class="w-setup" onsubmit={(e) => { e.preventDefault(); void saveAccount(); }}>
       <p>
