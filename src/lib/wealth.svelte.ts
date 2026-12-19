@@ -53,6 +53,32 @@ const ACCOUNT_KEY = 'POE2OVERLAY_WEALTH_ACCOUNT_V1';
 const holdingsKey = (lg: string) => `POE2OVERLAY_WEALTH_HOLDINGS_V2:${lg}`;
 const logKey = (lg: string) => `POE2OVERLAY_WEALTH_LOG_V1:${lg}`;
 const seriesKey = (lg: string) => `POE2OVERLAY_WEALTH_SERIES_V1:${lg}`;
+const eventsKey = (lg: string) => `POE2OVERLAY_WEALTH_EVENTS_V1:${lg}`;
+/** Keep at most this many events per league. */
+const MAX_EVENTS = 600;
+
+/** Something that happened to your account, marked on the chart: new gear
+ *  put on, or items/currency that came into or left your public tabs. */
+export interface WealthEvent {
+  t: number;
+  kind: 'gear' | 'stash';
+  title: string;
+  /** Detail lines, biggest value first. `div` = value of that change. */
+  lines: { text: string; div?: number }[];
+  /** Net value change in divines (stash), or the item's market price (gear, uniques only). */
+  div?: number;
+}
+
+/** One line per item whose count changed between two syncs. */
+export interface HoldingChange {
+  name: string;
+  /** Count change (negative = left the tabs). */
+  dq: number;
+  /** Value of that change in divines at today's price (0 when unpriced). */
+  div: number;
+  /** It had a real asking price before it left: likely sold (or moved). */
+  wasListed: boolean;
+}
 
 /** One chart point: [epoch ms, total divines, exalted per divine]. */
 export type Point = [number, number, number];
@@ -70,6 +96,8 @@ export const wealth = $state({
   log: [] as Snapshot[],
   /** Worth recorded at every sync, for the chart. */
   series: [] as Point[],
+  /** Gear changes and stash in/outflows, for the chart markers. */
+  events: [] as WealthEvent[],
   syncing: false,
   error: '',
   /** Bumped when poe.ninja prices reload, so price-derived values recompute. */
@@ -165,6 +193,73 @@ export function logToCsv(lg: string, log: Snapshot[]): string {
     ...names.map((n) => String(s.items[n]?.[0] ?? 0)),
   ]);
   return [header, ...rows].map((r) => r.map(esc).join(',')).join('\n');
+}
+
+/** What changed in count between two syncs, valued at today's prices. */
+export function diffHoldings(prev: Holdings, next: Holdings): HoldingChange[] {
+  const before = new Map(valueItems(prev).map((v) => [v.name, v]));
+  const after = new Map(valueItems(next).map((v) => [v.name, v]));
+  const out: HoldingChange[] = [];
+  for (const name of new Set([...before.keys(), ...after.keys()])) {
+    const a = before.get(name);
+    const b = after.get(name);
+    const dq = (b?.count ?? 0) - (a?.count ?? 0);
+    if (!dq) continue;
+    const each = b?.each ?? a?.each ?? 0;
+    const wasListed = dq < 0 && (prev.listings ?? []).some((l) => l.name === name);
+    out.push({ name, dq, div: dq * each, wasListed });
+  }
+  return out.sort((x, y) => Math.abs(y.div) - Math.abs(x.div) || x.name.localeCompare(y.name));
+}
+
+/** Turn a sync's changes into a chart event, or null when they're too small
+ *  to matter (a few orbs picked up). `minDiv` = smallest total move kept. */
+export function stashEvent(changes: HoldingChange[], minDiv: number, t = Date.now()): WealthEvent | null {
+  const moved = changes.reduce((s, c) => s + Math.abs(c.div), 0);
+  if (!changes.length || moved < minDiv) return null;
+  const net = changes.reduce((s, c) => s + c.div, 0);
+  const sold = changes.filter((c) => c.wasListed);
+  const spent = changes.filter((c) => c.dq < 0 && !c.wasListed);
+  const title = net < 0
+    ? sold.length && Math.abs(sold.reduce((s, c) => s + c.div, 0)) >= Math.abs(net) / 2
+      ? 'Listed items left your tabs (sold or moved)'
+      : spent.length ? 'Spent or moved out of your tabs' : 'Left your tabs'
+    : 'Came into your tabs';
+  const lines = changes.slice(0, 8).map((c) => ({
+    text: `${c.dq > 0 ? '+' : '−'}${Math.abs(c.dq).toLocaleString()} ${c.name}${c.wasListed ? ' (was listed: sold or moved)' : ''}`,
+    div: c.div || undefined,
+  }));
+  if (changes.length > 8) lines.push({ text: `…and ${changes.length - 8} more`, div: undefined });
+  return { t, kind: 'stash', title, lines, div: net };
+}
+
+async function loadEvents(lg: string): Promise<WealthEvent[]> {
+  const raw = await persistGet(eventsKey(lg));
+  if (!raw) return [];
+  try {
+    const ev = JSON.parse(raw) as WealthEvent[];
+    return Array.isArray(ev) ? ev.filter((e) => e && typeof e.t === 'number').sort((a, b) => a.t - b.t) : [];
+  } catch {
+    return [];
+  }
+}
+
+let eventsLoaded: Promise<void> | null = null;
+function ensureEvents(): Promise<void> {
+  eventsLoaded ??= (async () => {
+    if (!wealth.league) wealth.league = league() || (await loadLeague());
+    const saved = await loadEvents(wealth.league);
+    // Keep anything added while loading.
+    wealth.events = [...saved, ...wealth.events].sort((a, b) => a.t - b.t);
+  })();
+  return eventsLoaded;
+}
+
+/** Add an event to the chart (and save it). */
+export async function addWealthEvent(ev: WealthEvent): Promise<void> {
+  await ensureEvents();
+  wealth.events = [...wealth.events, ev].sort((a, b) => a.t - b.t).slice(-MAX_EVENTS);
+  await persistSet(eventsKey(wealth.league), JSON.stringify($state.snapshot(wealth.events)));
 }
 
 // ── persistence ─────────────────────────────────────────────────────────────
@@ -281,6 +376,7 @@ export async function syncNow(manual = false): Promise<void> {
   wealth.syncing = true;
   try {
     const items = await fetchPublicItems(wealth.league, wealth.account);
+    const prev = $state.snapshot(wealth.holdings) as Holdings;
     failures = 0;
     retryAt = 0;
     rateLimited = false;
@@ -298,6 +394,12 @@ export async function syncNow(manual = false): Promise<void> {
     wealth.error = items.length ? '' : 'No public listings found for this account in this league yet.';
     await saveHoldings();
     await refreshPrices();
+    // What came in or went out since the last sync, as a chart marker.
+    if (items.length && prev.syncedAt && Object.keys(prev.items).length) {
+      const minDiv = Math.max(totalDiv(prev) * 0.01, 2 / (divineInEx() || 1e9));
+      const ev = stashEvent(diffHoldings(prev, $state.snapshot(wealth.holdings) as Holdings), minDiv);
+      if (ev) await addWealthEvent(ev);
+    }
     if (items.length) await recordPoint();
     if (items.length && autoSnapshotDue(wealth.log)) await logNow(true);
   } catch (e) {
@@ -333,6 +435,7 @@ export async function startWealthSync(): Promise<void> {
     loadHoldings(wealth.league),
     loadLog(wealth.league),
     loadSeries(wealth.league),
+    ensureEvents(),
   ]);
   void refreshPrices();
   const tick = () => {
