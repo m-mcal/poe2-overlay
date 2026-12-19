@@ -526,7 +526,7 @@
             </div>
           </details>
         {/if}
-        <div class="g-dim">Checked {gear.scan.candidates.length} listings across {Object.keys(gear.scan.searches).length} slots, budget {fmtDiv(gear.scan.budgetDiv)}.</div>
+        <div class="g-dim">Checked {gear.scan.candidates.length} listings across {Object.keys(gear.scan.searches).length} slots{Object.values(gear.scan.report).filter((r) => r?.error).length ? ` (${Object.values(gear.scan.report).filter((r) => r?.error).length} failed)` : ''}, budget {fmtDiv(gear.scan.budgetDiv)}.</div>
       {/if}
 
     {:else if section === 'skills'}

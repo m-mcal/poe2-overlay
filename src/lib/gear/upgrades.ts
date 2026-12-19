@@ -49,8 +49,11 @@ export interface UpgradeOptions {
 
 // ── query ───────────────────────────────────────────────────────────────────
 
-/** Max stat filters in one weighted group; the trade site rejects big queries. */
-const MAX_WEIGHTS = 14;
+/** Max stat filters in one weighted group; the trade site rejects big queries
+ *  ("Query is too complex"). searchSlot retries with fewer when that happens. */
+const MAX_WEIGHTS = 10;
+/** Fallback sizes tried, in order, after a "too complex" error. */
+const TRIM_STEPS = [7, 5, 3];
 
 export interface WeightFilter { key: StatKey; id: string; weight: number }
 
@@ -160,9 +163,17 @@ async function tradeSearch(body: unknown, league: string, onWait?: (ms: number) 
       await sleep(ms);
       continue;
     }
-    if (r.status !== 200) throw new Error(`trade search HTTP ${r.status}: ${r.body.slice(0, 200)}`);
+    if (r.status !== 200) {
+      const err = new Error(`trade search HTTP ${r.status}: ${r.body.slice(0, 200)}`);
+      if (/too complex/i.test(r.body)) (err as Error & { tooComplex?: boolean }).tooComplex = true;
+      throw err;
+    }
     const res = JSON.parse(r.body) as SearchRes;
-    if (res.error) throw new Error(res.error.message);
+    if (res.error) {
+      const err = new Error(res.error.message);
+      if (/too complex/i.test(res.error.message)) (err as Error & { tooComplex?: boolean }).tooComplex = true;
+      throw err;
+    }
     return res;
   }
 }
@@ -203,7 +214,7 @@ export async function searchSlot(
   toDiv: (amount: number, currency: string) => number | null,
   onWait?: (ms: number) => void,
 ): Promise<{ candidates: Candidate[]; searchIds: string[]; total: number; fetched: number; priced: number; inBudget: number }> {
-  const weights = slotWeights(s.slot, p, base, setRes);
+  let weights = slotWeights(s.slot, p, base, setRes);
   const itemClass = s.itemClass ?? s.current?.itemClass;
   // Switching item type (e.g. staff → wand): the old item's score isn't a fair floor.
   const current = s.itemClass && s.current?.itemClass && s.itemClass !== s.current.itemClass ? undefined : s.current;
@@ -215,8 +226,19 @@ export async function searchSlot(
   let priced = 0;
   let inBudget = 0;
   for (const sort of sorts) {
-    const body = buildUpgradeQuery({ slot: s.slot, current, itemClass, weights, p, base, opts, sort });
-    const res = await tradeSearch(body, league, onWait);
+    let res: SearchRes;
+    for (let step = 0; ; step++) {
+      const body = buildUpgradeQuery({ slot: s.slot, current, itemClass, weights, p, base, opts, sort });
+      try {
+        res = await tradeSearch(body, league, onWait);
+        break;
+      } catch (e) {
+        // Too many stat filters: keep the most valuable ones and try again.
+        const next = TRIM_STEPS.find((n) => n < weights.length);
+        if (!(e as { tooComplex?: boolean }).tooComplex || next === undefined || step > TRIM_STEPS.length) throw e;
+        weights = weights.slice(0, next);
+      }
+    }
     searchIds.push(res.id);
     total = Math.max(total, res.total);
     const rows = await tradeFetch(res.result.slice(0, 10), res.id);
