@@ -162,7 +162,19 @@ No 1.0 Plant Oracle guide splits maps into stages yet. This plan puts the endgam
 - **Atlas:** take the waystone-drop notables first, then one league mechanic. ConquestCapped’s picks are the three Eons notables, Mutating Monsters and Adaptive Biology (14 points). Abyss, Expedition or Ritual suit an early character.
 - **Boss:** the Arbiter of Ash moves a lot and doesn’t stand in plants. Ninth Sky says the first one or two Arbiters are hard on weak gear. Drop Sigil of Power and cast three Entangles per Thrashing Vines.
 
-**Skills and gems, early maps:** keep the Acts 5-6 setup (Entangle, Thrashing Vines, Cast on Critical + Thunderstorm, Ravenous Swarm, Attrition). When Entangle gets a 5th socket, add Rapid Casting II. Put a Chiming Staff on weapon swap as soon as you find one, for Sigil of Power (Prolonged Duration II, Cooldown Recovery II, Magnified Area II, Rapid Casting II). Add Vulnerability (Heightened Curse, Prolonged Duration II, Efficiency II) for bosses. On Screamcatcher, Thunderstorm can’t Shock, so swap Rapid Casting II on Entangle for Pure Brutality.
+**Gems for early maps.** Run these from your first map until the mid-maps swap below.
+
+| Skill | Supports | Spirit | Use it for |
+|---|---|---|---|
+| Entangle | Zenith II, Accelerated Growth, Heft, Physical Mastery, Rapid Casting II (Pure Brutality instead while on Screamcatcher) | - | Main skill. Spam it to clear. |
+| Thrashing Vines | Concentrated Area, Rapid Casting II, Heft, Physical Mastery | - | One cast under each rare or boss |
+| Cast on Critical + Thunderstorm | Magnified Area II, Shock | Yes | Waters your plants automatically. Thunderstorm stays at 18 total. |
+| Ravenous Swarm | Armour Demolisher II, Feeding Frenzy II | 30 | Armour Break |
+| Attrition | None | 30 | Always on |
+| Vulnerability | Heightened Curse, Prolonged Duration II, Efficiency II | - | Curse rares and bosses first |
+| Sigil of Power (Chiming Staff on weapon swap) | Prolonged Duration II, Cooldown Recovery II, Magnified Area II, Rapid Casting II | - | Drop it before a boss and stand in it |
+
+**Boss order:** Vulnerability, then Sigil of Power, then one Thrashing Vines, then three Entangles per Vines.
 
 ### Mid maps (T6-T14)
 
@@ -173,7 +185,14 @@ No 1.0 Plant Oracle guide splits maps into stages yet. This plan puts the endgam
 - **Waystones:** from T6, craft with Orbs of Alchemy. Stop at five modifiers while you’re weak, because a sixth removes the revive.
 - **Fortress:** the Gateways and Enigma Chambers need T11 or higher.
 
-**Skills and gems, mid maps:** once your body armour or amulet takes you to 130 Spirit, switch to Raxx’s Spirit setup. Drop Ravenous Swarm and Attrition. Run Cast on Critical + Thunderstorm with Shock, Efficiency II, Boundless Energy II and Zenith II (100 Spirit), plus Mana Remnants with Clarity II, Harmonic Remnants II and Remnant Potency I (30 Spirit). Mana Remnants is what fixes mana in long fights. Thrashing Vines moves to Rapid Casting II, Physical Mastery, Considered Casting, Concentrated Area and Heft.
+**Gem swap for mid maps.** Make this swap once your character sheet shows 130 Spirit or more. That usually comes from a Spirit roll on body armour or the amulet. Entangle, Vulnerability and Sigil of Power stay the same.
+
+| Skill | Change |
+|---|---|
+| Ravenous Swarm, Attrition | Remove them, which frees 60 Spirit |
+| Cast on Critical + Thunderstorm | Supports become Shock, Efficiency II, Boundless Energy II, Zenith II (100 Spirit) |
+| Mana Remnants | New: Clarity II, Harmonic Remnants II, Remnant Potency I (30 Spirit). This fixes mana in long fights. |
+| Thrashing Vines | Supports become Rapid Casting II, Physical Mastery, Considered Casting, Concentrated Area, Heft |
 
 ### Late maps and pinnacles (T15-T16)
 
@@ -182,7 +201,7 @@ No 1.0 Plant Oracle guide splits maps into stages yet. This plan puts the endgam
 - **Pinnacles:** the Patriarch and Matriarch Halls need T15. They drop the Origin Spark and Origin Cradle for the Arbiter of Divinity. Breach and Delirium pinnacles suit this stage, once your damage is real.
 - **After this:** the 0.5-era expensive setups (Headhunter, Bone Wand + Tasalian Focus) aren’t valid on the 1.0 tree yet. Check again when Ninth Sky updates them.
 
-**Skills and gems, late maps:** same skills, with every main gem at level 20 and 20% quality. As your + spell levels go up, lower the Thunderstorm gem so it stays at 18 total. The guides hold it at exactly 18 so it still drenches your plants.
+**Gems for late maps:** no new skills. Get every main gem to level 20 with 20% quality. As your + spell levels rise, lower the Thunderstorm gem so it stays at exactly 18 total, which is the level the guides use so it still drenches your plants.
 
 The trial rules for the 3rd and 4th ascendancy points haven’t been confirmed for 1.0. Before 1.0, the 3rd came from a level 60+ Djinn Barya with 3 floors and the 4th from a level 75+ one with 4 floors, or the matching Trial of Chaos. Treat this as a guess until a 1.0 source confirms it.
 
