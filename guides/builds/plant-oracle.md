@@ -178,6 +178,17 @@ This guide’s endgame set still has Boundless Growth allocated even though the 
 - **Gems:** Entangle with Zenith II, Accelerated Growth, Heft, Physical Mastery, Rapid Casting II. Thrashing Vines with Rapid Casting II, Physical Mastery, Considered Casting, Concentrated Area, Heft. Cast on Critical + Thunderstorm (level 18 after your + levels) with Shock, Efficiency II, Boundless Energy II, Zenith II. Mana Remnants with Clarity II, Harmonic Remnants II, Remnant Potency I. Sigil of Power on weapon set 2. Vulnerability with Heightened Curse, Prolonged Duration III, Efficiency II. Spirit used: 130.
 - **ConquestCapped differs on:** Ravenous Swarm with Armour Demolisher I and Attrition from the Bog Witch’s Spirit, and Brutality I on Entangle unless your gear has damage gained as extra elements. Its gear advice is life and resistances first, then ES, with chaos resistance pushed toward 75%.
 
+### DPS benchmarks (PoB, 1.0 tree)
+
+These come from PoB 0.26 with this guide’s endgame tree at level 90. The enemy is set to PoB’s default pinnacle boss, with no jewels. “Buffs on” ticks Arcane Surge, crit recently, triggered recently, Shocked and Armour Broken.
+
+| Setup | Entangle | Thrashing Vines | Buffs on: Entangle / Vines | ES / Life |
+|---|---|---|---|---|
+| Campaign-grade staff (+3 phys levels, 58% more, 29% cast speed), +1 amulet, no crit gear | 12K | 21K | 27K / 48K | 2.4K / 1.6K |
+| Raxx cheap-tier targets (table above) | 68K | 116K | 143K / 244K | 3.2K / 1.6K |
+
+Cast on Critical’s Thunderstorm adds about 2.5-4.5K. The stat lines not given in the guide are typical rolls, so treat these as ballpark targets.
+
 ### On wand + focus
 
 Your endgame plan is a wand plus a focus, as in Raxx’s expensive tier. The staff’s damage rolls are split across the two: the wand carries spell levels, more spell damage and cast speed, and the focus adds +1 to all spells, energy shield and spell crit. Sigil of Power still works from the Chiming Staff in weapon set 2.
