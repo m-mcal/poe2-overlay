@@ -171,7 +171,7 @@ No 1.0 Plant Oracle guide splits maps into stages yet. This plan puts the endgam
 | Cast on Critical + Thunderstorm | Magnified Area II, Shock | Yes | Waters your plants automatically. Thunderstorm stays at 18 total. |
 | Ravenous Swarm | Armour Demolisher II, Feeding Frenzy II | 30 | Armour Break |
 | Attrition | None | 30 | Always on |
-| Vulnerability | Heightened Curse, Prolonged Duration II, Efficiency II | - | Curse rares and bosses first |
+| Vulnerability | Heightened Curse, Prolonged Duration II, Efficiency II | - | Curse rares and bosses first. Heightened Curse is a Tier 5 support in 1.0, so it only appears when you cut a level 5 or higher Uncut Support Gem. Leave it out until then. |
 | Sigil of Power (Chiming Staff on weapon swap) | Prolonged Duration II, Cooldown Recovery II, Magnified Area II, Rapid Casting II | - | Drop it before a boss and stand in it |
 
 **Boss order:** Vulnerability, then Sigil of Power, then one Thrashing Vines, then three Entangles per Vines.
@@ -191,7 +191,7 @@ No 1.0 Plant Oracle guide splits maps into stages yet. This plan puts the endgam
 |---|---|
 | Ravenous Swarm, Attrition | Remove them, which frees 60 Spirit |
 | Cast on Critical + Thunderstorm | Supports become Shock, Efficiency II, Boundless Energy II, Zenith II (100 Spirit) |
-| Mana Remnants | New: Clarity II, Harmonic Remnants II, Remnant Potency I (30 Spirit). This fixes mana in long fights. |
+| Mana Remnants | New: Clarity II, Harmonic Remnants II, Remnant Potency (30 Spirit). This fixes mana in long fights. |
 | Thrashing Vines | Supports become Rapid Casting II, Physical Mastery, Considered Casting, Concentrated Area, Heft |
 
 ### Late maps and pinnacles (T15-T16)
@@ -237,7 +237,7 @@ This guide’s endgame set still has Boundless Growth allocated even though the 
 - **Runes:** Hedgewitch Assandra’s Rune of Wisdom or Saqawal’s Rune of the Sky in the weapon, Idol of Eeshta or Perfect Iron Rune in the helmet, two Perfect Iron Runes in the body, Fenumus’ Rune of Spinning or Thane Grannell’s Rune of Mastery in the gloves, Farrul’s Rune of the Chase or Perfect Iron Rune in the boots.
 - **Jewels:** four rare Sapphires with 8-12% Spell Damage, 5-15% Plant Skill damage, 2-4% Cast Speed and 12-18% Crit Spell Damage Bonus.
 - **Charms and flasks:** Stone, Thawing and Staunching Charms, Ultimate Life Flask, Lavianga’s Spirits (its effect is always on).
-- **Gems:** Entangle with Zenith II, Accelerated Growth, Heft, Physical Mastery, Rapid Casting II. Thrashing Vines with Rapid Casting II, Physical Mastery, Considered Casting, Concentrated Area, Heft. Cast on Critical + Thunderstorm (level 18 after your + levels) with Shock, Efficiency II, Boundless Energy II, Zenith II. Mana Remnants with Clarity II, Harmonic Remnants II, Remnant Potency I. Sigil of Power on weapon set 2. Vulnerability with Heightened Curse, Prolonged Duration III, Efficiency II. Spirit used: 130.
+- **Gems:** Entangle with Zenith II, Accelerated Growth, Heft, Physical Mastery, Rapid Casting II. Thrashing Vines with Rapid Casting II, Physical Mastery, Considered Casting, Concentrated Area, Heft. Cast on Critical + Thunderstorm (level 18 after your + levels) with Shock, Efficiency II, Boundless Energy II, Zenith II. Mana Remnants with Clarity II, Harmonic Remnants II, Remnant Potency. Sigil of Power on weapon set 2. Vulnerability with Heightened Curse, Prolonged Duration II, Efficiency II. Spirit used: 130.
 - **ConquestCapped differs on:** Ravenous Swarm with Armour Demolisher I and Attrition from the Bog Witch’s Spirit, and Brutality I on Entangle unless your gear has damage gained as extra elements. Its gear advice is life and resistances first, then ES, with chaos resistance pushed toward 75%.
 
 ### DPS benchmarks (PoB, 1.0 tree)
