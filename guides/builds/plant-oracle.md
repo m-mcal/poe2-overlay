@@ -143,6 +143,43 @@ Once you hit maps, keep going to these nine, in this order, and refund Boundless
 | **Sudden Escalation** | 112 | 8% increased Cast Speed if you've dealt a Critical Hit Recently / 25% increased Spell Damage if you've dealt a Critical Hit Recently |
 | **Cut to the Bone** | 120 | 25% increased Critical Spell Damage Bonus / 40% increased Magnitude of Impales inflicted with Spells |
 
+## Mapping stages
+
+No 1.0 Plant Oracle guide splits maps into stages yet. This plan puts the endgame notables above, Raxx’s gear targets and the 1.0 atlas guides from [ConquestCapped](https://conquestcapped.com/guides/path-of-exile-2/endgame/) and [outputlag](https://outputlag.com/guides/path-of-exile-2-1-0-endgame-atlas-guide-waystones/) on one timeline. Levels are approximate. DPS is Entangle in PoB against a pinnacle boss with nothing ticked (see DPS benchmarks below).
+
+| Stage | Waystones (area level) | Passive points | Ascendancy | DPS to aim for |
+|---|---|---|---|---|
+| Early maps | T1-T5 (65-69) | 81-91: Heavy Buffer, Hallowed, Illuminated Crown, Arcane Nature | The Unseen Path (3rd trial) | 5-12K |
+| Mid maps | T6-T14 (70-78) | 92-105: Comradery, Power of the Storm, Desensitisation | Fateful Vision (4th trial) | 12-40K |
+| Late maps and pinnacles | T15-T16 (79-80) | 106-121: Sudden Escalation, Cut to the Bone, then jewel sockets | All four done | 68K+ |
+
+### Early maps (T1-T5)
+
+- **Fix resistances first.** Maps apply a -60% elemental resistance penalty, so a character capped in Act 6 can sit well under 75% here. Re-cap fire, cold and lightning before pushing tiers.
+- **Boots:** 25-30% movement speed.
+- **Weapon:** a staff with +3 Physical Spell levels, about 58% more Spell Damage and cast speed. That alone reaches the 12K row of the DPS table.
+- **Gems:** get Entangle, Thrashing Vines and Mana Remnants to level 20 with quality. Keep Thunderstorm at 18 total, counting your + levels.
+- **Atlas:** take the waystone-drop notables first, then one league mechanic. ConquestCapped’s picks are the three Eons notables, Mutating Monsters and Adaptive Biology (14 points). Abyss, Expedition or Ritual suit an early character.
+- **Boss:** the Arbiter of Ash moves a lot and doesn’t stand in plants. Ninth Sky says the first one or two Arbiters are hard on weak gear. Drop Sigil of Power and cast three Entangles per Thrashing Vines.
+
+### Mid maps (T6-T14)
+
+- **Weapon:** move toward Raxx’s staff: +4-5 Physical Spell levels, damage gained as extra Lightning, and spell crit chance and damage.
+- **Amulet:** +2-3 to all Spell levels. This is the biggest single damage jump after the staff.
+- **Defence:** Energy Shield gear on every armour slot, the Sacramental Robe with Spirit, and chaos resistance climbing toward 75%. Aim for about 2.5-3K ES.
+- **Jewels:** four rare Sapphires in the tree’s jewel sockets (spell damage, plant damage, cast speed, crit damage).
+- **Waystones:** from T6, craft with Orbs of Alchemy. Stop at five modifiers while you’re weak, because a sixth removes the revive.
+- **Fortress:** the Gateways and Enigma Chambers need T11 or higher.
+
+### Late maps and pinnacles (T15-T16)
+
+- **Gear:** the full Raxx cheap-tier table below, with about 3.2K ES and capped chaos resistance. Use the crafting recipes further down to make the pieces you can’t buy.
+- **Waystones:** T15 needs a powerful map boss (an Overseer tablet makes any boss powerful). T16 only comes from corrupting a T15 with a Vaal Orb. Use Exalted Orbs on T14-T15 waystones.
+- **Pinnacles:** the Patriarch and Matriarch Halls need T15. They drop the Origin Spark and Origin Cradle for the Arbiter of Divinity. Breach and Delirium pinnacles suit this stage, once your damage is real.
+- **After this:** the 0.5-era expensive setups (Headhunter, Bone Wand + Tasalian Focus) aren’t valid on the 1.0 tree yet. Check again when Ninth Sky updates them.
+
+The trial rules for the 3rd and 4th ascendancy points haven’t been confirmed for 1.0. Before 1.0, the 3rd came from a level 60+ Djinn Barya with 3 floors and the 4th from a level 75+ one with 4 floors, or the matching Trial of Chaos. Treat this as a guess until a 1.0 source confirms it.
+
 ## Endgame reference builds
 
 As of 16 Dec 2026, the only 1.0 endgame Plant Oracle with a full tree and per-slot gear is [Ninth Sky’s write-up of Raxx’s build](https://ninthskygames.com/en/poe2/guides/plant-oracle-druid) (cheap tier, updated 13 Dec). Its 26 non-ascendancy notables are exactly the ones in this guide’s endgame tree set, and it uses the same ascendancy order.
