@@ -94,8 +94,18 @@
     h?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+  // Tree maps and other guide pictures open full size on click.
+  let zoomSrc = $state<string | null>(null);
+  let zoomAlt = $state('');
+
   // Open guide links in the system browser instead of inside the overlay.
   function onClick(e: MouseEvent) {
+    const img = (e.target as HTMLElement).closest('img');
+    if (img) {
+      zoomSrc = img.src;
+      zoomAlt = img.alt;
+      return;
+    }
     const a = (e.target as HTMLElement).closest('a');
     if (a?.href?.startsWith('http')) {
       e.preventDefault();
@@ -160,10 +170,18 @@
   <div class="bg-body" bind:this={body} onscroll={onScroll} onclick={onClick}>
     {@html html}
   </div>
+  {#if zoomSrc}
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <div class="bg-zoom" onclick={() => (zoomSrc = null)} title="Click to close">
+      <img src={zoomSrc} alt={zoomAlt} />
+    </div>
+  {/if}
 </div>
+<svelte:window onkeydown={(e) => e.key === 'Escape' && (zoomSrc = null)} />
 
 <style>
   .build-guide {
+    position: relative;
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -279,5 +297,27 @@
   }
   .bg-body :global(tbody tr:nth-child(odd)) {
     background: color-mix(in srgb, var(--c-bg) 35%, var(--c-mid));
+  }
+  .bg-body :global(img) {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 6px 0 10px;
+    border-radius: 6px;
+    border: 1px solid var(--c-muted);
+    cursor: zoom-in;
+  }
+  .bg-zoom {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    overflow: auto;
+    background: rgba(0, 0, 0, 0.85);
+    cursor: zoom-out;
+  }
+  .bg-zoom img {
+    display: block;
+    margin: 0 auto;
+    max-width: none;
   }
 </style>

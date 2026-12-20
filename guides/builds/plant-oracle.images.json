@@ -1,0 +1,17 @@
+{
+  "Points 1-18: Act 1": [
+    { "file": "img/plant-oracle/act1.png", "alt": "Tree map for points 1-18: Wasting Casts, then Wildsurge Incantation" }
+  ],
+  "Points 19-37: Act 2": [
+    { "file": "img/plant-oracle/act2.png", "alt": "Tree map for points 19-37: the seven Act 2 notables" }
+  ],
+  "Points 38-63: Acts 3 and 4": [
+    { "file": "img/plant-oracle/act3-aspiring-genius.png", "alt": "Tree map for points 38-41: Aspiring Genius" },
+    { "file": "img/plant-oracle/act3-ossification.png", "alt": "Tree map for points 42-54: Ossification and Shredding Force" },
+    { "file": "img/plant-oracle/act3-radial-force.png", "alt": "Tree map for point 52: Radial Force" },
+    { "file": "img/plant-oracle/act4.png", "alt": "Tree map for points 55-63: Excruciation, then attributes" }
+  ],
+  "Points 64-80: Acts 5 and 6": [
+    { "file": "img/plant-oracle/act5-6.png", "alt": "Tree map for points 64-80: the four Acts 5-6 notables" }
+  ]
+}

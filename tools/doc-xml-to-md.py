@@ -2,7 +2,14 @@
 """Convert a Claude Doc's XML export (the `data.xml` field of a Docs `read`
 of the tab node) into Markdown for the in-app Build Guide tab.
 
-Usage:  python3 -I tools/doc-xml-to-md.py doc.xml > guides/plant-oracle.md
+Usage:  python3 -I tools/doc-xml-to-md.py doc.xml [--images guides/builds/plant-oracle.images.json] > guides/builds/plant-oracle.md
+        python3 -I tools/doc-xml-to-md.py --inject-images guides/builds/plant-oracle.images.json guides/builds/plant-oracle.md
+
+--images adds the guide's pictures (such as the tree maps drawn by
+tools/render-tree-stages.py) under the first paragraph of the sections named
+in that JSON file ({"Section heading": [{"file": "img/...png", "alt": "..."}]}),
+so a re-sync from the doc keeps them. --inject-images does the same to an
+existing markdown file in place.
 
 Handles the elements the guide uses: headings, paragraphs, bold, links,
 inline code, bullet/numbered lists and tables. Text is escaped so the doc
@@ -93,10 +100,56 @@ def block(el, depth=0) -> list[str]:
     return lines
 
 
+RAW_BASE = 'https://raw.githubusercontent.com/m-mcal/poe2-overlay/main/guides/builds/'
+IMG_LINE = re.compile(r'^!\[[^\]]*\]\(' + re.escape(RAW_BASE) + r'[^)]*\)$')
+
+
+def inject_images(md: str, images_path: str) -> str:
+    import json
+    images = json.load(open(images_path, encoding='utf-8'))
+    lines = [l for l in md.split('\n') if not IMG_LINE.match(l)]
+    lines = '\n'.join(lines)
+    lines = re.sub(r'\n{3,}', '\n\n', lines).split('\n')
+    out, i = [], 0
+    while i < len(lines):
+        line = lines[i]
+        out.append(line)
+        i += 1
+        m = re.match(r'^## (.+)$', line)
+        if not m or m.group(1).strip() not in images:
+            continue
+        # keep the blank line and the intro paragraph, then add the pictures
+        while i < len(lines) and lines[i] == '':
+            out.append(lines[i]); i += 1
+        if i < len(lines) and not lines[i].startswith(('|', '#', '- ')):
+            while i < len(lines) and lines[i] != '':
+                out.append(lines[i]); i += 1
+            out.append('')
+        for img in images[m.group(1).strip()]:
+            alt = re.sub(r'[\[\]]', '', img.get('alt', ''))
+            out += [f'![{alt}]({RAW_BASE}{img["file"]})', '']
+        while i < len(lines) and lines[i] == '':
+            i += 1
+    return '\n'.join(out)
+
+
 def main():
-    root = ET.fromstring(open(sys.argv[1], encoding='utf-8').read())
+    args = sys.argv[1:]
+    if args[:1] == ['--inject-images']:
+        path = args[2]
+        md = inject_images(open(path, encoding='utf-8').read(), args[1])
+        open(path, 'w', encoding='utf-8').write(md)
+        return
+    images = None
+    if '--images' in args:
+        j = args.index('--images')
+        images = args[j + 1]
+        del args[j:j + 2]
+    root = ET.fromstring(open(args[0], encoding='utf-8').read())
     md = '\n'.join(block(root))
     md = re.sub(r'\n{3,}', '\n\n', md).strip() + '\n'
+    if images:
+        md = inject_images(md, images)
     sys.stdout.write(md)
 
 
