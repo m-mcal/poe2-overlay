@@ -87,7 +87,7 @@
   const AVG_OF = 10;
   const W = 600;
   const H = 130;
-  const PAD = { l: 34, r: 6, t: 6, b: 16 };
+  const PAD = { l: 34, r: 24, t: 6, b: 16 };
   const trend = $derived.by(() => {
     if (!maps.current) return null;
     const pts = maps.runs
@@ -99,6 +99,7 @@
     const sorted = pts.map((p) => p.ms).sort((a, b) => a - b);
     const top = Math.max(60_000, sorted[Math.floor((sorted.length - 1) * 0.95)]);
     const yMax = Math.ceil(top / 300_000) * 300_000; // whole 5 minutes
+    const yTier = (t: number) => PAD.t + (1 - (t - 1) / 15) * (H - PAD.t - PAD.b);
     const x = (i: number) => PAD.l + (i / (pts.length - 1)) * (W - PAD.l - PAD.r);
     const y = (ms: number) => PAD.t + (1 - Math.min(ms, yMax) / yMax) * (H - PAD.t - PAD.b);
     const avg = pts.map((_, i) => {
@@ -119,6 +120,15 @@
     return {
       dots: pts.map((p, i) => ({ x: x(i), y: y(p.ms), over: p.ms > yMax, title: `${mapName(p.r.area)} ${tierLabel(p.r.level)}, ${when(p.r.t)}: ${fmtDur(p.ms)}` })),
       line: avg.map((a, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(a).toFixed(1)}`).join(' '),
+      // Waystone tier of each run as a step line on its own scale (right axis, T1-T16).
+      tierLine: pts
+        .map((p, i) => {
+          const ty = yTier(waystoneTier(p.r.level)).toFixed(1);
+          return i ? `H${x(i).toFixed(1)} V${ty}` : `M${x(i).toFixed(1)},${ty}`;
+        })
+        .join(' '),
+      tierTicks: [1, 4, 8, 12, 16].map((t) => ({ y: yTier(t), label: `T${t}` })),
+      lastTier: waystoneTier(pts[pts.length - 1].r.level),
       ticks,
       days,
       count: pts.length,
@@ -187,7 +197,9 @@
       <div class="m-sec-row">
         <div class="m-sec">Map time over the league</div>
         <span class="m-dim">
-          each dot is one map, line = average of the last {AVG_OF} · now {fmtDur(trend.lastAvg)} a map
+          dots = each map ·
+          <span class="m-key-avg">average of last {AVG_OF}</span> (now {fmtDur(trend.lastAvg)}) ·
+          <span class="m-key-tier">waystone tier</span> (now T{trend.lastTier})
         </span>
       </div>
       <svg class="m-trend" viewBox={`0 0 ${W} ${H}`}>
@@ -201,6 +213,10 @@
         {#each trend.dots as d, i (i)}
           <circle cx={d.x} cy={d.y} r={d.over ? 2.5 : 2} class="m-dot" class:over={d.over}><title>{d.title}</title></circle>
         {/each}
+        {#each trend.tierTicks as t (t.label)}
+          <text x={W - PAD.r + 3} y={t.y + 3} class="m-axis m-axis-tier">{t.label}</text>
+        {/each}
+        <path d={trend.tierLine} class="m-tierline" />
         <path d={trend.line} class="m-avg" />
       </svg>
     {/if}
@@ -362,5 +378,9 @@
   .m-axis { fill: color-mix(in srgb, var(--c-primary) 50%, transparent); font-size: 8px; }
   .m-dot { fill: color-mix(in srgb, var(--c-primary) 45%, transparent); }
   .m-dot.over { fill: #d0644a; }
+  .m-tierline { fill: none; stroke: #6fa8dc; stroke-width: 1.5; stroke-opacity: 0.85; vector-effect: non-scaling-stroke; }
+  .m-axis-tier { fill: #6fa8dc; }
+  .m-key-avg { color: var(--c-accent); }
+  .m-key-tier { color: #6fa8dc; }
   .m-avg { fill: none; stroke: var(--c-accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
 </style>
