@@ -41,6 +41,7 @@
   const label = getCurrentWindow().label;
   const OPACITY_KEY = `EXILECOMPASS_WIDGET_OPACITY_V1_${label}`;
   const POS_KEY = `EXILECOMPASS_WIDGET_POS_V1_${label}`;
+  const SIZE_KEY = `EXILECOMPASS_WIDGET_SIZE_V1_${label}`;
 
   // Opacity is controlled from Settings (main window), not a slider here —
   // this widget only reads its last-set value on mount and listens for live
@@ -92,6 +93,36 @@
           try {
             const pos = await win.outerPosition();
             await persistSet(POS_KEY, JSON.stringify({ x: pos.x, y: pos.y }));
+          } catch { /* best effort */ }
+        }, 400);
+      });
+      if (cancelled) handle();
+      else unlisten = handle;
+    })();
+
+    return () => {
+      cancelled = true;
+      if (saveTimer) clearTimeout(saveTimer);
+      unlisten?.();
+    };
+  });
+
+  // Remember the size the widget was dragged to, in logical pixels (the unit
+  // the Rust window builder takes), so it reopens at that size next time.
+  $effect(() => {
+    let saveTimer: ReturnType<typeof setTimeout> | undefined;
+    let unlisten: (() => void) | undefined;
+    let cancelled = false;
+
+    (async () => {
+      const win = getCurrentWindow();
+      const handle = await win.onResized(() => {
+        if (saveTimer) clearTimeout(saveTimer);
+        saveTimer = setTimeout(async () => {
+          try {
+            const scale = await win.scaleFactor();
+            const size = (await win.innerSize()).toLogical(scale);
+            await persistSet(SIZE_KEY, JSON.stringify({ width: Math.round(size.width), height: Math.round(size.height) }));
           } catch { /* best effort */ }
         }, 400);
       });
