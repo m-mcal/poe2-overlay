@@ -62,6 +62,51 @@
     return dayKey(t) === dayKey(now) ? hm : `${d.toLocaleDateString([], { day: 'numeric', month: 'short' })} ${hm}`;
   }
   const shortDay = (k: string) => new Date(`${k}T12:00:00`).toLocaleDateString([], { day: 'numeric', month: 'short' });
+
+  // --- map time over time: one dot per run, in order, with a rolling average ---
+  /** Runs shorter than this were a quick load in and out, not a real clear. */
+  const MIN_RUN_MS = 20_000;
+  const AVG_OF = 10;
+  const W = 600;
+  const H = 130;
+  const PAD = { l: 34, r: 6, t: 6, b: 16 };
+  const trend = $derived.by(() => {
+    if (!maps.current) return null;
+    const pts = maps.runs
+      .filter((r) => inWindow(r, maps.current!))
+      .map((r) => ({ r, ms: msOf(r) }))
+      .filter((p) => p.ms >= MIN_RUN_MS);
+    if (pts.length < 2) return null;
+    // Scale to the 95th percentile so one AFK hour doesn't flatten the rest.
+    const sorted = pts.map((p) => p.ms).sort((a, b) => a - b);
+    const top = Math.max(60_000, sorted[Math.floor((sorted.length - 1) * 0.95)]);
+    const yMax = Math.ceil(top / 300_000) * 300_000; // whole 5 minutes
+    const x = (i: number) => PAD.l + (i / (pts.length - 1)) * (W - PAD.l - PAD.r);
+    const y = (ms: number) => PAD.t + (1 - Math.min(ms, yMax) / yMax) * (H - PAD.t - PAD.b);
+    const avg = pts.map((_, i) => {
+      const win = pts.slice(Math.max(0, i - AVG_OF + 1), i + 1);
+      return win.reduce((a, p) => a + p.ms, 0) / win.length;
+    });
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => ({ y: y(yMax * f), label: shortDur(yMax * f) }));
+    // A label under the first run of each league day (thinned to fit).
+    const days: { x: number; label: string }[] = [];
+    let lastDay = '';
+    pts.forEach((p, i) => {
+      const k = dayKey(p.r.t);
+      if (k === lastDay) return;
+      lastDay = k;
+      const dx = x(i);
+      if (!days.length || dx - days[days.length - 1].x > 38) days.push({ x: dx, label: shortDay(k) });
+    });
+    return {
+      dots: pts.map((p, i) => ({ x: x(i), y: y(p.ms), over: p.ms > yMax, title: `${mapName(p.r.area)}, ${when(p.r.t)}: ${fmtDur(p.ms)}` })),
+      line: avg.map((a, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(a).toFixed(1)}`).join(' '),
+      ticks,
+      days,
+      count: pts.length,
+      lastAvg: avg[avg.length - 1],
+    };
+  });
 </script>
 
 <div class="maps">
@@ -118,6 +163,28 @@
           </div>
         {/each}
       </div>
+    {/if}
+
+    {#if trend}
+      <div class="m-sec-row">
+        <div class="m-sec">Map time over the league</div>
+        <span class="m-dim">
+          each dot is one map, line = average of the last {AVG_OF} · now {fmtDur(trend.lastAvg)} a map
+        </span>
+      </div>
+      <svg class="m-trend" viewBox={`0 0 ${W} ${H}`}>
+        {#each trend.ticks as t (t.y)}
+          <line x1={PAD.l} x2={W - PAD.r} y1={t.y} y2={t.y} class="m-grid" />
+          <text x={PAD.l - 4} y={t.y + 3} class="m-axis" text-anchor="end">{t.label}</text>
+        {/each}
+        {#each trend.days as d (d.x)}
+          <text x={d.x} y={H - 4} class="m-axis">{d.label}</text>
+        {/each}
+        {#each trend.dots as d, i (i)}
+          <circle cx={d.x} cy={d.y} r={d.over ? 2.5 : 2} class="m-dot" class:over={d.over}><title>{d.title}</title></circle>
+        {/each}
+        <path d={trend.line} class="m-avg" />
+      </svg>
     {/if}
 
     <div class="m-cols">
@@ -254,4 +321,10 @@
     white-space: nowrap;
   }
   .m-row > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+  .m-trend { width: 100%; height: auto; display: block; background: var(--c-mid); border-radius: 4px; }
+  .m-grid { stroke: color-mix(in srgb, var(--c-primary) 12%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .m-axis { fill: color-mix(in srgb, var(--c-primary) 50%, transparent); font-size: 8px; }
+  .m-dot { fill: color-mix(in srgb, var(--c-primary) 45%, transparent); }
+  .m-dot.over { fill: #d0644a; }
+  .m-avg { fill: none; stroke: var(--c-accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
 </style>
