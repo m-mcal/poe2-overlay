@@ -23,6 +23,8 @@ Every attribute node in the code is set to Intelligence. Swap some to Strength i
 
 Head for Wasting Casts first for early spell damage, then run the attribute path to Wildsurge Incantation, which makes plant and storm spells deal 50% more and cost 50% less. That keystone is the guide's top priority.
 
+![Tree map for points 1-18: Wasting Casts, then Wildsurge Incantation](https://raw.githubusercontent.com/m-mcal/poe2-overlay/main/guides/builds/img/plant-oracle/act1.png)
+
 | Point | Level (approx.) | Node | What it gives |
 |---|---|---|---|
 | 1 | 2 | Spell and Attack Damage | 10% increased Spell Damage / 10% increased Attack Damage |
@@ -47,6 +49,8 @@ Head for Wasting Casts first for early spell damage, then run the attribute path
 ## Points 19-37: Act 2
 
 Pick up the seven Act 2 notables. In game, Druid sees two of them under different names: the guide's Relentless Vindicator shows as Guardian of the Wilds, and Bolstering Presence shows as Harbinger of Disaster.
+
+![Tree map for points 19-37: the seven Act 2 notables](https://raw.githubusercontent.com/m-mcal/poe2-overlay/main/guides/builds/img/plant-oracle/act2.png)
 
 | Point | Level (approx.) | Node | What it gives |
 |---|---|---|---|
@@ -73,6 +77,14 @@ Pick up the seven Act 2 notables. In game, Druid sees two of them under differen
 ## Points 38-63: Acts 3 and 4
 
 Aspiring Genius and Ossification are the Act 3 notables. Radial Force, Shredding Force and Excruciation are listed for Acts 5-6, but they sit right on your path, so you pick them up early. Act 4 is mostly attributes and Pin damage on the way to the bone cluster.
+
+![Tree map for points 38-41: Aspiring Genius](https://raw.githubusercontent.com/m-mcal/poe2-overlay/main/guides/builds/img/plant-oracle/act3-aspiring-genius.png)
+
+![Tree map for points 42-54: Ossification and Shredding Force](https://raw.githubusercontent.com/m-mcal/poe2-overlay/main/guides/builds/img/plant-oracle/act3-ossification.png)
+
+![Tree map for point 52: Radial Force](https://raw.githubusercontent.com/m-mcal/poe2-overlay/main/guides/builds/img/plant-oracle/act3-radial-force.png)
+
+![Tree map for points 55-63: Excruciation, then attributes](https://raw.githubusercontent.com/m-mcal/poe2-overlay/main/guides/builds/img/plant-oracle/act4.png)
 
 | Point | Level (approx.) | Node | What it gives |
 |---|---|---|---|
@@ -106,6 +118,8 @@ Aspiring Genius and Ossification are the Act 3 notables. Radial Force, Shredding
 ## Points 64-80: Acts 5 and 6
 
 The last four campaign notables: Crypt Keeper, Touch of the Grave, Might of the Ossuary and Tempered Mind. Touch of the Grave lets your physical spell crits build Pin, and Might of the Ossuary makes your hits ignore Pinned monsters' physical damage reduction.
+
+![Tree map for points 64-80: the four Acts 5-6 notables](https://raw.githubusercontent.com/m-mcal/poe2-overlay/main/guides/builds/img/plant-oracle/act5-6.png)
 
 | Point | Level (approx.) | Node | What it gives |
 |---|---|---|---|

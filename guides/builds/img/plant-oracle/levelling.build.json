@@ -1,0 +1,520 @@
+{
+  "name": "Plant Oracle Levelling (1.0)",
+  "author": "Claude",
+  "description": "Levelling tree for the ConquestCapped 1.0 Plant Oracle (13 Dec rework). Hover a node to see its point number and rough level. Wasting Casts, Wildsurge Incantation, Act 2 and 3 notables, then the Acts 5-6 bone/physical notables, then endgame notables. Ascendancy: Lesser Harm, Forced Outcome, Unseen Path, Fateful Vision.",
+  "ascendancy": "Druid1",
+  "passives": [
+    {
+      "id": "placeholder2",
+      "additional_text": "Point 1, around level 2."
+    },
+    {
+      "id": "strength4",
+      "additional_text": "Point 2, around level 3. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "strength5",
+      "additional_text": "Point 3, around level 4. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "strength6",
+      "additional_text": "Point 4, around level 5. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "strength7",
+      "additional_text": "Point 5, around level 6. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "strength8",
+      "additional_text": "Point 6, around level 7. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "intelligence34",
+      "additional_text": "Point 7, around level 7. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "spells6",
+      "additional_text": "Point 8, around level 7."
+    },
+    {
+      "id": "spells8",
+      "additional_text": "Point 9, around level 8."
+    },
+    {
+      "id": "spells30",
+      "additional_text": "Point 10, around level 9."
+    },
+    {
+      "id": "attributes31",
+      "additional_text": "Point 11, around level 10. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "strength13",
+      "additional_text": "Point 12, around level 10. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "attributes49",
+      "additional_text": "Point 13, around level 10. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "attributes52",
+      "additional_text": "Point 14, around level 11. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "intelligence75_",
+      "additional_text": "Point 15, around level 12. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "attributes79",
+      "additional_text": "Point 16, around level 13. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "intelligence76",
+      "additional_text": "Point 17, around level 14. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "passive_keystone_wildsurge_incantation",
+      "additional_text": "Point 18, around level 15."
+    },
+    {
+      "id": "templar_druid_notable1",
+      "additional_text": "Point 19, around level 16."
+    },
+    {
+      "id": "spells9",
+      "additional_text": "Point 20, around level 17."
+    },
+    {
+      "id": "spells31",
+      "additional_text": "Point 21, around level 18."
+    },
+    {
+      "id": "area_of_effect1",
+      "additional_text": "Point 22, around level 19."
+    },
+    {
+      "id": "auras1",
+      "additional_text": "Point 23, around level 20."
+    },
+    {
+      "id": "auras18",
+      "additional_text": "Point 24, around level 21."
+    },
+    {
+      "id": "physical53",
+      "additional_text": "Point 25, around level 21."
+    },
+    {
+      "id": "physical52",
+      "additional_text": "Point 26, around level 21."
+    },
+    {
+      "id": "physical51",
+      "additional_text": "Point 27, around level 23."
+    },
+    {
+      "id": "physical54",
+      "additional_text": "Point 28, around level 23."
+    },
+    {
+      "id": "physical55_",
+      "additional_text": "Point 29, around level 24."
+    },
+    {
+      "id": "physical56",
+      "additional_text": "Point 30, around level 25."
+    },
+    {
+      "id": "physical62",
+      "additional_text": "Point 31, around level 26. Refund this in endgame (ConquestCapped drops Boundless Growth)."
+    },
+    {
+      "id": "physical64",
+      "additional_text": "Point 32, around level 27."
+    },
+    {
+      "id": "physical66",
+      "additional_text": "Point 33, around level 27."
+    },
+    {
+      "id": "physical63",
+      "additional_text": "Point 34, around level 27."
+    },
+    {
+      "id": "physical68__",
+      "additional_text": "Point 35, around level 28."
+    },
+    {
+      "id": "physical65",
+      "additional_text": "Point 36, around level 29."
+    },
+    {
+      "id": "physical67",
+      "additional_text": "Point 37, around level 30."
+    },
+    {
+      "id": "mana7",
+      "additional_text": "Point 38, around level 31."
+    },
+    {
+      "id": "mana_regeneration4",
+      "additional_text": "Point 39, around level 32."
+    },
+    {
+      "id": "mana_regeneration3",
+      "additional_text": "Point 40, around level 33."
+    },
+    {
+      "id": "mana_regeneration20",
+      "additional_text": "Point 41, around level 34."
+    },
+    {
+      "id": "attributes53",
+      "additional_text": "Point 42, around level 35. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "intelligence49",
+      "additional_text": "Point 43, around level 35. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "attributes14",
+      "additional_text": "Point 44, around level 35. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "attributes13",
+      "additional_text": "Point 45, around level 36. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "attributes83",
+      "additional_text": "Point 46, around level 37. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "intelligence51",
+      "additional_text": "Point 47, around level 38. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "physical14",
+      "additional_text": "Point 48, around level 39."
+    },
+    {
+      "id": "physical18",
+      "additional_text": "Point 49, around level 40."
+    },
+    {
+      "id": "physical15",
+      "additional_text": "Point 50, around level 41."
+    },
+    {
+      "id": "physical35",
+      "additional_text": "Point 51, around level 41."
+    },
+    {
+      "id": "area_of_effect23",
+      "additional_text": "Point 52, around level 41."
+    },
+    {
+      "id": "physical17",
+      "additional_text": "Point 53, around level 42."
+    },
+    {
+      "id": "physical34",
+      "additional_text": "Point 54, around level 43."
+    },
+    {
+      "id": "intelligence2",
+      "additional_text": "Point 55, around level 44. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "physical_witch26",
+      "additional_text": "Point 56, around level 45."
+    },
+    {
+      "id": "physical_witch28",
+      "additional_text": "Point 57, around level 46."
+    },
+    {
+      "id": "physical_witch34_",
+      "additional_text": "Point 58, around level 47."
+    },
+    {
+      "id": "intelligence52",
+      "additional_text": "Point 59, around level 48. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "intelligence53_",
+      "additional_text": "Point 60, around level 48. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "intelligence54",
+      "additional_text": "Point 61, around level 48. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "intelligence45",
+      "additional_text": "Point 62, around level 49. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "intelligence58",
+      "additional_text": "Point 63, around level 50. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "intelligence59",
+      "additional_text": "Point 64, around level 51. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "intelligence60",
+      "additional_text": "Point 65, around level 51. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "attributes1",
+      "additional_text": "Point 66, around level 51. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "physical_witch5_",
+      "additional_text": "Point 67, around level 52."
+    },
+    {
+      "id": "physical_witch7",
+      "additional_text": "Point 68, around level 53."
+    },
+    {
+      "id": "physical_witch13",
+      "additional_text": "Point 69, around level 54."
+    },
+    {
+      "id": "physical_witch11",
+      "additional_text": "Point 70, around level 55."
+    },
+    {
+      "id": "physical_witch10",
+      "additional_text": "Point 71, around level 56."
+    },
+    {
+      "id": "attributes86",
+      "additional_text": "Point 72, around level 56. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "attributes24",
+      "additional_text": "Point 73, around level 56. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "physical_witch29",
+      "additional_text": "Point 74, around level 57."
+    },
+    {
+      "id": "physical_witch31_",
+      "additional_text": "Point 75, around level 58."
+    },
+    {
+      "id": "physical_witch22",
+      "additional_text": "Point 76, around level 58."
+    },
+    {
+      "id": "physical22",
+      "additional_text": "Point 77, around level 58."
+    },
+    {
+      "id": "physical23_",
+      "additional_text": "Point 78, around level 59."
+    },
+    {
+      "id": "physical25",
+      "additional_text": "Point 79, around level 60."
+    },
+    {
+      "id": "physical36",
+      "additional_text": "Point 80, around level 61."
+    },
+    {
+      "id": "energy_shield42__",
+      "additional_text": "Point 81, endgame."
+    },
+    {
+      "id": "energy_shield43",
+      "additional_text": "Point 82, endgame."
+    },
+    {
+      "id": "energy_shield38",
+      "additional_text": "Point 83, endgame."
+    },
+    {
+      "id": "stun_threshold_from_energy_shield8",
+      "additional_text": "Point 84, endgame."
+    },
+    {
+      "id": "stun_threshold_from_energy_shield12",
+      "additional_text": "Point 85, endgame."
+    },
+    {
+      "id": "stun_threshold_from_energy_shield7",
+      "additional_text": "Point 86, endgame."
+    },
+    {
+      "id": "energy_shield39",
+      "additional_text": "Point 87, endgame."
+    },
+    {
+      "id": "mana_regeneration41",
+      "additional_text": "Point 88, endgame."
+    },
+    {
+      "id": "mana_regeneration42",
+      "additional_text": "Point 89, endgame."
+    },
+    {
+      "id": "mana_regeneration43",
+      "additional_text": "Point 90, endgame."
+    },
+    {
+      "id": "mana_regeneration44_",
+      "additional_text": "Point 91, endgame."
+    },
+    {
+      "id": "oracle_damage_and_minions3",
+      "additional_text": "Point 92, endgame."
+    },
+    {
+      "id": "oracle_damage_and_minions2",
+      "additional_text": "Point 93, endgame."
+    },
+    {
+      "id": "oracle_damage_and_minions1",
+      "additional_text": "Point 94, endgame."
+    },
+    {
+      "id": "oracle_damage_and_minions4",
+      "additional_text": "Point 95, endgame."
+    },
+    {
+      "id": "intelligence38",
+      "additional_text": "Point 96, endgame. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "oracle_energy_gain1",
+      "additional_text": "Point 97, endgame."
+    },
+    {
+      "id": "oracle_energy_gain2",
+      "additional_text": "Point 98, endgame."
+    },
+    {
+      "id": "oracle_energy_gain3",
+      "additional_text": "Point 99, endgame."
+    },
+    {
+      "id": "intelligence74",
+      "additional_text": "Point 100, endgame. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "strength44",
+      "additional_text": "Point 101, endgame. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "criticals35",
+      "additional_text": "Point 102, endgame."
+    },
+    {
+      "id": "criticals34",
+      "additional_text": "Point 103, endgame."
+    },
+    {
+      "id": "criticals32_",
+      "additional_text": "Point 104, endgame."
+    },
+    {
+      "id": "criticals40",
+      "additional_text": "Point 105, endgame."
+    },
+    {
+      "id": "intelligence56",
+      "additional_text": "Point 106, endgame. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "intelligence57",
+      "additional_text": "Point 107, endgame. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "attributes57",
+      "additional_text": "Point 108, endgame. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "attributes21",
+      "additional_text": "Point 109, endgame. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "spell_criticals13",
+      "additional_text": "Point 110, endgame."
+    },
+    {
+      "id": "spell_criticals8",
+      "additional_text": "Point 111, endgame."
+    },
+    {
+      "id": "spell_criticals11_",
+      "additional_text": "Point 112, endgame."
+    },
+    {
+      "id": "energy_shield29",
+      "additional_text": "Point 113, endgame."
+    },
+    {
+      "id": "attributes78",
+      "additional_text": "Point 114, endgame. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "attributes62",
+      "additional_text": "Point 115, endgame. Take +5 Intelligence (Strength if a gem or staff needs it)."
+    },
+    {
+      "id": "physical9",
+      "additional_text": "Point 116, endgame."
+    },
+    {
+      "id": "physical21",
+      "additional_text": "Point 117, endgame."
+    },
+    {
+      "id": "physical20",
+      "additional_text": "Point 118, endgame."
+    },
+    {
+      "id": "physical6",
+      "additional_text": "Point 119, endgame."
+    },
+    {
+      "id": "physical31",
+      "additional_text": "Point 120, endgame."
+    },
+    {
+      "id": "AscendancyDruid1Small7",
+      "additional_text": "Ascendancy: 1st trial (Act 2), The Lesser Harm."
+    },
+    {
+      "id": "AscendancyDruid1Notable7",
+      "additional_text": "Ascendancy: 1st trial (Act 2), The Lesser Harm."
+    },
+    {
+      "id": "AscendancyDruid1Small8",
+      "additional_text": "Ascendancy: 2nd trial (Act 3), Forced Outcome."
+    },
+    {
+      "id": "AscendancyDruid1Notable8",
+      "additional_text": "Ascendancy: 2nd trial (Act 3), Forced Outcome."
+    },
+    {
+      "id": "AscendancyDruid1Small1",
+      "additional_text": "Ascendancy: 3rd trial (endgame), The Unseen Path."
+    },
+    {
+      "id": "AscendancyDruid1Notable2",
+      "additional_text": "Ascendancy: 3rd trial (endgame), The Unseen Path."
+    },
+    {
+      "id": "AscendancyDruid1Small5",
+      "additional_text": "Ascendancy: 4th trial (endgame), Fateful Vision."
+    },
+    {
+      "id": "AscendancyDruid1Notable5",
+      "additional_text": "Ascendancy: 4th trial (endgame), Fateful Vision."
+    }
+  ]
+}
