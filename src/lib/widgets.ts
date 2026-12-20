@@ -21,6 +21,19 @@ interface WidgetPosition {
   y: number;
 }
 
+export function widgetSizeKey(label: string): string {
+  return `EXILECOMPASS_WIDGET_SIZE_V1_${label}`;
+}
+
+async function loadWidgetSize(label: string): Promise<{ width: number; height: number } | null> {
+  try {
+    const raw = await persistGet(widgetSizeKey(label));
+    return raw ? (JSON.parse(raw) as { width: number; height: number }) : null;
+  } catch {
+    return null;
+  }
+}
+
 async function loadWidgetPosition(label: string): Promise<WidgetPosition | null> {
   try {
     const raw = await persistGet(widgetPositionKey(label));
@@ -43,11 +56,14 @@ export async function openWidget(id: string): Promise<void> {
   }
 
   const saved = await loadWidgetPosition(label);
+  const size = await loadWidgetSize(label);
   await invoke('create_widget_window', {
     label,
     widget: id,
     x: saved ? Math.round(saved.x) : null,
     y: saved ? Math.round(saved.y) : null,
+    width: size?.width ?? null,
+    height: size?.height ?? null,
   });
 }
 

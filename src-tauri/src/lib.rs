@@ -2192,6 +2192,8 @@ async fn create_widget_window(
     widget: String,
     x: Option<i32>,
     y: Option<i32>,
+    width: Option<f64>,
+    height: Option<f64>,
 ) -> Result<(), String> {
     if app.get_webview_window(&label).is_some() {
         return Ok(());
@@ -2199,7 +2201,16 @@ async fn create_widget_window(
 
     let url = tauri::WebviewUrl::App(format!("widget?widget={widget}").into());
     // The zone layout widget also lists the zone's campaign notes under the map.
-    let (w, h) = if widget == "zone-layout" { (340.0, 600.0) } else { (320.0, 260.0) };
+    // The price check lists trade results under the item, so it needs room.
+    let (dw, dh) = match widget.as_str() {
+        "zone-layout" => (340.0, 600.0),
+        "price-check" => (460.0, 680.0),
+        _ => (320.0, 260.0),
+    };
+    // A size the user dragged the widget to last time wins, unless it is
+    // too small to be usable.
+    let w = width.filter(|v| *v >= 240.0).unwrap_or(dw);
+    let h = height.filter(|v| *v >= 200.0).unwrap_or(dh);
     let window = tauri::WebviewWindowBuilder::new(&app, &label, url)
         .title(APP_NAME)
         .inner_size(w, h)

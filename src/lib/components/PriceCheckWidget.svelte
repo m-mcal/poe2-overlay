@@ -5,6 +5,7 @@
   // and hands the text over via `price-item` / POE2OVERLAY_PRICE_ITEM_V1.
   import { onMount } from 'svelte';
   import { listen } from '@tauri-apps/api/event';
+  import { getCurrentWindow } from '@tauri-apps/api/window';
   import { openUrl } from '@tauri-apps/plugin-opener';
   import { persistGet } from '#lib/persist.js';
   import { parseItem } from '#lib/price/parseItem.js';
@@ -172,7 +173,18 @@
   onMount(() => {
     let cancelled = false;
     let unlisten: (() => void) | undefined;
+    let unlistenFocus: (() => void) | undefined;
     void initLeague();
+    // Hide when focus leaves the widget (e.g. clicking back into the game).
+    // Hidden, not closed, so the next Alt+D shows it again straight away.
+    (async () => {
+      const win = getCurrentWindow();
+      const handle = await win.onFocusChanged(({ payload: focused }) => {
+        if (!focused) void win.hide();
+      });
+      if (cancelled) handle();
+      else unlistenFocus = handle;
+    })();
     (async () => {
       const saved = await persistGet(ITEM_KEY);
       if (!cancelled && saved && !lastText) await handleText(saved);
@@ -188,6 +200,7 @@
     return () => {
       cancelled = true;
       unlisten?.();
+      unlistenFocus?.();
       clearInterval(waitTimer);
     };
   });
