@@ -1,0 +1,366 @@
+<script lang="ts">
+  // Dashboard: one glance at where the account stands and what to do next.
+  // Everything here is read from the other tabs' state (Wealth, Maps, Gear,
+  // Selling, Campaign rewards); clicking a card opens that tab.
+  import { onMount } from 'svelte';
+  import REWARDS_DATA from '#lib/data/rewards.json';
+  import { CAMPAIGN_DATA } from '#lib/campaign.js';
+  import { campaignProgress } from '#lib/campaignProgress.svelte.js';
+  import { permanentRewards } from '#lib/permanentRewards.svelte.js';
+  import { activeCharacter } from '#lib/activeCharacter.svelte.js';
+  import { divineInEx, totalDiv, wealth } from '#lib/wealth.svelte.js';
+  import { loadLeagueWindows, loadMaps, maps } from '#lib/maps.svelte.js';
+  import { dayKey, inWindow } from '#lib/maps/mapRuns.js';
+  import { entryVerdict, selling } from '#lib/selling.svelte.js';
+  import { effectiveProfile, gear, loadGear, runUpgradeScan, viewChar } from '#lib/gear/gear.svelte.js';
+  import { evalSet, rateSlots } from '#lib/gear/score.js';
+  import { GEAR_SLOT_LABEL, GEAR_SLOTS } from '#lib/gear/items.js';
+
+  type Tab = 'wealth' | 'maps' | 'gear' | 'selling' | 'campaign-rewards' | 'guide';
+  let { onopen }: { onopen?: (tab: Tab) => void } = $props();
+
+  let now = $state(Date.now());
+  onMount(() => {
+    permanentRewards.load();
+    campaignProgress.load();
+    void loadGear();
+    void loadMaps();
+    void loadLeagueWindows();
+    const t = setInterval(() => (now = Date.now()), 60_000);
+    return () => clearInterval(t);
+  });
+
+  // ── account value ────────────────────────────────────────────────────────
+  const worth = $derived.by(() => {
+    void wealth.priceTick;
+    return totalDiv(wealth.holdings);
+  });
+  const divEx = $derived.by(() => {
+    void wealth.priceTick;
+    return divineInEx();
+  });
+  /** Worth about a day ago, from the chart series. */
+  const dayAgo = $derived.by(() => {
+    const target = now - 24 * 3600_000;
+    let best: number | null = null;
+    let bestGap = Infinity;
+    for (const [t, d] of wealth.series) {
+      const gap = Math.abs(t - target);
+      if (gap < bestGap) { bestGap = gap; best = d; }
+    }
+    return bestGap <= 8 * 3600_000 ? best : null;
+  });
+  const dayChange = $derived(dayAgo === null || !worth ? null : worth - dayAgo);
+
+  // ── maps ─────────────────────────────────────────────────────────────────
+  const leagueRuns = $derived(maps.current ? maps.runs.filter((r) => inWindow(r, maps.current!)) : maps.runs);
+  const mapsToday = $derived(maps.runs.filter((r) => dayKey(r.t) === dayKey(now)).length);
+  const leagueDay = $derived(maps.current ? Math.max(1, Math.ceil((now - maps.current.start) / 86400_000)) : 0);
+
+  // ── selling ──────────────────────────────────────────────────────────────
+  const reprice = $derived.by(() => {
+    void selling.tick;
+    return selling.entries.filter((e) => ['lower', 'raise'].includes(entryVerdict(e).advice));
+  });
+
+  // ── character + gear ─────────────────────────────────────────────────────
+  const ch = $derived(viewChar());
+  const level = $derived(activeCharacter.current?.level ?? (Object.keys(ch.set).length ? ch.base.level : 0));
+  const charName = $derived(activeCharacter.current?.name ?? (ch.name || ''));
+  const prof = $derived(effectiveProfile());
+  const hasGear = $derived(Object.keys(ch.set).length > 0);
+  const resists = $derived.by(() => {
+    if (!hasGear) return null;
+    const r = evalSet(GEAR_SLOTS.map((s) => ch.set[s]), prof, ch.base).res;
+    const short = (['fireRes', 'coldRes', 'lightRes'] as const)
+      .filter((k) => r[k] < prof.resCap)
+      .map((k) => `${k === 'fireRes' ? 'Fire' : k === 'coldRes' ? 'Cold' : 'Lightning'} ${Math.round(r[k])}%`);
+    return { short, chaos: Math.round(r.chaosRes) };
+  });
+  /** Weakest slots (the Gear tab's rating), lowest first. */
+  const weakest = $derived.by(() => {
+    if (!hasGear) return [];
+    return rateSlots(ch.set, prof, ch.base)
+      .sort((a, b) => a.rating - b.rating)
+      .slice(0, 3);
+  });
+  /** Best upgrades from the last trade scan, if one ran since the app started. */
+  const found = $derived.by(() => {
+    const p = gear.scan.plan;
+    if (!p) return [];
+    return [...p.singles, ...p.combos].sort((a, b) => b.gainPct - a.gainPct).slice(0, 3);
+  });
+
+  // ── campaign rewards ─────────────────────────────────────────────────────
+  type Reward = (typeof REWARDS_DATA.groups)[number]['rewards'][number];
+  /** Highest act you've got past, from the campaign checklist, level and maps. */
+  const actReached = $derived.by(() => {
+    if (leagueRuns.length > 0 || level >= 65) return 99; // campaign finished
+    let hi = 0;
+    for (const act of CAMPAIGN_DATA) {
+      if (act.temporary) continue;
+      if (act.zones.some((z) => z.objectives.some((o) => campaignProgress.completed.has(o.id)))) hi = Math.max(hi, act.number);
+    }
+    return hi;
+  });
+  const campaignDone = $derived(actReached === 99);
+  const MISSED_SHOWN = 8;
+  const actNum = (r: Reward) => Number(/\d+/.exec(r.act)?.[0] ?? 0);
+  function rewardLabel(r: Reward, groupId: string): string {
+    if ('label' in r && r.label) return r.label as string;
+    if (groupId === 'resistances' && 'element' in r) {
+      const e = r.element as string;
+      return `+${r.value}% ${e[0].toUpperCase()}${e.slice(1)} res`;
+    }
+    if (groupId === 'skill_points') return `+${r.value} passive points`;
+    if (groupId === 'spirit') return `+${r.value} Spirit`;
+    return r.value ? `+${r.value}` : '';
+  }
+  /** Rewards from acts you're already past that aren't ticked as collected. */
+  const missed = $derived.by(() => {
+    const out: { id: string; label: string; source: string; where: string; color: string }[] = [];
+    for (const g of REWARDS_DATA.groups) {
+      for (const r of g.rewards) {
+        if (permanentRewards.collected.has(r.id)) continue;
+        if (!campaignDone && actNum(r) >= actReached) continue;
+        out.push({
+          id: r.id,
+          label: rewardLabel(r, g.id),
+          source: r.source,
+          where: `${r.act}, ${r.location}`,
+          color: 'element' in r && r.element ? (({ cold: '#93c5fd', fire: '#fca5a5', lightning: '#fde68a' }) as Record<string, string>)[r.element as string] ?? g.color : g.color,
+        });
+      }
+    }
+    return out;
+  });
+
+  // ── to do ────────────────────────────────────────────────────────────────
+  const todo = $derived.by(() => {
+    const out: { text: string; tab: Tab }[] = [];
+    if (resists?.short.length) out.push({ text: `Cap your resists: ${resists.short.join(', ')} (want ${prof.resCap}%)`, tab: 'gear' });
+    if (missed.length) {
+      const pts = missed.filter((m) => m.id.startsWith('sp_')).length * 2;
+      out.push({ text: `${missed.length} campaign reward${missed.length === 1 ? '' : 's'} may be missing${pts ? ` (incl. ${pts} passive points)` : ''}`, tab: 'campaign-rewards' });
+    }
+    if (reprice.length) out.push({ text: `${reprice.length} listing${reprice.length === 1 ? '' : 's'} to reprice`, tab: 'selling' });
+    if (found.length) out.push({ text: `${found.length} upgrade${found.length === 1 ? '' : 's'} found in budget`, tab: 'gear' });
+    else if (weakest[0] && weakest[0].rating < 0.5) out.push({ text: `Weakest slot: ${GEAR_SLOT_LABEL[weakest[0].slot]} (${Math.round(weakest[0].rating * 100)}%)`, tab: 'gear' });
+    if (!wealth.holdings.syncedAt) out.push({ text: 'Set your account on the Wealth tab to track its value', tab: 'wealth' });
+    if (!maps.path && maps.loaded) out.push({ text: 'Set Client.txt in Settings → Log file to count maps', tab: 'maps' });
+    return out;
+  });
+
+  const fmt = (n: number, d = 1) => (Math.abs(n) >= 100 ? Math.round(n).toLocaleString() : n.toFixed(d));
+  function ago(t: number): string {
+    if (!t) return 'never';
+    const m = Math.round((now - t) / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return `${m} min ago`;
+    const h = Math.round(m / 60);
+    return h < 48 ? `${h}h ago` : `${Math.round(h / 24)}d ago`;
+  }
+  const open = (t: Tab) => onopen?.(t);
+</script>
+
+<div class="dash">
+  <div class="d-tiles">
+    <button class="d-tile big" type="button" onclick={() => open('wealth')} title="Open the Wealth tab">
+      <span class="d-num">{worth ? fmt(worth, 2) : '–'}<small> div</small></span>
+      <span class="d-lbl">
+        account value{#if worth && divEx} ≈ {Math.round(worth * divEx).toLocaleString()} ex{/if}
+      </span>
+      {#if dayChange !== null}
+        <span class="d-chg" class:up={dayChange > 0} class:down={dayChange < 0}>
+          {dayChange >= 0 ? '▲' : '▼'} {fmt(Math.abs(dayChange), 2)} div in 24h
+        </span>
+      {:else}
+        <span class="d-lbl">synced {ago(wealth.holdings.syncedAt)}</span>
+      {/if}
+    </button>
+
+    <button class="d-tile" type="button" onclick={() => open('maps')} title="Open the Maps tab">
+      <span class="d-num">{leagueRuns.length}</span>
+      <span class="d-lbl">maps this league</span>
+      <span class="d-lbl">{mapsToday} today{#if leagueDay} · day {leagueDay}{/if}</span>
+    </button>
+
+    <button class="d-tile" type="button" onclick={() => open('selling')} title="Open the Selling tab">
+      <span class="d-num" class:warn={reprice.length > 0}>{selling.entries.length}</span>
+      <span class="d-lbl">listed for sale</span>
+      <span class="d-lbl">{reprice.length ? `${reprice.length} to reprice` : 'prices look fine'}</span>
+    </button>
+
+    <button class="d-tile" type="button" onclick={() => open('gear')} title="Open the Gear tab">
+      <span class="d-num">{level || '–'}</span>
+      <span class="d-lbl">{charName ? `${charName}` : 'character level'}</span>
+      <span class="d-lbl">
+        {#if resists}{resists.short.length ? `${resists.short.length} resist${resists.short.length === 1 ? '' : 's'} uncapped` : 'resists capped'} · chaos {resists.chaos}%{:else}no gear loaded{/if}
+      </span>
+    </button>
+
+    {#if divEx}
+      <button class="d-tile" type="button" onclick={() => open('wealth')} title="Divine Orb price, from poe.ninja">
+        <span class="d-num">{Math.round(divEx)}</span>
+        <span class="d-lbl">ex per divine</span>
+      </button>
+    {/if}
+  </div>
+
+  {#if todo.length}
+    <div class="d-sec">What you could do next</div>
+    <div class="d-list">
+      {#each todo as t, i (i)}
+        <button class="d-row link" type="button" onclick={() => open(t.tab)}>
+          <span>{t.text}</span><span class="d-go">›</span>
+        </button>
+      {/each}
+    </div>
+  {/if}
+
+  <div class="d-cols">
+    <div class="d-col">
+      <div class="d-sec">
+        Possible upgrades
+        <button
+          class="d-btn"
+          type="button"
+          disabled={gear.scan.running || !hasGear}
+          onclick={() => void runUpgradeScan()}
+          title="Search the trade site for upgrades within your Gear tab budget"
+        >{gear.scan.running ? 'Searching…' : 'Find upgrades'}</button>
+      </div>
+      {#if gear.scan.running}
+        <p class="d-dim">{gear.scan.progress}</p>
+      {/if}
+      {#if found.length}
+        {#each found as sw, i (i)}
+          <button class="d-row link" type="button" onclick={() => open('gear')}>
+            <span class="d-ell">{sw.picks.map((p) => `${GEAR_SLOT_LABEL[p.slot]}: ${p.item.name}`).join(' + ')}</span>
+            <span class="d-val">+{Math.round(sw.gainPct * 100)}% · {fmt(sw.cost, 2)} div</span>
+          </button>
+        {/each}
+        <p class="d-dim">From the trade search {ago(gear.scan.at)}, budget {fmt(gear.scan.budgetDiv, 2)} div.</p>
+      {:else if weakest.length}
+        {#each weakest as w (w.slot)}
+          <button class="d-row link" type="button" onclick={() => open('gear')} title={w.issues.join('\n') || 'Rated against a good item for your level'}>
+            <span class="d-ell">{GEAR_SLOT_LABEL[w.slot]}: {w.item?.name ?? 'empty'}{#if w.issues[0]} <span class="d-dim">({w.issues[0]})</span>{/if}</span>
+            <span class="d-val" class:warn={w.rating < 0.5}>{Math.round(w.rating * 100)}%</span>
+          </button>
+        {/each}
+        <p class="d-dim">Your weakest slots. "Find upgrades" searches the trade site for better ones in budget.</p>
+      {:else}
+        <p class="d-dim">No gear yet. It comes from Path of Building or your account on the Gear tab.</p>
+      {/if}
+      {#if gear.scan.error && !gear.scan.running}<p class="d-dim">{gear.scan.error}</p>{/if}
+    </div>
+
+    <div class="d-col">
+      <div class="d-sec">
+        Campaign rewards you may be missing
+        <button class="d-btn" type="button" onclick={() => open('campaign-rewards')}>All rewards</button>
+      </div>
+      {#if missed.length}
+        {#each missed.slice(0, MISSED_SHOWN) as r (r.id)}
+          <div class="d-row" title={`${r.source}\n${r.where}`}>
+            <span class="d-ell"><b style:color={r.color}>{r.label}</b> {r.source} <span class="d-dim">· {r.where}</span></span>
+            <button class="d-tick" type="button" onclick={() => permanentRewards.toggle(r.id)} title="I have this one">Got it</button>
+          </div>
+        {/each}
+        {#if missed.length > MISSED_SHOWN}
+          <button class="d-row link" type="button" onclick={() => open('campaign-rewards')}>
+            <span class="d-dim">+{missed.length - MISSED_SHOWN} more on the Campaign → Rewards list</span><span class="d-go">›</span>
+          </button>
+        {/if}
+        <p class="d-dim">
+          {campaignDone ? 'Campaign finished' : `Acts before Act ${actReached}`}: rewards not ticked yet. The overlay ticks them from the game log when it sees them, so some you already have may still show. Press "Got it" for those.
+        </p>
+      {:else}
+        <p class="d-dim">{actReached ? 'Nothing missing from the acts you have done.' : 'Shows rewards you skipped once you are past their act.'}</p>
+      {/if}
+    </div>
+  </div>
+</div>
+
+<style>
+  .dash {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    color: var(--c-primary);
+    font-size: 10px;
+    padding-top: 4px;
+  }
+  .d-tiles { display: flex; flex-wrap: wrap; gap: 6px; }
+  .d-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    background: var(--c-mid);
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 5px 9px;
+    min-width: 78px;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .d-tile:hover { border-color: color-mix(in srgb, var(--c-accent) 50%, transparent); }
+  .d-tile.big .d-num { color: var(--c-accent); font-size: 20px; }
+  .d-num { font-size: 15px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .d-num small { font-size: 10px; font-weight: 600; }
+  .d-lbl, .d-dim { color: color-mix(in srgb, var(--c-primary) 55%, transparent); }
+  .d-dim { margin: 0; line-height: 1.4; }
+  .d-chg { font-variant-numeric: tabular-nums; }
+  .up { color: #86efac; }
+  .down { color: #fca5a5; }
+  .warn { color: #fbbf24; }
+  .d-sec {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-weight: 600;
+    color: var(--c-accent);
+    margin-bottom: 2px;
+  }
+  .d-list, .d-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .d-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+  .d-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: var(--c-mid);
+    border: 0;
+    border-radius: 3px;
+    padding: 3px 6px;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    min-width: 0;
+  }
+  .d-row.link { cursor: pointer; }
+  .d-row.link:hover { background: color-mix(in srgb, var(--c-accent) 14%, var(--c-mid)); }
+  .d-ell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .d-val { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .d-go { color: var(--c-accent); }
+  .d-btn, .d-tick {
+    background: transparent;
+    border: 1px solid color-mix(in srgb, var(--c-accent) 55%, transparent);
+    color: var(--c-accent);
+    border-radius: 3px;
+    font: inherit;
+    font-weight: 500;
+    padding: 1px 6px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .d-btn:disabled { opacity: 0.5; cursor: default; }
+  .d-tick { flex: none; }
+</style>

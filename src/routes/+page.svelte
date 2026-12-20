@@ -20,6 +20,7 @@
   import { followCharacter, gearOnAreaChange, recordItemText, startAccountWatch, startPobWatch } from '#lib/gear/gear.svelte.js';
   import { scanMaps } from '#lib/maps.svelte.js';
   import MapsTracker from '#lib/components/MapsTracker.svelte';
+  import Dashboard from '#lib/components/Dashboard.svelte';
   import { startWealthSync, wealth } from '#lib/wealth.svelte.js';
   import { startRemnantWatch, toggleRemnantPrices } from '#lib/price/remnantScan.js';
   import PermanentRewards from '#lib/components/PermanentRewards.svelte';
@@ -169,6 +170,7 @@
   const KOFI_URL = 'https://ko-fi.com/ohitsjudd';
   const ADDONS_LABEL = 'Add-ons';
   type MainViewId =
+    | 'dashboard'
     | 'campaign'
     | 'guide'
     | 'wealth'
@@ -191,7 +193,7 @@
   // guide (+ addons, which are game-agnostic) plus its own auto-split timer
   // (poe1CampaignTimer, driven by area-id act prefixes rather than PoE2's
   // scene-name table — see SpeedrunTimer.svelte for the gameMode branch).
-  const POE2_TABS: MainViewId[] = ['campaign', 'guide', 'stash', 'wealth', 'selling', 'maps', 'gear', 'crafting', 'timer', 'build', 'addons'];
+  const POE2_TABS: MainViewId[] = ['dashboard', 'campaign', 'guide', 'stash', 'wealth', 'selling', 'maps', 'gear', 'crafting', 'timer', 'build', 'addons'];
   const POE1_TABS: MainViewId[] = ['leveling', 'gems', 'tree', 'stash', 'timer', 'addons'];
   const visibleTabs = $derived<MainViewId[]>(gameMode.current === 'poe1' ? POE1_TABS : POE2_TABS);
   /** Listings whose price should change, for the Selling tab's badge. */
@@ -231,7 +233,8 @@
   // Campaign tab: zone notes or permanent rewards (they used to be two tabs).
   let campaignSub = $state<'zones' | 'rewards'>('zones');
   const offlineWindow = $derived(!overlayState.gameRunning && !overlayState.standalone);
-  let mainView = $state<ViewId>('campaign');
+  // The dashboard is the first thing you see (the window lives on a second screen).
+  let mainView = $state<ViewId>('dashboard');
 
   // Account status is only fetched when the tab is actually opened — it makes
   // network calls to exilecompass.com.
@@ -2852,6 +2855,15 @@
       <div class="view-wrapper">
         <!-- Tab nav -->
         <div class="view-tabs">
+          {#if visibleTabs.includes('dashboard')}
+            <button
+              class="view-tab"
+              class:active={mainView === 'dashboard'}
+              onclick={() => (mainView = 'dashboard')}
+              title="Account value, maps, upgrades and missed campaign rewards at a glance"
+              type="button"
+            >Home</button>
+          {/if}
           {#if visibleTabs.includes('campaign')}
             <button
               class="view-tab"
@@ -3031,9 +3043,18 @@
         <!-- Tab content -->
         <div
           class="view-content"
-          class:hide-scrollbar={mainView === 'guide' || mainView === 'wealth' || mainView === 'gear' || mainView === 'selling' || mainView === 'maps' || mainView === 'campaign' || mainView === 'rewards' || mainView === 'crafting' || mainView === 'leveling'}
+          class:hide-scrollbar={mainView === 'dashboard' || mainView === 'guide' || mainView === 'wealth' || mainView === 'gear' || mainView === 'selling' || mainView === 'maps' || mainView === 'campaign' || mainView === 'rewards' || mainView === 'crafting' || mainView === 'leveling'}
         >
-          {#if mainView === 'campaign' && gameMode.current === 'poe2'}
+          {#if mainView === 'dashboard'}
+            <Dashboard
+              onopen={(t) => {
+                if (t === 'campaign-rewards') {
+                  campaignSub = 'rewards';
+                  mainView = 'campaign';
+                } else mainView = t;
+              }}
+            />
+          {:else if mainView === 'campaign' && gameMode.current === 'poe2'}
             <div class="camp-wrap">
               <div class="camp-views">
                 <button class="camp-view" class:active={campaignSub === 'zones'} onclick={() => (campaignSub = 'zones')} type="button">Zones</button>
