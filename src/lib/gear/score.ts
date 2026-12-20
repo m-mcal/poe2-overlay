@@ -87,11 +87,17 @@ function classNoun(cls: string): string {
 
 const TWO_HANDED = /^(Staves|Quarterstaves|Bows|Crossbows|Two Hand|Talismans)/;
 
-/** Gear slots that matter for this set (no off hand behind a two-hander). */
+/** True when the main hand holds a two-handed weapon (nothing to put in the off hand). */
+export function holdsTwoHander(set: Partial<Record<GearSlot, GearItem>>): boolean {
+  return TWO_HANDED.test(set.weapon1?.itemClass ?? '') && !set.offhand;
+}
+
+/** Gear slots that matter for this set: no off hand while a two-hander is
+ *  equipped, even if the build plans a one-hander + off hand for later. */
 export function activeSlots(set: Partial<Record<GearSlot, GearItem>>, p?: BuildProfile): GearSlot[] {
+  if (holdsTwoHander(set)) return GEAR_SLOTS.filter((s) => s !== 'offhand');
   if (p?.weaponPlan?.offhand) return GEAR_SLOTS;
-  const w = set.weapon1?.itemClass ?? '';
-  return TWO_HANDED.test(w) && !set.offhand ? GEAR_SLOTS.filter((s) => s !== 'offhand') : GEAR_SLOTS;
+  return GEAR_SLOTS;
 }
 
 /** Score a well-rolled rare in this slot would get, scaled to the character's level. */

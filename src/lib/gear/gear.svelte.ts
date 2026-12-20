@@ -6,6 +6,8 @@ import { listen } from '@tauri-apps/api/event';
 import { persistGet, persistSet } from '#lib/persist.js';
 import { CAMPAIGN_DATA } from '#lib/campaign.js';
 import { campaignProgress } from '#lib/campaignProgress.svelte.js';
+import { permanentRewards } from '#lib/permanentRewards.svelte.js';
+import REWARDS_DATA from '#lib/data/rewards.json';
 import { importBuild, resolveCode, zlibInflate } from '#lib/pob.js';
 import { league, loadLeague } from '#lib/price/league.js';
 import { checkOverviews, overviews } from '#lib/price/overviews.js';
@@ -15,7 +17,7 @@ import {
   type GearItem, type GearSlot, type TradeItem,
 } from './items.js';
 import { presetById, type BuildProfile } from './profiles.js';
-import { DEFAULT_BASE, evalSet, rateSlots, type CharacterBase } from './score.js';
+import { DEFAULT_BASE, evalSet, holdsTwoHander, rateSlots, type CharacterBase } from './score.js';
 import { planUpgrades, searchSlot, type Candidate, type UpgradePlan } from './upgrades.js';
 import { sumStats } from './stats.js';
 import { loadGemData, profileForSkills, skillsFromBuild, type TrackedSkill } from './skills.js';
@@ -367,10 +369,13 @@ export async function importPob(input: string, opts: { gear?: boolean; file?: st
   const total = (k: string) => (ps[`${k}Resist`] ?? 0) + (ps[`${k}ResistOverCap`] ?? 0);
   const useBase = opts.gear !== false || c.baseSource !== 'sheet';
   if ('FireResist' in ps && useBase) {
+    // PoB (PoE2) has no setting for the campaign's resist rewards, so its
+    // totals leave them out: add the ones you've earned.
+    const q = questRes(build.level || c.base.level);
     c.base.res = {
-      fireRes: total('Fire') - (gearSum.fireRes ?? 0),
-      coldRes: total('Cold') - (gearSum.coldRes ?? 0),
-      lightRes: total('Lightning') - (gearSum.lightRes ?? 0),
+      fireRes: total('Fire') - (gearSum.fireRes ?? 0) + q.fireRes,
+      coldRes: total('Cold') - (gearSum.coldRes ?? 0) + q.coldRes,
+      lightRes: total('Lightning') - (gearSum.lightRes ?? 0) + q.lightRes,
       chaosRes: total('Chaos') - (gearSum.chaosRes ?? 0),
     };
     c.baseSource = 'pob';
@@ -503,7 +508,8 @@ export async function runUpgradeScan(slots?: GearSlot[]): Promise<void> {
 
     const ratings = rateSlots(c.set, prof, c.base);
     const plan = prof.weaponPlan ?? {};
-    const order = (slots ?? GEAR_SLOTS).filter((sl) => c.set[sl] || (sl === 'offhand' && plan.offhand));
+    const twoHander = holdsTwoHander(c.set);
+    const order = (slots ?? GEAR_SLOTS).filter((sl) => (sl === 'offhand' && twoHander ? false : c.set[sl] || (sl === 'offhand' && plan.offhand)));
     if (!order.length) throw new Error('Record or import your gear first.');
     // The 4 weakest slots also get a cheapest-first search.
     const weakest = new Set(
@@ -584,6 +590,25 @@ const SLOT_CLASS: Partial<Record<GearSlot, string>> = {
   helm: 'Helmets', body: 'Body Armours', gloves: 'Gloves', boots: 'Boots', amulet: 'Amulets',
   ring1: 'Rings', ring2: 'Rings', belt: 'Belts',
 };
+
+/** Resistances from campaign rewards (Beira +10% cold, Sisters of Garukhan
+ *  +10% lightning, Blackjaw +10% fire, Sulphite Potion +10% lightning).
+ *  A character past the campaign is assumed to have them all; before that,
+ *  the ones ticked on the Rewards list count. */
+export function questRes(level: number): { fireRes: number; coldRes: number; lightRes: number } {
+  permanentRewards.load();
+  const all = level >= 65 || campaignPenalty(level) <= -60;
+  const out = { fireRes: 0, coldRes: 0, lightRes: 0 };
+  const res = REWARDS_DATA.groups.find((g) => g.id === 'resistances');
+  for (const r of res?.rewards ?? []) {
+    if (!all && !permanentRewards.collected.has(r.id)) continue;
+    const el = 'element' in r ? (r.element as string) : '';
+    if (el === 'fire') out.fireRes += r.value;
+    else if (el === 'cold') out.coldRes += r.value;
+    else if (el === 'lightning') out.lightRes += r.value;
+  }
+  return out;
+}
 
 /** Elemental resist penalty from the acts you've finished in the Campaign tab
  *  (-10% per act, -60% after Act 6). Falls back to character level. */
@@ -731,7 +756,8 @@ function applyAccountGear(id: string, got: ReturnType<typeof gearFromAccount>) {
   if (got.level) c.base.level = got.level;
   if (c.baseSource === 'default' || c.baseSource === 'campaign') {
     const pen = campaignPenalty(c.base.level);
-    c.base.res = { fireRes: pen, coldRes: pen, lightRes: pen, chaosRes: 0 };
+    const q = questRes(c.base.level);
+    c.base.res = { fireRes: pen + q.fireRes, coldRes: pen + q.coldRes, lightRes: pen + q.lightRes, chaosRes: 0 };
     c.baseSource = 'campaign';
   }
   c.syncedAt = Date.now();
@@ -790,8 +816,10 @@ export async function pobFolder(): Promise<string> {
 }
 
 /** Import the newest PoB build of the active character if it changed.
- *  `force` re-imports even if the file is the one imported last time. */
-export async function syncFromPob(force = false): Promise<boolean> {
+ *  `force` re-imports even if the file is the one imported last time (and
+ *  falls back to any character's build); `reimport` only re-reads this
+ *  character's build, e.g. to apply newer import rules. */
+export async function syncFromPob(force = false, reimport = false): Promise<boolean> {
   await loadGear();
   // The minute-by-minute watcher only applies while PoB is the chosen source.
   // In Account mode the build is still read, for skills only.
@@ -814,7 +842,7 @@ export async function syncFromPob(force = false): Promise<boolean> {
   st.checkedAt = Date.now();
   // Nothing new on disk and same character: skip reading the files again.
   const key = `${gear.active}|${files.slice(0, 25).map((f) => f.path + f.modified).join('|')}`;
-  if (!force && key === lastListing) return false;
+  if (!force && !reimport && key === lastListing) return false;
   lastListing = key;
   const wantHash = gear.active && gear.active !== 'Main' ? await sha1Hex(gear.active) : '';
   let fallback: { f: PobFile; xml: string } | null = null;
@@ -842,7 +870,7 @@ export async function syncFromPob(force = false): Promise<boolean> {
   st.found = pick.f.path.split(/[\\/]/).pop() ?? pick.f.path;
   const c0 = activeChar();
   const fresh = pick.f.path === gear.pob.lastPath && pick.f.modified === gear.pob.lastModified && !!c0.skills;
-  if (!force && fresh) return false;
+  if (!force && !reimport && fresh) return false;
   try {
     await importPob(pick.xml, { gear: gearFromPob, file: st.found, savedAt: pick.f.modified });
   } catch (e) {
