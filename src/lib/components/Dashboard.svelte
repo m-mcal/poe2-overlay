@@ -10,7 +10,7 @@
   import { activeCharacter } from '#lib/activeCharacter.svelte.js';
   import { divineInEx, totalDiv, wealth } from '#lib/wealth.svelte.js';
   import { loadLeagueWindows, loadMaps, maps } from '#lib/maps.svelte.js';
-  import { dayKey, inWindow } from '#lib/maps/mapRuns.js';
+  import { dayKey, fmtDur, inWindow, mapName, runMs } from '#lib/maps/mapRuns.js';
   import { entryVerdict, selling } from '#lib/selling.svelte.js';
   import {
     autoSync, effectiveProfile, gear, loadGear, pobStaleReasons, runUpgradeScan, syncFromAccount, syncFromPob, viewChar,
@@ -64,6 +64,55 @@
   const leagueRuns = $derived(maps.current ? maps.runs.filter((r) => inWindow(r, maps.current!)) : maps.runs);
   const mapsToday = $derived(maps.runs.filter((r) => dayKey(r.t) === dayKey(now)).length);
   const leagueDay = $derived(maps.current ? Math.max(1, Math.ceil((now - maps.current.start) / 86400_000)) : 0);
+
+  // ── small charts ─────────────────────────────────────────────────────────
+  const CW = 300;
+  const CH = 70;
+  const CP = { l: 4, r: 4, t: 6, b: 6 };
+  /** Account worth over the league (every sync), as a line. */
+  const worthChart = $derived.by(() => {
+    const pts = wealth.series.filter((p) => !maps.current || p[0] >= maps.current.start);
+    if (pts.length < 2) return null;
+    const t0 = pts[0][0];
+    const t1 = pts[pts.length - 1][0];
+    const vals = pts.map((p) => p[1]);
+    const lo = Math.min(...vals);
+    const hi = Math.max(...vals);
+    const span = hi - lo || hi || 1;
+    const x = (t: number) => CP.l + ((t - t0) / (t1 - t0 || 1)) * (CW - CP.l - CP.r);
+    const y = (v: number) => CP.t + (1 - (v - lo) / span) * (CH - CP.t - CP.b);
+    const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ');
+    const area = `${line} L${x(t1).toFixed(1)},${CH - CP.b} L${x(t0).toFixed(1)},${CH - CP.b} Z`;
+    const days = Math.max(1, Math.round((t1 - t0) / 86400_000));
+    return { line, area, lo, hi, first: vals[0], last: vals[vals.length - 1], days };
+  });
+  /** Map time per run (last 60 runs), with the average of the last 10 as a line. */
+  const AVG_OF = 10;
+  const mapChart = $derived.by(() => {
+    const pts = leagueRuns
+      .map((r) => ({ r, ms: runMs(r, maps.open, maps.lastT) }))
+      .filter((p) => p.ms >= 20_000)
+      .slice(-60);
+    if (pts.length < 2) return null;
+    const sorted = pts.map((p) => p.ms).sort((a, b) => a - b);
+    const yMax = Math.max(60_000, sorted[Math.floor((sorted.length - 1) * 0.95)]);
+    const x = (i: number) => CP.l + (i / (pts.length - 1)) * (CW - CP.l - CP.r);
+    const y = (ms: number) => CP.t + (1 - Math.min(ms, yMax) / yMax) * (CH - CP.t - CP.b);
+    const avg = pts.map((_, i) => {
+      const win = pts.slice(Math.max(0, i - AVG_OF + 1), i + 1);
+      return win.reduce((a, p) => a + p.ms, 0) / win.length;
+    });
+    return {
+      dots: pts.map((p, i) => ({ x: x(i), y: y(p.ms), over: p.ms > yMax, title: `${mapName(p.r.area)}: ${fmtDur(p.ms)}` })),
+      line: avg.map((a, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(a).toFixed(1)}`).join(' '),
+      lastAvg: avg[avg.length - 1],
+      firstAvg: avg[Math.min(avg.length - 1, AVG_OF - 1)],
+      count: pts.length,
+    };
+  });
+  const mapTimeToday = $derived(
+    maps.runs.filter((r) => dayKey(r.t) === dayKey(now)).reduce((a, r) => a + runMs(r, maps.open, maps.lastT), 0),
+  );
 
   // ── selling ──────────────────────────────────────────────────────────────
   const reprice = $derived.by(() => {
@@ -247,6 +296,46 @@
     {/if}
   </div>
 
+  {#if worthChart || mapChart}
+    <div class="d-charts">
+      {#if worthChart}
+        <button class="d-chart" type="button" onclick={() => open('wealth')} title="Open the Wealth tab">
+          <span class="d-chart-h">
+            <span class="d-sec-t">Account worth</span>
+            <span class="d-dim">
+              {fmt(worthChart.first, 2)} → {fmt(worthChart.last, 2)} div over {worthChart.days} day{worthChart.days === 1 ? '' : 's'}
+            </span>
+          </span>
+          <svg viewBox={`0 0 ${CW} ${CH}`} preserveAspectRatio="none" aria-hidden="true">
+            <path d={worthChart.area} class="c-area" />
+            <path d={worthChart.line} class="c-line" />
+          </svg>
+        </button>
+      {/if}
+      {#if mapChart}
+        <button
+          class="d-chart"
+          type="button"
+          onclick={() => open('maps')}
+          title={`Last ${mapChart.count} maps: each dot is one map, the line is the average of the last ${AVG_OF}. Click to open the Maps tab.`}
+        >
+          <span class="d-chart-h">
+            <span class="d-sec-t">Map time</span>
+            <span class="d-dim">
+              {fmtDur(mapChart.lastAvg)} a map lately · {fmtDur(mapTimeToday)} today
+            </span>
+          </span>
+          <svg viewBox={`0 0 ${CW} ${CH}`} preserveAspectRatio="none" aria-hidden="true">
+            {#each mapChart.dots as d, i (i)}
+              <line x1={d.x} x2={d.x} y1={d.y} y2={d.y} class="c-dot" class:over={d.over}><title>{d.title}</title></line>
+            {/each}
+            <path d={mapChart.line} class="c-line" />
+          </svg>
+        </button>
+      {/if}
+    </div>
+  {/if}
+
   {#if todo.length}
     <div class="d-sec">What you could do next</div>
     <div class="d-list">
@@ -413,6 +502,30 @@
   }
   .d-btn:disabled { opacity: 0.5; cursor: default; }
   .d-tick { flex: none; }
+  .d-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px; }
+  .d-chart {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    background: var(--c-mid);
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 5px 8px;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    min-width: 0;
+  }
+  .d-chart:hover { border-color: color-mix(in srgb, var(--c-accent) 50%, transparent); }
+  .d-chart svg { width: 100%; height: 56px; display: block; }
+  .d-chart-h { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+  .d-sec-t { font-weight: 600; color: var(--c-accent); }
+  .c-line { fill: none; stroke: var(--c-accent); stroke-width: 1.8; vector-effect: non-scaling-stroke; }
+  .c-area { fill: color-mix(in srgb, var(--c-accent) 16%, transparent); stroke: none; }
+  /* Zero-length round-capped lines = dots that stay round in a stretched chart. */
+  .c-dot { stroke: color-mix(in srgb, var(--c-primary) 40%, transparent); stroke-width: 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .c-dot.over { stroke: #d0644a; }
   .d-link {
     background: none;
     border: 0;
