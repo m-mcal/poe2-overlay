@@ -519,6 +519,8 @@
   }
   .d-chart:hover { border-color: color-mix(in srgb, var(--c-accent) 50%, transparent); }
   .d-chart svg { width: 100%; height: 56px; display: block; }
+  /* The page scrolls as a whole; cards and charts never squash to fit. */
+  .dash > :global(*) { flex-shrink: 0; }
   .d-chart-h { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; flex-wrap: wrap; }
   .d-sec-t { font-weight: 600; color: var(--c-accent); }
   .c-line { fill: none; stroke: var(--c-accent); stroke-width: 1.8; vector-effect: non-scaling-stroke; }

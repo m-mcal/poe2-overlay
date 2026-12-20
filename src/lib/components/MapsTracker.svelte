@@ -5,7 +5,7 @@
   // Time in a map counts only while you're inside it, not hideout trips.
   import { onMount } from 'svelte';
   import { loadLeagueWindows, loadMaps, maps, scanMaps } from '#lib/maps.svelte.js';
-  import { dayKey, fmtDur, inWindow, mapName, runKey, runMs, windowStats, type MapRun } from '#lib/maps/mapRuns.js';
+  import { dayKey, fmtDur, inWindow, mapName, runKey, runMs, waystoneTier, windowStats, type MapRun } from '#lib/maps/mapRuns.js';
 
   let now = $state(Date.now());
 
@@ -22,13 +22,31 @@
   type Sort = 'count' | 'ms' | 'avg';
   let chart = $state<Chart>('count');
   let sort = $state<Sort>('count');
+  let group = $state<'map' | 'tier'>('map');
 
   const msOf = (r: MapRun) => runMs(r, maps.open, maps.lastT);
   const cur = $derived(maps.current ? windowStats(maps.runs, maps.current, now, msOf) : null);
   const prev = $derived(maps.previous ? windowStats(maps.runs, maps.previous, now, msOf) : null);
   const avgMs = $derived(cur && cur.total ? cur.ms / cur.total : 0);
+  const tierLabel = (level: number) => `T${waystoneTier(level)}`;
+  /** Per map, or per waystone tier (with each map's highest tier shown). */
   const perMap = $derived.by(() => {
-    const rows = (cur?.top ?? []).map((t) => ({ ...t, avg: t.count ? t.ms / t.count : 0 }));
+    const leagueRuns = maps.current ? maps.runs.filter((r) => inWindow(r, maps.current!)) : [];
+    const acc = new Map<string, { key: string; label: string; count: number; ms: number; tiers: Set<number> }>();
+    for (const r of leagueRuns) {
+      const tier = waystoneTier(r.level);
+      const key = group === 'map' ? r.area : String(tier);
+      const v = acc.get(key) ?? { key, label: group === 'map' ? mapName(r.area) : `Tier ${tier}`, count: 0, ms: 0, tiers: new Set<number>() };
+      v.count++;
+      v.ms += msOf(r);
+      v.tiers.add(tier);
+      acc.set(key, v);
+    }
+    const rows = [...acc.values()].map((t) => {
+      const ts = [...t.tiers].sort((a, b) => a - b);
+      const range = ts.length > 1 ? `T${ts[0]}-${ts[ts.length - 1]}` : `T${ts[0]}`;
+      return { ...t, range, avg: t.count ? t.ms / t.count : 0 };
+    });
     return rows.sort((a, b) => (sort === 'count' ? b.count - a.count || b.ms - a.ms : sort === 'ms' ? b.ms - a.ms : b.avg - a.avg));
   });
   const dayVal = (d: { count: number; ms: number }) => (chart === 'count' ? d.count : chart === 'time' ? d.ms : d.count ? d.ms / d.count : 0);
@@ -52,7 +70,7 @@
   });
   const dayMax = $derived(cur ? Math.max(1, ...cur.days.map(dayVal)) : 1);
   const recent = $derived(
-    [...(maps.current ? maps.runs.filter((r) => inWindow(r, maps.current!)) : maps.runs)].slice(-12).reverse(),
+    [...(maps.current ? maps.runs.filter((r) => inWindow(r, maps.current!)) : maps.runs)].slice(-100).reverse(),
   );
   const allTime = $derived(maps.runs.length);
 
@@ -99,7 +117,7 @@
       if (!days.length || dx - days[days.length - 1].x > 38) days.push({ x: dx, label: shortDay(k) });
     });
     return {
-      dots: pts.map((p, i) => ({ x: x(i), y: y(p.ms), over: p.ms > yMax, title: `${mapName(p.r.area)}, ${when(p.r.t)}: ${fmtDur(p.ms)}` })),
+      dots: pts.map((p, i) => ({ x: x(i), y: y(p.ms), over: p.ms > yMax, title: `${mapName(p.r.area)} ${tierLabel(p.r.level)}, ${when(p.r.t)}: ${fmtDur(p.ms)}` })),
       line: avg.map((a, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(a).toFixed(1)}`).join(' '),
       ticks,
       days,
@@ -189,16 +207,25 @@
 
     <div class="m-cols">
       <div class="m-col">
-        <div class="m-sec">Each map this league</div>
+        <div class="m-sec-row">
+          <div class="m-sec">This league by</div>
+          <div class="m-switch">
+            <button class:active={group === 'map'} onclick={() => (group = 'map')}>Map</button>
+            <button class:active={group === 'tier'} onclick={() => (group = 'tier')}>Waystone tier</button>
+          </div>
+        </div>
         <div class="m-trow m-thead">
-          <span>Map</span>
+          <span>{group === 'map' ? 'Map' : 'Tier'}</span>
+          <span>{group === 'map' ? 'Tier' : ''}</span>
           <button class:active={sort === 'count'} onclick={() => (sort = 'count')}>Runs</button>
           <button class:active={sort === 'ms'} onclick={() => (sort = 'ms')}>Total</button>
           <button class:active={sort === 'avg'} onclick={() => (sort = 'avg')}>Avg</button>
         </div>
-        {#each perMap as t (t.area)}
+        <div class="m-list">
+        {#each perMap as t (t.key)}
           <div class="m-trow">
-            <span class="m-ell">{mapName(t.area)}</span>
+            <span class="m-ell">{t.label}</span>
+            <span class="m-dim">{group === 'map' ? t.range : ''}</span>
             <span class="m-dim">{t.count}</span>
             <span class="m-dim">{fmtDur(t.ms)}</span>
             <span>{fmtDur(t.avg)}</span>
@@ -206,15 +233,18 @@
         {:else}
           <p class="m-dim">No maps yet this league.</p>
         {/each}
+        </div>
       </div>
       <div class="m-col">
         <div class="m-sec">Recent</div>
+        <div class="m-list">
         {#each recent as r (r.area + r.seed)}
           <div class="m-row">
-            <span>{mapName(r.area)} <span class="m-dim">lvl {r.level} · {when(r.t)}</span></span>
+            <span>{mapName(r.area)} <b class="m-tier" title={`Area level ${r.level}`}>{tierLabel(r.level)}</b> <span class="m-dim">{when(r.t)}</span></span>
             <span title={isOpen(r) ? 'You are in this map (time so far)' : 'Time spent inside this map'}>{fmtDur(msOf(r))}{isOpen(r) ? ' …' : ''}</span>
           </div>
         {/each}
+        </div>
       </div>
     </div>
   {/if}
@@ -280,7 +310,13 @@
   }
   .m-bar-n, .m-bar-d { font-size: 8px; line-height: 1.2; font-variant-numeric: tabular-nums; }
   .m-bar-d { color: color-mix(in srgb, var(--c-primary) 45%, transparent); }
-  .m-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  /* Charts and stats keep their size; the lists below fill what's left and scroll. */
+  .maps > :global(*) { flex-shrink: 0; }
+  .maps > .m-cols { flex: 1 1 0; min-height: 160px; }
+  .m-cols { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr); gap: 8px; }
+  .m-col > :not(.m-list) { flex-shrink: 0; }
+  .m-list { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; min-height: 0; flex: 1 1 0; }
+  .m-tier { color: var(--c-accent); font-weight: 600; }
   .m-sec-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
   .m-switch { display: flex; gap: 3px; }
   .m-switch button,
@@ -297,7 +333,7 @@
   .m-thead button.active { background: var(--c-accent); color: var(--c-bg, #1a1a1a); }
   .m-trow {
     display: grid;
-    grid-template-columns: 1fr 34px 52px 52px;
+    grid-template-columns: 1fr 44px 30px 52px 52px;
     gap: 4px;
     align-items: center;
     background: var(--c-mid);
@@ -310,7 +346,7 @@
   .m-thead { background: none; padding-top: 0; padding-bottom: 0; }
   .m-thead button { padding: 1px 3px; }
   .m-ell { overflow: hidden; text-overflow: ellipsis; }
-  .m-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .m-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 0; }
   .m-row {
     display: flex;
     justify-content: space-between;
