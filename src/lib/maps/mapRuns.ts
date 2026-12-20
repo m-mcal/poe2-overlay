@@ -46,6 +46,14 @@ export function isMapArea(id: string): boolean {
   return !NOT_MAP_PREFIXES.some((p) => s.startsWith(p));
 }
 
+/** Waystone tier from the map's area level: tier N opens at level 64 + N
+ *  (T1 = 65, T15 = 79, T16 = 80). Levels past 80 (e.g. an Irradiated
+ *  tablet's +1 on a T16) still read as T16; unique and boss maps with a fixed
+ *  level get the tier that level matches. */
+export function waystoneTier(level: number): number {
+  return Math.max(1, Math.min(16, level - 64));
+}
+
 /** "MapHiddenGrotto" → "Hidden Grotto", "MapHideoutFelled_Claimable" → "Hideout Felled". */
 export function mapName(id: string): string {
   const core = id
