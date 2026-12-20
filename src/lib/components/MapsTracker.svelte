@@ -2,9 +2,10 @@
   // Maps tab: how many maps you've run this league, per day, which ones, and
   // how that compares with last league. Counted from Client.txt (one new map
   // instance = one run), so it includes everything since the league started.
+  // Time in a map counts only while you're inside it, not hideout trips.
   import { onMount } from 'svelte';
   import { loadLeagueWindows, loadMaps, maps, scanMaps } from '#lib/maps.svelte.js';
-  import { dayKey, inWindow, mapName, windowStats } from '#lib/maps/mapRuns.js';
+  import { dayKey, fmtDur, inWindow, mapName, runKey, runMs, windowStats, type MapRun } from '#lib/maps/mapRuns.js';
 
   let now = $state(Date.now());
 
@@ -17,8 +18,28 @@
     return () => clearInterval(t);
   });
 
-  const cur = $derived(maps.current ? windowStats(maps.runs, maps.current, now) : null);
-  const prev = $derived(maps.previous ? windowStats(maps.runs, maps.previous, now) : null);
+  type Chart = 'count' | 'time' | 'avg';
+  type Sort = 'count' | 'ms' | 'avg';
+  let chart = $state<Chart>('count');
+  let sort = $state<Sort>('count');
+
+  const msOf = (r: MapRun) => runMs(r, maps.open, maps.lastT);
+  const cur = $derived(maps.current ? windowStats(maps.runs, maps.current, now, msOf) : null);
+  const prev = $derived(maps.previous ? windowStats(maps.runs, maps.previous, now, msOf) : null);
+  const avgMs = $derived(cur && cur.total ? cur.ms / cur.total : 0);
+  const perMap = $derived.by(() => {
+    const rows = (cur?.top ?? []).map((t) => ({ ...t, avg: t.count ? t.ms / t.count : 0 }));
+    return rows.sort((a, b) => (sort === 'count' ? b.count - a.count || b.ms - a.ms : sort === 'ms' ? b.ms - a.ms : b.avg - a.avg));
+  });
+  const dayVal = (d: { count: number; ms: number }) => (chart === 'count' ? d.count : chart === 'time' ? d.ms : d.count ? d.ms / d.count : 0);
+  const dayLabel = (d: { count: number; ms: number }) =>
+    chart === 'count' ? (d.count ? String(d.count) : '') : dayVal(d) ? shortDur(dayVal(d)) : '';
+  /** Compact for the bar labels: "2.5h", "14m". */
+  function shortDur(ms: number): string {
+    const m = ms / 60000;
+    return m >= 90 ? `${(m / 60).toFixed(1)}h` : `${Math.round(m)}m`;
+  }
+  const isOpen = (r: MapRun) => maps.open?.key === runKey(r);
   const today = $derived(maps.runs.filter((r) => dayKey(r.t) === dayKey(now)).length);
   const week = $derived(maps.runs.filter((r) => r.t >= now - 7 * 86400000).length);
   const leagueDays = $derived(cur ? cur.days.length : 0);
@@ -29,7 +50,7 @@
     const cutoff = maps.previous.start + (now - (maps.current?.start ?? now));
     return maps.runs.filter((r) => inWindow(r, maps.previous!) && r.t < cutoff).length;
   });
-  const dayMax = $derived(cur ? Math.max(1, ...cur.days.map((d) => d.count)) : 1);
+  const dayMax = $derived(cur ? Math.max(1, ...cur.days.map(dayVal)) : 1);
   const recent = $derived(
     [...(maps.current ? maps.runs.filter((r) => inWindow(r, maps.current!)) : maps.runs)].slice(-12).reverse(),
   );
@@ -60,6 +81,10 @@
       <div class="m-stat"><span class="m-num">{week}</span><span class="m-lbl">last 7 days</span></div>
       {#if cur}
         <div class="m-stat"><span class="m-num">{perDay.toFixed(1)}</span><span class="m-lbl">a day, over {leagueDays} days</span></div>
+        <div class="m-stat" title="Time inside maps this league (hideout and town time not counted)">
+          <span class="m-num">{fmtDur(cur.ms)}</span><span class="m-lbl">in maps this league</span>
+        </div>
+        <div class="m-stat"><span class="m-num">{fmtDur(avgMs)}</span><span class="m-lbl">average per map</span></div>
       {/if}
       {#if prev && maps.previous}
         <div class="m-stat" title={`${maps.previous.name}: ${prev.total} maps over the whole league`}>
@@ -73,12 +98,22 @@
     {#if !cur}<p class="m-dim">League start date not loaded yet (needs poe.ninja), so this counts every map in the log.</p>{/if}
 
     {#if cur && cur.days.length}
-      <div class="m-sec">Maps per day</div>
+      <div class="m-sec-row">
+        <div class="m-sec">Per day</div>
+        <div class="m-switch">
+          <button class:active={chart === 'count'} onclick={() => (chart = 'count')}>Maps</button>
+          <button class:active={chart === 'time'} onclick={() => (chart = 'time')}>Time in maps</button>
+          <button class:active={chart === 'avg'} onclick={() => (chart = 'avg')}>Average map time</button>
+        </div>
+      </div>
       <div class="m-bars">
         {#each cur.days as d, i (d.day)}
-          <div class="m-bar" title={`${shortDay(d.day)} (day ${i + 1}): ${d.count} map${d.count === 1 ? '' : 's'}`}>
-            <span class="m-bar-n">{d.count || ''}</span>
-            <div class="m-bar-fill" style:height={`calc((100% - 20px) * ${d.count / dayMax})`}></div>
+          <div
+            class="m-bar"
+            title={`${shortDay(d.day)} (day ${i + 1}): ${d.count} map${d.count === 1 ? '' : 's'}, ${fmtDur(d.ms)} in maps${d.count ? `, ${fmtDur(d.ms / d.count)} each on average` : ''}`}
+          >
+            <span class="m-bar-n">{dayLabel(d)}</span>
+            <div class="m-bar-fill" style:height={`calc((100% - 20px) * ${dayVal(d) / dayMax})`}></div>
             <span class="m-bar-d">{i + 1}</span>
           </div>
         {/each}
@@ -87,9 +122,20 @@
 
     <div class="m-cols">
       <div class="m-col">
-        <div class="m-sec">Most run</div>
-        {#each (cur?.top ?? []).slice(0, 10) as t (t.area)}
-          <div class="m-row"><span>{mapName(t.area)}</span><span class="m-dim">{t.count}</span></div>
+        <div class="m-sec">Each map this league</div>
+        <div class="m-trow m-thead">
+          <span>Map</span>
+          <button class:active={sort === 'count'} onclick={() => (sort = 'count')}>Runs</button>
+          <button class:active={sort === 'ms'} onclick={() => (sort = 'ms')}>Total</button>
+          <button class:active={sort === 'avg'} onclick={() => (sort = 'avg')}>Avg</button>
+        </div>
+        {#each perMap as t (t.area)}
+          <div class="m-trow">
+            <span class="m-ell">{mapName(t.area)}</span>
+            <span class="m-dim">{t.count}</span>
+            <span class="m-dim">{fmtDur(t.ms)}</span>
+            <span>{fmtDur(t.avg)}</span>
+          </div>
         {:else}
           <p class="m-dim">No maps yet this league.</p>
         {/each}
@@ -97,7 +143,10 @@
       <div class="m-col">
         <div class="m-sec">Recent</div>
         {#each recent as r (r.area + r.seed)}
-          <div class="m-row"><span>{mapName(r.area)} <span class="m-dim">lvl {r.level}</span></span><span class="m-dim">{when(r.t)}</span></div>
+          <div class="m-row">
+            <span>{mapName(r.area)} <span class="m-dim">lvl {r.level} · {when(r.t)}</span></span>
+            <span title={isOpen(r) ? 'You are in this map (time so far)' : 'Time spent inside this map'}>{fmtDur(msOf(r))}{isOpen(r) ? ' …' : ''}</span>
+          </div>
         {/each}
       </div>
     </div>
@@ -165,6 +214,35 @@
   .m-bar-n, .m-bar-d { font-size: 8px; line-height: 1.2; font-variant-numeric: tabular-nums; }
   .m-bar-d { color: color-mix(in srgb, var(--c-primary) 45%, transparent); }
   .m-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .m-sec-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .m-switch { display: flex; gap: 3px; }
+  .m-switch button,
+  .m-thead button {
+    background: var(--c-muted);
+    color: var(--c-primary);
+    border: none;
+    border-radius: 3px;
+    padding: 1px 6px;
+    font-size: 9px;
+    cursor: pointer;
+  }
+  .m-switch button.active,
+  .m-thead button.active { background: var(--c-accent); color: var(--c-bg, #1a1a1a); }
+  .m-trow {
+    display: grid;
+    grid-template-columns: 1fr 34px 52px 52px;
+    gap: 4px;
+    align-items: center;
+    background: var(--c-mid);
+    border-radius: 3px;
+    padding: 2px 6px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .m-trow > span:not(:first-child) { text-align: right; }
+  .m-thead { background: none; padding-top: 0; padding-bottom: 0; }
+  .m-thead button { padding: 1px 3px; }
+  .m-ell { overflow: hidden; text-overflow: ellipsis; }
   .m-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .m-row {
     display: flex;

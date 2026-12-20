@@ -7,9 +7,10 @@ import { persistGet, persistSet } from '#lib/persist.js';
 import { getJson } from '#lib/price/http.js';
 import { league, loadLeague } from '#lib/price/league.js';
 import { previousLeague } from '#lib/price/market.js';
-import { addRuns, type LeagueWindow, type MapRun } from '#lib/maps/mapRuns.js';
+import { addRuns, parseLogTs, type LeagueWindow, type MapRun, type OpenArea } from '#lib/maps/mapRuns.js';
 
-const RUNS_KEY = 'POE2OVERLAY_MAP_RUNS_V1';
+// V2 added time per map; the old V1 data is dropped and the log re-read once.
+const RUNS_KEY = 'POE2OVERLAY_MAP_RUNS_V2';
 const STARTS_KEY = 'POE2OVERLAY_LEAGUE_STARTS_V1';
 const NEEDLE = 'Generating level';
 
@@ -17,6 +18,8 @@ interface Saved {
   path: string;
   offset: number;
   runs: MapRun[];
+  open: OpenArea | null;
+  lastT: number | null;
 }
 
 export const maps = $state({
@@ -25,6 +28,10 @@ export const maps = $state({
   error: '',
   path: '',
   runs: [] as MapRun[],
+  /** The area the player is in (last area load), for the time of a map still going. */
+  open: null as OpenArea | null,
+  /** Time of the log's last line. */
+  lastT: null as number | null,
   current: null as LeagueWindow | null,
   previous: null as LeagueWindow | null,
 });
@@ -40,6 +47,8 @@ async function load(): Promise<void> {
     if (s && Array.isArray(s.runs)) {
       maps.path = s.path ?? '';
       maps.runs = s.runs;
+      maps.open = s.open ?? null;
+      maps.lastT = s.lastT ?? null;
       offset = s.offset ?? 0;
     }
   } catch { /* start fresh */ }
@@ -64,24 +73,36 @@ export async function scanMaps(path: string): Promise<void> {
     if (maps.path !== path) {
       maps.path = path;
       maps.runs = [];
+      maps.open = null;
+      maps.lastT = null;
       offset = 0;
     }
     maps.scanning = offset === 0;
     try {
-      const r = await invoke<{ lines: string[]; next_offset: number }>('grep_log', {
+      const r = await invoke<{ lines: string[]; next_offset: number; last_ts: string | null }>('grep_log', {
         path,
         fromByte: offset,
         needle: NEEDLE,
       });
       // The file was replaced and read from the top again.
-      if (r.next_offset < offset) maps.runs = [];
-      const runs = [...maps.runs];
-      const added = addRuns(runs, r.lines);
+      if (r.next_offset < offset) {
+        maps.runs = [];
+        maps.open = null;
+      }
+      const runs = $state.snapshot(maps.runs) as MapRun[];
+      const res = addRuns(runs, r.lines, $state.snapshot(maps.open) as OpenArea | null);
       const moved = r.next_offset !== offset;
       offset = r.next_offset;
-      if (added) maps.runs = runs;
-      if (added || moved) {
-        await persistSet(RUNS_KEY, JSON.stringify({ path, offset, runs: maps.runs } satisfies Saved));
+      maps.lastT = parseLogTs(r.last_ts) ?? maps.lastT;
+      if (r.lines.length) {
+        maps.runs = runs;
+        maps.open = res.open;
+      }
+      if (moved) {
+        await persistSet(
+          RUNS_KEY,
+          JSON.stringify({ path, offset, runs, open: res.open, lastT: maps.lastT } satisfies Saved),
+        );
       }
       maps.error = '';
     } catch (e) {
