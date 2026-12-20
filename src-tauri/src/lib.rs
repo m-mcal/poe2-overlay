@@ -1557,12 +1557,24 @@ struct LogGrepResult {
     lines: Vec<String>,
     /// Where the next scan should start: just past the last complete line.
     next_offset: u64,
+    /// Timestamp ("YYYY/MM/DD hh:mm:ss") of the last complete line in the file.
+    last_ts: Option<String>,
+}
+
+const LOG_OPENING: &[u8] = b"***** LOG FILE OPENING *****";
+
+/// The "YYYY/MM/DD hh:mm:ss" a Client.txt line starts with.
+fn log_ts(line: &[u8]) -> Option<&[u8]> {
+    let ts = line.get(..19)?;
+    (ts[4] == b'/' && ts[10] == b' ' && ts[13] == b':' && ts[0].is_ascii_digit()).then_some(ts)
 }
 
 /// Every complete line from `from_byte` on that contains `needle`. Streams the
 /// file, so a first scan of a years-old Client.txt (hundreds of MB) is fine;
-/// only the matching lines cross to the webview. Used by the Maps tab to
-/// count every map instance since the league started.
+/// only the matching lines cross to the webview. Each game launch also yields
+/// "<time of the last line before it> [SESSION END]", so the Maps tab knows when
+/// the game was closed. Used by the Maps tab to count and time every map
+/// instance since the league started.
 #[tauri::command]
 async fn grep_log(path: String, from_byte: u64, needle: String) -> Result<LogGrepResult, String> {
     tauri::async_runtime::spawn_blocking(move || grep_log_blocking(&path, from_byte, &needle))
@@ -1572,12 +1584,24 @@ async fn grep_log(path: String, from_byte: u64, needle: String) -> Result<LogGre
 
 fn grep_log_blocking(path: &str, from_byte: u64, needle: &str) -> Result<LogGrepResult, String> {
     use std::fs::File;
-    use std::io::{BufRead, BufReader, Seek, SeekFrom};
+    use std::io::{BufRead, BufReader, Read, Seek, SeekFrom};
 
     let mut file = File::open(path).map_err(|e| e.to_string())?;
     let size = file.metadata().map_err(|e| e.to_string())?.len();
     // A file smaller than the saved offset was replaced: start over.
     let start = if from_byte > size { 0 } else { from_byte };
+    // Timestamp of the line just before `start`, in case the first new line
+    // is a game launch.
+    let mut prev_ts: Option<Vec<u8>> = None;
+    if start > 0 {
+        let back = start.min(4096);
+        file.seek(SeekFrom::Start(start - back)).map_err(|e| e.to_string())?;
+        let mut chunk = vec![0u8; back as usize];
+        file.read_exact(&mut chunk).map_err(|e| e.to_string())?;
+        let body = chunk.strip_suffix(b"\n").unwrap_or(&chunk);
+        let line = body.rsplit(|&b| b == b'\n').next().unwrap_or(body);
+        prev_ts = log_ts(line).map(|t| t.to_vec());
+    }
     file.seek(SeekFrom::Start(start)).map_err(|e| e.to_string())?;
     let mut reader = BufReader::with_capacity(1 << 20, file);
     let needle = needle.as_bytes();
@@ -1592,13 +1616,24 @@ fn grep_log_blocking(path: &str, from_byte: u64, needle: &str) -> Result<LogGrep
             break;
         }
         offset += n as u64;
-        if !needle.is_empty() && buf.windows(needle.len()).any(|w| w == needle) {
+        if buf.windows(LOG_OPENING.len()).any(|w| w == LOG_OPENING) {
+            if let Some(ts) = &prev_ts {
+                lines.push(format!("{} [SESSION END]", String::from_utf8_lossy(ts)));
+            }
+        } else if !needle.is_empty() && buf.windows(needle.len()).any(|w| w == needle) {
             let line = buf.strip_suffix(b"\n").unwrap_or(&buf);
             let line = line.strip_suffix(b"\r").unwrap_or(line);
             lines.push(String::from_utf8_lossy(line).into_owned());
         }
+        if let Some(ts) = log_ts(&buf) {
+            prev_ts = Some(ts.to_vec());
+        }
     }
-    Ok(LogGrepResult { lines, next_offset: offset })
+    Ok(LogGrepResult {
+        lines,
+        next_offset: offset,
+        last_ts: prev_ts.map(|t| String::from_utf8_lossy(&t).into_owned()),
+    })
 }
 
 /// Read an entire UTF-8 text file (used for importing GGG `.build` files).
