@@ -3,7 +3,6 @@ import { tradeHttp } from './tradeHttp.js';
 import { debug } from './log.js';
 import { league } from './league.js';
 import { RateLimiter, updateTimes } from './rateLimiter.js';
-import { checkOverviews } from './overviews.js';
 import { toDivines, type Listing } from './pricing.js';
 
 interface SearchResult { id: string; result: string[]; total: number; inexact?: boolean }
@@ -71,7 +70,9 @@ export async function priceCheck(query: string): Promise<PriceCheckResult> {
   const sq: SearchResult = JSON.parse(search.body);
   if (!sq.result?.length) return { prices: [], timeout: 0, searchId: sq.id, total: 0 };
 
-  await checkOverviews();
+  // poe.ninja rates (for "≈ x div" and the suggested price) are not waited
+  // on here, so a slow poe.ninja download never holds up the listings. The
+  // widget fills them in with withDivines() once poe.ninja has loaded.
   const prices: Listing[] = [];
   const ids = sq.result.slice(0, FETCH_FIRST);
   for (let i = 0; i < ids.length; i += 10) {
@@ -104,4 +105,9 @@ export async function priceCheck(query: string): Promise<PriceCheckResult> {
     }
   }
   return { prices, timeout: 0, searchId: sq.id, total: sq.total };
+}
+
+/** Recompute each listing's divine value with the current poe.ninja rates. */
+export function withDivines(prices: Listing[]): Listing[] {
+  return prices.map((p) => ({ ...p, divines: toDivines(p.amount, p.currency) }));
 }

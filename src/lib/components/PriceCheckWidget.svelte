@@ -12,7 +12,7 @@
   import { createQuery } from '#lib/price/createQuery.js';
   import { loadMods } from '#lib/price/mods.js';
   import { fetchLeagues, league, loadLeague, setLeague, type LeagueInfo } from '#lib/price/league.js';
-  import { priceCheck, tradeUrl } from '#lib/price/priceChecker.js';
+  import { priceCheck, tradeUrl, withDivines } from '#lib/price/priceChecker.js';
   import { checkOverviews } from '#lib/price/overviews.js';
   import {
     applySearchDefaults, displayAmount, groupListings, isExchangeItem, likelyPriceFixed, ninjaEstimate,
@@ -51,10 +51,26 @@
         return;
       }
       item = parsed;
+      ninja = null;
+      // Uniques and rares always get a live trade search, so start it right
+      // away instead of waiting for all of poe.ninja's price lists to download
+      // first (the unique lists are big and used to hold the search up).
+      const rarity = parsed.TypeFilters.filters.rarity?.value;
+      if (rarity === 'Unique' || rarity === 'Rare') {
+        const overviewsReady = checkOverviews();
+        await search();
+        await overviewsReady;
+        if (item !== parsed) return;
+        ninja = ninjaEstimate(parsed);
+        if (prices.length) prices = withDivines(prices);
+        return;
+      }
+      status = 'Loading poe.ninja prices…';
       await checkOverviews();
+      if (item !== parsed) return;
       ninja = ninjaEstimate(parsed);
       // Currency/fragments etc: poe.ninja's exchange price is the answer.
-      // Gear (uniques included, like EE2) also gets a live trade search.
+      // Other gear also gets a live trade search.
       if (isExchangeItem(parsed) && ninja) {
         prices = [];
         searchId = null;
@@ -71,11 +87,8 @@
 
   async function initLeague() {
     currentLeague = await loadLeague();
-    try {
-      leagues = await fetchLeagues();
-    } catch {
-      leagues = [];
-    }
+    // The league picker list isn't needed to search, so don't wait for it.
+    fetchLeagues().then((l) => { leagues = l; }, () => { leagues = []; });
   }
 
   async function changeLeague(id: string) {
@@ -174,7 +187,9 @@
     let cancelled = false;
     let unlisten: (() => void) | undefined;
     let unlistenFocus: (() => void) | undefined;
-    void initLeague();
+    // Download poe.ninja prices as soon as the widget opens, so they are
+    // usually ready before the first search comes back.
+    void initLeague().then(() => checkOverviews());
     // Hide when focus leaves the widget (e.g. clicking back into the game).
     // Hidden, not closed, so the next Alt+D shows it again straight away.
     (async () => {
