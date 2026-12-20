@@ -12,7 +12,9 @@
   import { loadLeagueWindows, loadMaps, maps } from '#lib/maps.svelte.js';
   import { dayKey, inWindow } from '#lib/maps/mapRuns.js';
   import { entryVerdict, selling } from '#lib/selling.svelte.js';
-  import { effectiveProfile, gear, loadGear, runUpgradeScan, viewChar } from '#lib/gear/gear.svelte.js';
+  import {
+    autoSync, effectiveProfile, gear, loadGear, pobStaleReasons, runUpgradeScan, syncFromAccount, syncFromPob, viewChar,
+  } from '#lib/gear/gear.svelte.js';
   import { evalSet, rateSlots } from '#lib/gear/score.js';
   import { GEAR_SLOT_LABEL, GEAR_SLOTS } from '#lib/gear/items.js';
 
@@ -23,7 +25,13 @@
   onMount(() => {
     permanentRewards.load();
     campaignProgress.load();
-    void loadGear();
+    // Fresh gear when the dashboard opens: re-read this character's PoB build
+    // (also applies the campaign resist rewards), and the account page if
+    // that's the gear source.
+    void loadGear().then(async () => {
+      await syncFromPob(false, true);
+      if (gear.source === 'account') await autoSync(60_000);
+    });
     void loadMaps();
     void loadLeagueWindows();
     const t = setInterval(() => (now = Date.now()), 60_000);
@@ -91,6 +99,35 @@
     return [...p.singles, ...p.combos].sort((a, b) => b.gainPct - a.gainPct).slice(0, 3);
   });
 
+  let gearBusy = $state(false);
+  async function syncGear() {
+    gearBusy = true;
+    try {
+      if (gear.source === 'account') await syncFromAccount(true);
+      else await syncFromPob(true);
+    } finally {
+      gearBusy = false;
+    }
+  }
+  /** Where the gear shown came from, and how old it is. */
+  const gearAge = $derived.by(() => {
+    void now;
+    if (!hasGear) return '';
+    if (gear.source === 'account') return `Gear from your account, synced ${ago(ch.syncedAt ?? 0)}.`;
+    return ch.pob ? `Gear from Path of Building (${ch.pob.file}), saved ${ago(ch.pob.savedAt)}.` : 'Gear from Path of Building.';
+  });
+  const gearStale = $derived.by(() => {
+    void now;
+    if (!hasGear) return '';
+    if (gear.source === 'account') {
+      return ch.syncedAt && now - ch.syncedAt > 30 * 60_000 ? 'Account gear is over 30 min old.' : '';
+    }
+    const r = pobStaleReasons();
+    const hours = ch.pob ? (now - ch.pob.savedAt) / 3600_000 : 0;
+    if (r.length) return `PoB build may be out of date: ${r.join(', ')}.`;
+    return hours >= 3 ? `PoB build saved ${Math.round(hours)}h ago. If you changed gear since, import in PoB and save (Ctrl+S).` : '';
+  });
+
   // ── campaign rewards ─────────────────────────────────────────────────────
   type Reward = (typeof REWARDS_DATA.groups)[number]['rewards'][number];
   /** Highest act you've got past, from the campaign checklist, level and maps. */
@@ -119,6 +156,8 @@
   /** Rewards from acts you're already past that aren't ticked as collected. */
   const missed = $derived.by(() => {
     const out: { id: string; label: string; source: string; where: string; color: string }[] = [];
+    // Past the campaign there's nothing left to pick up on this character.
+    if (campaignDone) return out;
     for (const g of REWARDS_DATA.groups) {
       for (const r of g.rewards) {
         if (permanentRewards.collected.has(r.id)) continue;
@@ -138,6 +177,7 @@
   // ── to do ────────────────────────────────────────────────────────────────
   const todo = $derived.by(() => {
     const out: { text: string; tab: Tab }[] = [];
+    if (gearStale) out.push({ text: gearStale, tab: 'gear' });
     if (resists?.short.length) out.push({ text: `Cap your resists: ${resists.short.join(', ')} (want ${prof.resCap}%)`, tab: 'gear' });
     if (missed.length) {
       const pts = missed.filter((m) => m.id.startsWith('sp_')).length * 2;
@@ -230,6 +270,14 @@
           title="Search the trade site for upgrades within your Gear tab budget"
         >{gear.scan.running ? 'Searching…' : 'Find upgrades'}</button>
       </div>
+      {#if gearAge}
+        <p class="d-dim">
+          {gearAge}
+          <button class="d-link" type="button" disabled={gearBusy || gear.sync.running} onclick={() => void syncGear()}>
+            {gearBusy || gear.sync.running ? 'Syncing…' : 'Sync gear'}
+          </button>
+        </p>
+      {/if}
       {#if gear.scan.running}
         <p class="d-dim">{gear.scan.progress}</p>
       {/if}
@@ -255,6 +303,7 @@
       {#if gear.scan.error && !gear.scan.running}<p class="d-dim">{gear.scan.error}</p>{/if}
     </div>
 
+    {#if !campaignDone}
     <div class="d-col">
       <div class="d-sec">
         Campaign rewards you may be missing
@@ -273,12 +322,13 @@
           </button>
         {/if}
         <p class="d-dim">
-          {campaignDone ? 'Campaign finished' : `Acts before Act ${actReached}`}: rewards not ticked yet. The overlay ticks them from the game log when it sees them, so some you already have may still show. Press "Got it" for those.
+          Acts before Act {actReached}: rewards not ticked yet. The overlay ticks them from the game log when it sees them, so some you already have may still show. Press "Got it" for those.
         </p>
       {:else}
         <p class="d-dim">{actReached ? 'Nothing missing from the acts you have done.' : 'Shows rewards you skipped once you are past their act.'}</p>
       {/if}
     </div>
+    {/if}
   </div>
 </div>
 
@@ -363,4 +413,14 @@
   }
   .d-btn:disabled { opacity: 0.5; cursor: default; }
   .d-tick { flex: none; }
+  .d-link {
+    background: none;
+    border: 0;
+    padding: 0 2px;
+    color: var(--c-accent);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .d-link:disabled { opacity: 0.6; cursor: default; }
 </style>
