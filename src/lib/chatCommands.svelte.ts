@@ -3,6 +3,7 @@
 // /hideout; COMMANDS is the place to add more later.
 
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { persistGet, persistSet } from '#lib/persist.js';
 
 export type ChatCommand = { id: string; label: string; text: string; title: string };
@@ -64,4 +65,80 @@ export async function sendChatCommand(cmd: ChatCommand) {
   } finally {
     _busy = null;
   }
+}
+
+// ── Hideout button over the game ─────────────────────────────────────────────
+// A small button above the life globe that sends /hideout. Rust owns the
+// window (src-tauri/src/hideout_button.rs); this side only saves whether it's
+// on and where the player dragged it (fractions of the game's height, from the
+// bottom-left corner).
+
+const HIDEOUT_KEY = 'POE2OVERLAY_HIDEOUT_BUTTON_V1';
+
+type HideoutSpot = { fx: number; fy: number };
+
+let _hideoutOn = $state(true);
+let _hideoutSpot = $state<HideoutSpot | null>(null);
+let hideoutListening = false;
+
+export const hideoutButton = {
+  get enabled() {
+    return _hideoutOn;
+  },
+  get moved() {
+    return _hideoutSpot !== null;
+  },
+};
+
+function saveHideout() {
+  void persistSet(HIDEOUT_KEY, JSON.stringify({ enabled: _hideoutOn, ...(_hideoutSpot ?? {}) }));
+}
+
+async function pushHideout() {
+  try {
+    await invoke('hideout_button_config', {
+      enabled: _hideoutOn,
+      fx: _hideoutSpot?.fx ?? null,
+      fy: _hideoutSpot?.fy ?? null,
+    });
+  } catch {
+    /* not running under Tauri */
+  }
+}
+
+export async function loadHideoutButton() {
+  try {
+    const raw = await persistGet(HIDEOUT_KEY);
+    if (raw) {
+      const v = JSON.parse(raw) as { enabled?: boolean; fx?: number; fy?: number };
+      _hideoutOn = v.enabled !== false;
+      _hideoutSpot = typeof v.fx === 'number' && typeof v.fy === 'number' ? { fx: v.fx, fy: v.fy } : null;
+    }
+  } catch {
+    /* keep defaults */
+  }
+  if (!hideoutListening) {
+    hideoutListening = true;
+    try {
+      await listen<HideoutSpot>('hideout-button-moved', (e) => {
+        _hideoutSpot = { fx: e.payload.fx, fy: e.payload.fy };
+        saveHideout();
+      });
+    } catch {
+      /* not running under Tauri */
+    }
+  }
+  await pushHideout();
+}
+
+export function setHideoutButtonEnabled(on: boolean) {
+  _hideoutOn = on;
+  saveHideout();
+  void pushHideout();
+}
+
+export function resetHideoutButtonSpot() {
+  _hideoutSpot = null;
+  saveHideout();
+  void pushHideout();
 }
