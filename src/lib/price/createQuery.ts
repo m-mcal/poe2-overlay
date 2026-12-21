@@ -11,6 +11,8 @@ import type {
 import { mods } from "./mods.js";
 import { ITEM_CLASSES } from "./itemClasses.js";
 
+const TRADE_RARITIES = new Set(["normal", "magic", "rare", "unique"]);
+
 const convertToCategory = (itemClass: string) => {
   const c = ITEM_CLASSES[itemClass];
   if (c) return c.id;
@@ -276,9 +278,13 @@ export const buildQuery = (item: Item): PoeTradeQueryPayload => {
   // Type filters
   const typeFilters = filters.type_filters!.filters;
 
-  typeFilters.category = { option: convertToCategory(category) };
+  // An unknown category makes the trade site answer HTTP 400 "Unknown
+  // category", so leave the filter off rather than send an empty one.
+  const categoryId = convertToCategory(category);
+  if (categoryId) typeFilters.category = { option: categoryId };
 
-  if (isEnabled(rarity)) {
+  // The trade site only knows these rarities ("Currency" etc. would fail too).
+  if (isEnabled(rarity) && TRADE_RARITIES.has(rarity.value.toLowerCase())) {
     typeFilters.rarity = { option: rarity.value.toLowerCase() };
   }
   if (isEnabled(ilvl)) typeFilters.ilvl = toRange(ilvl.value);

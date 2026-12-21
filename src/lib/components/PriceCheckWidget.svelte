@@ -78,7 +78,16 @@
       ninja = ninjaEstimate(parsed);
       // Currency/fragments etc: poe.ninja's exchange price is the answer.
       // Other gear also gets a live trade search.
-      if (isExchangeItem(parsed) && ninja) {
+      // Currency never goes to a trade search when a price site has it: if
+      // poe.ninja has no line (or didn't load), wait for poe2scout instead.
+      const currencyLike = rarity === 'Currency' || isExchangeItem(parsed);
+      if (currencyLike && !ninja) {
+        status = 'Loading poe2scout prices…';
+        await checkScout();
+        if (item !== parsed) return;
+        scout = scoutEstimate(parsed);
+      }
+      if (currencyLike && (ninja || scout)) {
         prices = [];
         searchId = null;
         total = null;
@@ -288,7 +297,7 @@
     </div>
   {/if}
 
-  {#if item && !(isExchangeItem(item) && ninja) && (eqFilters.length || modGroups.length)}
+  {#if item && !(isExchangeItem(item) && (ninja || scout)) && (eqFilters.length || modGroups.length)}
     <div class="filters">
       {#if eqFilters.length}
         <div class="chips">
