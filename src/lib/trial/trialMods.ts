@@ -39,7 +39,7 @@ export const TRIAL_MODS: TrialMod[] = [
 
   { name: 'Shielding Monsters', tier: 'A', note: 'A little extra Energy Shield on monsters.' },
   { name: 'Prismatic Monsters', tier: 'A', note: 'Random elemental damage; barely matters with capped resists.' },
-  { name: 'Unstoppable Monsters', tier: 'A', note: 'Only matters if you rely on stun, freeze or slows.' },
+  { name: 'Unstoppable Monsters', tier: 'A', note: 'Less slow effect and 30-75% more stun threshold on monsters. Pin builds up against the same threshold.' },
   { name: 'Blood Globules', tier: 'A', note: 'Easy to dodge and rarely deadly.' },
   { name: 'Pyramid Beams', tier: 'A', note: 'Dodge through the lasers.' },
   { name: 'Temple Traps', tier: 'A', note: 'Minor if you watch where you walk.' },
@@ -78,10 +78,22 @@ export const TRIAL_MODS: TrialMod[] = [
 export interface BuildTraits {
   /** The build relies on Energy Shield. */
   es: boolean;
+  /** Ratings set by hand on the Trial of Chaos list (name -> tier). */
+  overrides?: Record<string, TrialTier>;
 }
+
+/** Starting hand-set ratings, used until the list is edited.
+ *  Mark's build does much of its damage through pinning (21 Dec). */
+export const DEFAULT_OVERRIDES: Record<string, TrialTier> = { 'Unstoppable Monsters': 'D' };
 
 /** The rating for this build, with a reason when it differs from the list. */
 export function ratingFor(mod: TrialMod, traits: BuildTraits): { tier: TrialTier; why?: string } {
+  const own = traits.overrides?.[mod.name];
+  if (own && own !== mod.tier) {
+    return { tier: own, why: DEFAULT_OVERRIDES[mod.name] === own && mod.name === 'Unstoppable Monsters'
+      ? 'Your build pins a lot, and this makes monsters much harder to pin.'
+      : `You set this (list says ${mod.tier}).` };
+  }
   if (traits.es && mod.name === 'Damaged Defences') {
     return { tier: 'F', why: 'Your build runs on Energy Shield.' };
   }

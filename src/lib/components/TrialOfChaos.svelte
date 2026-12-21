@@ -2,10 +2,10 @@
   // Trial of Chaos modifier list for the second screen, plus the on/off switch
   // for the chips that pop up over the game when the choice is on screen.
   import { TIER_LABEL, TIER_ORDER, TRIAL_MODS, ratingFor, type TrialTier } from '#lib/trial/trialMods.js';
-  import { buildTraits, setTrialAdvice, trialWatch } from '#lib/trial/trialScan.svelte.js';
+  import { buildTraits, setTrialAdvice, setTrialTier, trialWatch } from '#lib/trial/trialScan.svelte.js';
 
   let filter = $state('');
-  const traits = $derived(buildTraits());
+  const traits = $derived({ ...buildTraits(), overrides: trialWatch.overrides });
   const rated = $derived(TRIAL_MODS.map((m) => ({ ...m, ...ratingFor(m, traits) })));
   const groups = $derived(
     TIER_ORDER.map((t) => ({
@@ -28,6 +28,7 @@
     In the Trial of Chaos, hover each modifier icon on the round panel: its rating pops up beside the tooltip, and a
     box on the left ranks every one you've hovered this round. Alt+B turns that on and off.
     {#if traits.es}Your build runs on Energy Shield, so Damaged Defences is moved to never take.{/if}
+    Change any rating with the box at the end of its row.
   </p>
 
   {#each groups as g (g.tier)}
@@ -37,7 +38,15 @@
         {#each g.mods as m (m.name)}
           <li>
             <span class="name">{m.name}</span>
-            <span class="note">{m.why ?? m.note}</span>
+            <span class="note">{m.why ?? m.note}{#if m.why && m.why !== m.note}<small> {m.note}</small>{/if}</span>
+            <select
+              title="Your rating"
+              value={trialWatch.overrides[m.name] ?? ''}
+              onchange={(e) => void setTrialTier(m.name, (e.currentTarget.value || null) as TrialTier | null)}
+            >
+              <option value="">List ({TRIAL_MODS.find((x) => x.name === m.name)?.tier})</option>
+              {#each TIER_ORDER as t (t)}<option value={t}>{t}</option>{/each}
+            </select>
           </li>
         {/each}
       </ul>
@@ -119,7 +128,8 @@
   }
   li {
     display: grid;
-    grid-template-columns: 170px 1fr;
+    grid-template-columns: 170px 1fr auto;
+    align-items: center;
     gap: 8px;
     padding: 3px 0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.05);
@@ -129,5 +139,15 @@
   }
   .note {
     color: var(--text-muted, #a0aec0);
+  }
+  .note small {
+    opacity: 0.7;
+  }
+  select {
+    font-size: 11px;
+    background: rgba(0, 0, 0, 0.25);
+    color: inherit;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 3px;
   }
 </style>
