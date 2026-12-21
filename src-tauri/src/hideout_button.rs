@@ -22,10 +22,11 @@ const URL: &str = "widget?widget=hideout-button";
 pub const MOVED_EVENT: &str = "hideout-button-moved";
 
 /// Button centre: `fx` client heights from the left edge, `fy` client heights
-/// up from the bottom edge. Defaults put it just above the "Life / Shield"
-/// numbers over the life globe.
-const DEFAULT_FX: f64 = 0.115;
-const DEFAULT_FY: f64 = 0.265;
+/// up from the bottom edge. Defaults put it just right of the life globe,
+/// sitting on top of the menu / flask panel (Mark's pick).
+/// Measured from Mark's screenshot at 3440x1440: where his mouse was.
+const DEFAULT_FX: f64 = 0.255;
+const DEFAULT_FY: f64 = 0.153;
 
 #[derive(Clone, Copy)]
 struct Config {
@@ -140,7 +141,8 @@ fn watch(app: AppHandle) {
             DRAGGING.store(false, Ordering::SeqCst);
             if let Some(win) = &window {
                 if let (Ok(pos), Ok(size)) = (win.outer_position(), win.outer_size()) {
-                    let (fx, fy) = fractions(pos.x, pos.y, size.width as i32, ox, oy, h);
+                    // The button is the square at the window's left; use its height.
+                    let (fx, fy) = fractions(pos.x, pos.y, size.height as i32, ox, oy, h);
                     if let Ok(mut c) = CONFIG.lock() {
                         c.fx = fx;
                         c.fy = fy;
@@ -206,6 +208,7 @@ fn build(app: &AppHandle) -> Result<tauri::WebviewWindow, String> {
     #[cfg(windows)]
     if let Ok(hwnd) = w.hwnd() {
         overlay_core::apply_overlay_styles(hwnd.0 as isize);
+        win::make_popup(hwnd.0 as isize);
     }
     Ok(w)
 }
@@ -215,7 +218,31 @@ mod win {
     use windows::Win32::Foundation::{HWND, POINT, RECT};
     use windows::Win32::Graphics::Gdi::ClientToScreen;
     use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
-    use windows::Win32::UI::WindowsAndMessaging::{GetClientRect, GetForegroundWindow, IsIconic};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetClientRect, GetForegroundWindow, GetWindowLongPtrW, IsIconic, SetWindowLongPtrW, SetWindowPos,
+        GWL_STYLE, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, WS_CAPTION,
+        WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU, WS_THICKFRAME,
+    };
+
+    /// Plain popup style: Windows won't let a captioned/sizable window be
+    /// narrower than ~136 px, which turned the small button into a wide bar.
+    pub fn make_popup(raw: isize) {
+        let h = hwnd(raw);
+        unsafe {
+            let style = GetWindowLongPtrW(h, GWL_STYLE);
+            let drop = (WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX).0 as isize;
+            SetWindowLongPtrW(h, GWL_STYLE, (style & !drop) | WS_POPUP.0 as isize);
+            let _ = SetWindowPos(
+                h,
+                None,
+                0,
+                0,
+                0,
+                0,
+                SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+            );
+        }
+    }
 
     fn hwnd(raw: isize) -> HWND {
         HWND(raw as *mut core::ffi::c_void)
@@ -272,13 +299,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn default_spot_is_above_the_life_globe() {
+    fn default_spot_is_right_of_the_life_globe() {
         let cfg = Config { enabled: true, fx: DEFAULT_FX, fy: DEFAULT_FY };
         // 2560x1440 client at the screen origin.
         let (x, y, s) = place(cfg, 0, 0, 2560, 1440);
         assert_eq!(s, 43);
-        assert!((140..=170).contains(&(x + s / 2)));
-        assert!((1040..=1080).contains(&(y + s / 2)));
+        assert!((350..=385).contains(&(x + s / 2)));
+        assert!((1200..=1240).contains(&(y + s / 2)));
     }
 
     #[test]

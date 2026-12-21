@@ -2,7 +2,8 @@
   // The Hideout button over the game (above the life globe). This tiny window
   // never takes focus; Rust keeps it on the game and hides it while another
   // app is in front. Click = one /hideout. Drag = move it; the new spot is
-  // saved by the main window.
+  // saved by the main window. `app-shell` is the marker app.html's startup
+  // watchdog looks for; without it a "UI did not initialize" box covers us.
   import { onMount } from 'svelte';
   import { invoke } from '@tauri-apps/api/core';
   import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -53,7 +54,7 @@
 
 <button
   type="button"
-  class="hideout"
+  class="hideout app-shell"
   class:busy
   class:failed
   title="Go to hideout (/hideout). Drag to move."
@@ -82,8 +83,9 @@
     box-sizing: border-box;
     display: grid;
     place-items: center;
-    width: 100vw;
-    height: 100vh;
+    /* A square at the top-left even if Windows makes the window wider. */
+    width: min(100vw, 100vh);
+    height: min(100vw, 100vh);
     padding: 18%;
     margin: 0;
     border: 2px solid #8a6d3b;

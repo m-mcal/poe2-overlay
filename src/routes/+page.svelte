@@ -2584,12 +2584,12 @@
                   checked={hideoutButton.enabled}
                   onchange={(e) => setHideoutButtonEnabled((e.currentTarget as HTMLInputElement).checked)}
                 />
-                <span>Show a Hideout button in game, above the life globe</span>
+                <span>Show a Hideout button in game, right of the life globe</span>
               </label>
               <p class="field-help">
                 Only shows while the game is in front. Drag it to move it.
                 {#if hideoutButton.moved}
-                  <button type="button" class="link-btn" onclick={resetHideoutButtonSpot}>Put it back above the life globe</button>
+                  <button type="button" class="link-btn" onclick={resetHideoutButtonSpot}>Put it back next to the life globe</button>
                 {/if}
               </p>
 
