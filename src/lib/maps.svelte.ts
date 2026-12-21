@@ -7,11 +7,13 @@ import { persistGet, persistSet } from '#lib/persist.js';
 import { getJson } from '#lib/price/http.js';
 import { league, loadLeague } from '#lib/price/league.js';
 import { previousLeague } from '#lib/price/market.js';
-import { addRuns, parseLogTs, type LeagueWindow, type MapRun, type OpenArea } from '#lib/maps/mapRuns.js';
+import { addRuns, isMapArea, parseLogTs, type LeagueWindow, type MapRun, type OpenArea } from '#lib/maps/mapRuns.js';
 
 // V2 added time per map; the old V1 data is dropped and the log re-read once.
 const RUNS_KEY = 'POE2OVERLAY_MAP_RUNS_V2';
 const STARTS_KEY = 'POE2OVERLAY_LEAGUE_STARTS_V1';
+/** Maps the player chose to leave out of the stats (area ids). */
+const HIDDEN_KEY = 'POE2OVERLAY_MAP_HIDDEN_V1';
 const NEEDLE = 'Generating level';
 
 interface Saved {
@@ -27,7 +29,10 @@ export const maps = $state({
   scanning: false,
   error: '',
   path: '',
+  /** Map runs that count (quest locations and hidden maps left out). */
   runs: [] as MapRun[],
+  /** Area ids left out by the player, with the runs they had. */
+  hidden: [] as string[],
   /** The area the player is in (last area load), for the time of a map still going. */
   open: null as OpenArea | null,
   /** Time of the log's last line. */
@@ -37,6 +42,19 @@ export const maps = $state({
 });
 
 let offset = 0;
+/** Every map run found, including hidden ones (what's saved). */
+let all: MapRun[] = [];
+
+function publish() {
+  maps.runs = all.filter((r) => isMapArea(r.area) && !maps.hidden.includes(r.area));
+}
+
+/** Leave a map out of every count, time and chart (or put it back). */
+export async function setMapHidden(area: string, hide: boolean): Promise<void> {
+  maps.hidden = hide ? [...new Set([...maps.hidden, area])] : maps.hidden.filter((a) => a !== area);
+  publish();
+  await persistSet(HIDDEN_KEY, JSON.stringify(maps.hidden));
+}
 let loadPromise: Promise<void> | null = null;
 let scanInFlight: Promise<void> | null = null;
 let rescanQueued = false;
@@ -46,12 +64,18 @@ async function load(): Promise<void> {
     const s = JSON.parse((await persistGet(RUNS_KEY)) ?? 'null') as Saved | null;
     if (s && Array.isArray(s.runs)) {
       maps.path = s.path ?? '';
-      maps.runs = s.runs;
+      // Drop areas no longer counted as maps (quest locations found before this rule).
+      all = s.runs.filter((r) => isMapArea(r.area));
       maps.open = s.open ?? null;
       maps.lastT = s.lastT ?? null;
       offset = s.offset ?? 0;
     }
   } catch { /* start fresh */ }
+  try {
+    const h = JSON.parse((await persistGet(HIDDEN_KEY)) ?? '[]');
+    if (Array.isArray(h)) maps.hidden = h;
+  } catch { /* none hidden */ }
+  publish();
   maps.loaded = true;
 }
 
@@ -72,6 +96,7 @@ export async function scanMaps(path: string): Promise<void> {
     await loadMaps();
     if (maps.path !== path) {
       maps.path = path;
+      all = [];
       maps.runs = [];
       maps.open = null;
       maps.lastT = null;
@@ -86,17 +111,18 @@ export async function scanMaps(path: string): Promise<void> {
       });
       // The file was replaced and read from the top again.
       if (r.next_offset < offset) {
-        maps.runs = [];
+        all = [];
         maps.open = null;
       }
-      const runs = $state.snapshot(maps.runs) as MapRun[];
+      const runs = all.map((r) => ({ ...r }));
       const res = addRuns(runs, r.lines, $state.snapshot(maps.open) as OpenArea | null);
       const moved = r.next_offset !== offset;
       offset = r.next_offset;
       maps.lastT = parseLogTs(r.last_ts) ?? maps.lastT;
       if (r.lines.length) {
-        maps.runs = runs;
+        all = runs;
         maps.open = res.open;
+        publish();
       }
       if (moved) {
         await persistSet(

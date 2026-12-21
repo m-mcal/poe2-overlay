@@ -4,7 +4,7 @@
   // instance = one run), so it includes everything since the league started.
   // Time in a map counts only while you're inside it, not hideout trips.
   import { onMount } from 'svelte';
-  import { loadLeagueWindows, loadMaps, maps, scanMaps } from '#lib/maps.svelte.js';
+  import { loadLeagueWindows, loadMaps, maps, scanMaps, setMapHidden } from '#lib/maps.svelte.js';
   import { dayKey, fmtDur, inWindow, mapName, runKey, runMs, waystoneTier, windowStats, type MapRun } from '#lib/maps/mapRuns.js';
 
   let now = $state(Date.now());
@@ -245,10 +245,21 @@
             <span class="m-dim">{t.count}</span>
             <span class="m-dim">{fmtDur(t.ms)}</span>
             <span>{fmtDur(t.avg)}</span>
+            {#if group === 'map'}
+              <button class="m-hide" title="Leave this map out of all counts, times and charts" onclick={() => setMapHidden(t.key, true)}>×</button>
+            {:else}<span></span>{/if}
           </div>
         {:else}
           <p class="m-dim">No maps yet this league.</p>
         {/each}
+        {#if maps.hidden.length}
+          <p class="m-dim m-hidden">
+            Left out:
+            {#each maps.hidden as a (a)}
+              <button class="m-unhide" title="Count this map again" onclick={() => setMapHidden(a, false)}>{mapName(a)} ↺</button>
+            {/each}
+          </p>
+        {/if}
         </div>
       </div>
       <div class="m-col">
@@ -332,6 +343,17 @@
   .m-cols { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr); gap: 8px; }
   .m-col > :not(.m-list) { flex-shrink: 0; }
   .m-list { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; min-height: 0; flex: 1 1 0; }
+  .m-hide, .m-unhide {
+    background: none;
+    border: none;
+    color: color-mix(in srgb, var(--c-primary) 45%, transparent);
+    cursor: pointer;
+    font-size: 10px;
+    padding: 0;
+  }
+  .m-hide:hover, .m-unhide:hover { color: var(--c-accent); }
+  .m-unhide { margin-left: 6px; font-size: 9px; }
+  .m-hidden { margin-top: 4px; flex-shrink: 0; }
   .m-tier { color: var(--c-accent); font-weight: 600; }
   .m-sec-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
   .m-switch { display: flex; gap: 3px; }
@@ -349,7 +371,7 @@
   .m-thead button.active { background: var(--c-accent); color: var(--c-bg, #1a1a1a); }
   .m-trow {
     display: grid;
-    grid-template-columns: 1fr 44px 30px 52px 52px;
+    grid-template-columns: 1fr 44px 30px 52px 52px 14px;
     gap: 4px;
     align-items: center;
     background: var(--c-mid);

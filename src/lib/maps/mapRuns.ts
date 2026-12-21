@@ -39,8 +39,19 @@ const NOT_MAP_PREFIXES = [
   'mapleagueportal',
 ];
 
+/** Atlas quest and NPC locations with a "Map…" id (Hilda's Campsite, the
+ *  merchant campsites, the Gateways): story stops, not waystone runs, so they
+ *  would skew counts and timings. */
+const QUEST_AREA_PARTS = ['hilda', 'uniquemerchant', 'uniquereactor'];
+
+export function isQuestArea(id: string): boolean {
+  const s = id.toLowerCase();
+  return QUEST_AREA_PARTS.some((p) => s.includes(p));
+}
+
 export function isMapArea(id: string): boolean {
   const s = id.toLowerCase();
+  if (isQuestArea(s)) return false;
   if (!s.startsWith('map')) return false;
   if (s.includes('town')) return false;
   return !NOT_MAP_PREFIXES.some((p) => s.startsWith(p));
