@@ -2480,6 +2480,7 @@ pub fn run() {
         .manage(TtsOfflineState::new())
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
+            price::init_log(app.handle());
             // Window is built here (not in tauri.conf.json) so transparency can be
             // decided per-platform. Keep these props in sync with the config notes.
             let window = tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::default())
@@ -2531,6 +2532,7 @@ pub fn run() {
             hideout_button::hideout_button_size,
             price::price_copy_item,
             price::price_http,
+            price::price_log,
             remnant::remnant_scan,
             remnant::remnant_watch_set,
             remnant::remnant_overlay_show,
