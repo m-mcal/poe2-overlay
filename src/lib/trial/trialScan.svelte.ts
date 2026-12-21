@@ -1,15 +1,15 @@
 // Trial of Chaos advice (main window side).
 // The same screen reader that spots Verisium Remnant reward lists also spots
-// the Trial of Chaos modifier choice: two or more modifier names on screen.
-// We rate each one and lay a "Take" / "Avoid" chip beside it over the game,
-// then hide the chips once the choice closes. Alt+B turns this on and off.
+// the Trial of Chaos round panel ("Round 1/10") and modifier names. We rate
+// each modifier read (hovered icon tooltips) and lay a "Take" / "Avoid" chip
+// beside it over the game, then hide everything once the panel closes. Alt+B turns this on and off.
 import { invoke } from '@tauri-apps/api/core';
 import { emit, listen } from '@tauri-apps/api/event';
 import { persistGet, persistSet } from '#lib/persist.js';
 import { effectiveProfile } from '#lib/gear/gear.svelte.js';
 import { styleDefences } from '#lib/gear/profiles.js';
 import {
-  matchTrialLines, TRIAL_EVENT, TRIAL_KEY, type BuildTraits, type OcrLine, type TrialPayload,
+  matchTrialLines, sortRows, TRIAL_EVENT, TRIAL_KEY, type BuildTraits, type OcrLine, type TrialPayload, type TrialRow,
 } from './trialMods.js';
 
 const AUTO_KEY = 'POE2OVERLAY_TRIAL_AUTO_V1';
@@ -41,16 +41,22 @@ async function show(payload: TrialPayload, rect: Rect) {
   await emit(TRIAL_EVENT, payload);
 }
 
+// The round panel shows the offered modifiers as icons; a name only appears
+// in the tooltip while its icon is hovered. So remember each one read while
+// the panel is open and list them all, best first.
+let seen = new Map<string, TrialRow>();
+
 async function onPanel(open: boolean, scan: Scan | null) {
   if (!trialWatch.enabled) return;
   if (!open || !scan) {
+    seen = new Map();
     await invoke('trial_overlay_hide').catch(() => {});
     return;
   }
   const rows = matchTrialLines(scan.lines, buildTraits());
-  if (rows.length < 2) return;
+  for (const r of rows) seen.set(r.name, r);
   trialWatch.lastSeen = Date.now();
-  await show({ at: Date.now(), rows }, scan);
+  await show({ at: Date.now(), rows, seen: sortRows([...seen.values()]) }, scan);
 }
 
 /** Start listening (once), honouring the saved on/off choice. */

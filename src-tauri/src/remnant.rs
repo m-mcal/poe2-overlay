@@ -72,7 +72,7 @@ const WATCH_TICK: Duration = Duration::from_millis(1200);
 pub enum Panel {
     /// A Verisium Remnant's reward list.
     Remnant,
-    /// The Trial of Chaos modifier choice (two or more modifier names on screen).
+    /// The Trial of Chaos round panel, or two or more modifier names on screen.
     Trial,
 }
 
@@ -312,7 +312,7 @@ mod win {
         let quick = recognize(&frame, 1)?;
         let panel = if remnant && quick.iter().any(|l| is_panel_marker(&l.text)) {
             Panel::Remnant
-        } else if trial && trial_hits(&quick) >= 2 {
+        } else if trial && (trial_hits(&quick) >= 2 || quick.iter().any(|l| is_trial_marker(&l.text))) {
             Panel::Trial
         } else {
             return Ok(None);
@@ -327,6 +327,25 @@ mod win {
         let t = text.to_ascii_lowercase();
         t.contains("runeshape") || t.contains("rune shape") || t.contains("shatter remnant")
             || t.contains("activate remnant")
+    }
+
+    /// Text on the Trial of Chaos round panel ("Round 1/10", the Trialmaster).
+    /// The offered modifiers there are icons; their names only show in the
+    /// tooltip while one is hovered.
+    fn is_trial_marker(text: &str) -> bool {
+        let t: String = text.chars().filter(|c| !c.is_whitespace()).collect::<String>().to_ascii_lowercase();
+        if t.contains("trialmaster") {
+            return true;
+        }
+        // "Round 1/10": "round" then digits, a slash and digits.
+        if let Some(i) = t.find("round") {
+            let rest = &t[i + 5..];
+            let digits = rest.chars().take_while(|c| c.is_ascii_digit()).count();
+            if digits > 0 && rest[digits..].starts_with('/') {
+                return rest[digits + 1..].starts_with(|c: char| c.is_ascii_digit());
+            }
+        }
+        false
     }
 
     /// How many different Trial of Chaos modifier names are on screen.
