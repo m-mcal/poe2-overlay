@@ -169,10 +169,9 @@
   }
   .summary {
     position: absolute;
-    top: 12px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 340px;
+    top: 30%;
+    left: 16px;
+    width: 320px;
     padding: 8px 12px;
     border-radius: 6px;
     background: rgba(12, 10, 8, 0.9);

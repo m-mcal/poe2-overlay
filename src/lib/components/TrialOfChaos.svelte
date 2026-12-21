@@ -25,7 +25,7 @@
     <input class="search" placeholder="Find a modifier" bind:value={filter} />
   </div>
   <p class="intro">
-    In the Trial of Chaos, each modifier icon on the round panel gets a Take / Avoid chip and a box at the top of the
+    In the Trial of Chaos, each modifier icon on the round panel gets a Take / Avoid chip and a box on the left of the
     screen ranks them. The game only names a modifier in its tooltip, so hover each icon once: the overlay remembers
     its picture and rates it by itself after that ({trialWatch.learned} of {TRIAL_MODS.length} learned{#if trialWatch.learned}, <button class="link" type="button" onclick={() => void forgetTrialIcons()}>forget them</button>{/if}). Alt+B turns it on and off.
     {#if traits.es}Your build runs on Energy Shield, so Damaged Defences is moved to never take.{/if}
