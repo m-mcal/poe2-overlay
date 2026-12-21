@@ -4,6 +4,7 @@
   import ZoneLayoutWidget from '#lib/components/ZoneLayoutWidget.svelte';
   import PriceCheckWidget from '#lib/components/PriceCheckWidget.svelte';
   import RemnantPrices from '#lib/components/RemnantPrices.svelte';
+  import TrialPicks from '#lib/components/TrialPicks.svelte';
 
   // Not using SvelteKit's $app/state page store (unused elsewhere in this
   // app, which treats SvelteKit purely as a static-SPA build tool) — read the
@@ -17,6 +18,8 @@
 {#if widget === 'remnant-prices'}
   <!-- Full-game-size, click-through price layer: no widget chrome. -->
   <RemnantPrices />
+{:else if widget === 'trial-picks'}
+  <TrialPicks />
 {:else}
 <WidgetShell>
   <!-- Widget content is picked by `widget` id here as each one is built:
