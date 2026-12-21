@@ -7,7 +7,7 @@
   import MarketWatch from './MarketWatch.svelte';
   import {
     divineInEx, logNow, logToCsv, refreshPrices, valueItems, removeSnapshot, setAccount, setExtraDiv,
-    startWealthSync, syncNow, totalDiv, wealth, type WealthEvent,
+    startWealthSync, syncNow, tabWorths, totalDiv, wealth, type Snapshot, type WealthEvent,
   } from '#lib/wealth.svelte.js';
 
   let unit = $state<'div' | 'ex'>('div');
@@ -17,11 +17,16 @@
   let accountInput = $state('');
   let editingAccount = $state(false);
 
+  /** Stash tab to show on its own; '' = all tabs together. */
+  let tab = $state('');
   const divEx = $derived.by(() => { void wealth.priceTick; return divineInEx(); });
-  const total = $derived.by(() => { void wealth.priceTick; return totalDiv(wealth.holdings); });
+  const tabs = $derived.by(() => { void wealth.priceTick; return tabWorths(wealth.holdings); });
+  // A tab that's gone (made private, renamed) drops back to all tabs.
+  $effect(() => { if (tab && wealth.holdings.tabs && !wealth.holdings.tabs[tab]) tab = ''; });
+  const total = $derived.by(() => { void wealth.priceTick; return totalDiv(wealth.holdings, tab || undefined); });
   const rows = $derived.by(() => {
     void wealth.priceTick;
-    return valueItems(wealth.holdings)
+    return valueItems(wealth.holdings, tab || undefined)
       .sort((a, b) => b.count * (b.each ?? 0) - a.count * (a.each ?? 0) || a.name.localeCompare(b.name));
   });
   const unpriced = $derived(rows.filter((r) => r.each === null).length);
@@ -29,9 +34,12 @@
     rows.filter((r) => r.source === 'asking').reduce((sum, r) => sum + r.count * (r.each ?? 0), 0),
   );
   const log = $derived(wealth.log);
-  const first = $derived(log[0]);
+  /** A snapshot's worth for the tab shown (undefined when it predates per-tab records). */
+  const snapDiv = (s: Snapshot): number | undefined => (tab ? s.tabs?.[tab] : s.div);
+  const tabLog = $derived(log.filter((s) => snapDiv(s) !== undefined));
+  const first = $derived(tabLog[0]);
   const last = $derived(log[log.length - 1]);
-  const dayAgo = $derived([...log].reverse().find((s) => Date.now() - s.t >= 24 * 60 * 60 * 1000) ?? null);
+  const dayAgo = $derived([...tabLog].reverse().find((s) => Date.now() - s.t >= 24 * 60 * 60 * 1000) ?? null);
 
   function fmt(div: number, u = unit): string {
     if (u === 'ex') {
@@ -92,8 +100,14 @@
   const points = $derived.by(() => {
     void wealth.priceTick;
     const byT = new Map<number, { t: number; div: number; divEx: number }>();
-    for (const [t, div, divEx] of wealth.series) byT.set(t, { t, div, divEx });
-    for (const s of wealth.log) byT.set(s.t, { t: s.t, div: s.div, divEx: s.divEx });
+    for (const p of wealth.series) {
+      const div = tab ? p[3]?.[tab] : p[1];
+      if (div !== undefined) byT.set(p[0], { t: p[0], div, divEx: p[2] });
+    }
+    for (const s of wealth.log) {
+      const div = snapDiv(s);
+      if (div !== undefined) byT.set(s.t, { t: s.t, div, divEx: s.divEx });
+    }
     const pts = [...byT.values()].sort((x, y) => x.t - y.t);
     if (divEx && wealth.holdings.syncedAt) pts.push({ t: Date.now(), div: total, divEx });
     const ms = RANGES.find((r) => r.id === range)!.ms;
@@ -208,10 +222,31 @@
 
     {#if last}
       <div class="w-deltas">
-        {#if dayAgo}<span>24h: <b class:up={total >= dayAgo.div} class:down={total < dayAgo.div}>{fmtDelta(total - dayAgo.div)}</b></span>{/if}
-        {#if first && log.length > 1}<span>League: <b class:up={total >= first.div} class:down={total < first.div}>{fmtDelta(total - first.div)}</b></span>{/if}
+        {#if dayAgo}{@const d = total - (snapDiv(dayAgo) ?? 0)}<span>24h: <b class:up={d >= 0} class:down={d < 0}>{fmtDelta(d)}</b></span>{/if}
+        {#if first && tabLog.length > 1}{@const d = total - (snapDiv(first) ?? 0)}<span>{tab ? 'Since tracked' : 'League'}: <b class:up={d >= 0} class:down={d < 0}>{fmtDelta(d)}</b></span>{/if}
         <span class="w-dim">Last log {when(last.t)}</span>
       </div>
+    {/if}
+
+    {#if tabs.length}
+      <div class="w-tabs" role="group" aria-label="Filter by stash tab">
+        <button class="w-tabchip" class:active={!tab} onclick={() => (tab = '')} title="All public tabs plus Gear &amp; other">
+          All tabs
+        </button>
+        {#each tabs as t (t.tab)}
+          <button
+            class="w-tabchip"
+            class:active={tab === t.tab}
+            onclick={() => (tab = tab === t.tab ? '' : t.tab)}
+            title="{t.tab}: {t.items} different item{t.items === 1 ? '' : 's'}{divEx && !tab ? ` · ${Math.round((t.div / (totalDiv(wealth.holdings) || 1)) * 100)}% of your worth` : ''}"
+          >
+            <span class="w-tabname">{t.tab}</span>
+            <span class="num">{divEx ? fmt(t.div) : '…'}</span>
+          </button>
+        {/each}
+      </div>
+    {:else if wealth.holdings.syncedAt}
+      <div class="w-dim">Per-tab worth shows after the next sync.</div>
     {/if}
 
     <div class="w-chart-box">
@@ -287,7 +322,7 @@
     <div class="w-body">
       <table class="w-table">
         <thead>
-          <tr><th>Item</th><th class="num">Count</th><th class="num">Each</th><th class="num">Value</th></tr>
+          <tr><th>{tab ? `Item in ${tab}` : 'Item'}</th><th class="num">Count</th><th class="num">Each</th><th class="num">Value</th></tr>
         </thead>
         <tbody>
           {#each rows as r (r.name)}
@@ -302,6 +337,7 @@
           {:else}
             <tr><td colspan="4" class="w-dim">{wealth.syncing ? 'Reading your public tabs…' : 'Nothing found in your public tabs yet.'}</td></tr>
           {/each}
+          {#if !tab}
           <tr class="w-extra">
             <td class="name" title="Gear and anything not in a public tab, valued by you">Gear &amp; other</td>
             <td class="num" colspan="2">
@@ -317,6 +353,7 @@
             </td>
             <td class="num">{wealth.holdings.extraDiv ? fmt(wealth.holdings.extraDiv) : ''}</td>
           </tr>
+          {/if}
         </tbody>
       </table>
       {#if askingTotal}<p class="w-dim w-note">Includes {fmt(askingTotal)} of items for sale, valued at your asking prices.</p>{/if}
@@ -355,7 +392,7 @@
           {#each [...log].reverse() as s (s.t)}
             <li>
               <span class="w-dim">{when(s.t)}{s.auto ? ' · auto' : ''}</span>
-              <span class="num">{fmt(s.div)}</span>
+              <span class="num">{snapDiv(s) === undefined ? '—' : fmt(snapDiv(s)!)}</span>
               <button class="w-x" onclick={() => void removeSnapshot(s.t)} title="Delete this snapshot">×</button>
             </li>
           {/each}
@@ -510,6 +547,40 @@
   }
   .down {
     color: var(--c-red-bright);
+  }
+  .w-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .w-tabchip {
+    display: inline-flex;
+    gap: 6px;
+    align-items: baseline;
+    background: var(--c-mid);
+    color: var(--c-primary);
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-size: 9px;
+    cursor: pointer;
+    max-width: 100%;
+  }
+  .w-tabchip .num {
+    color: var(--c-accent);
+  }
+  .w-tabchip.active {
+    border-color: var(--c-red);
+    background: var(--c-muted);
+  }
+  .w-tabchip.active .num {
+    color: var(--c-red-bright);
+  }
+  .w-tabname {
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .w-chart-box {
     position: relative;
