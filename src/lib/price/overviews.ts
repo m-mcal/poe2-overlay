@@ -61,7 +61,7 @@ export const coreRates = { exalted: 0, chaos: 0 };
  * currency price check only needs the small exchange lists, and shouldn't
  * wait for the big unique lists to download.
  */
-interface Part { fetchedAt: number; league: string; inflight: Promise<void> | null }
+interface Part { fetchedAt: number; league: string; inflight: Promise<void> | null; startedAt?: number }
 const exchangePart: Part = { fetchedAt: 0, league: '', inflight: null };
 const uniquePart: Part = { fetchedAt: 0, league: '', inflight: null };
 
@@ -153,12 +153,19 @@ function check(part: Part, refresh: (lg: string) => Promise<void>, what: string)
   const lg = league();
   if (!lg) return Promise.resolve();
   if (lg === part.league && Date.now() - part.fetchedAt < STALE_MS) return Promise.resolve();
-  part.inflight ??= refresh(lg)
+  // Stale but same league: refresh in the background and answer from what we
+  // have, instead of making a price check wait for the download.
+  const haveData = lg === part.league && part.fetchedAt > 0;
+  // A load that has been going for 15s+ is stuck (poe.ninja answers in well
+  // under a second): start a new one instead of waiting on it.
+  if (part.inflight && Date.now() - (part.startedAt ?? 0) > 15_000) part.inflight = null;
+  if (!part.inflight) part.startedAt = Date.now();
+  const mine = (part.inflight ??= refresh(lg)
     .then(() => { part.fetchedAt = Date.now(); part.league = lg; })
     // A failed load is retried on the next check instead of waiting 2h.
     .catch((e) => error(`${what}: ${e}`))
-    .finally(() => { part.inflight = null; });
-  return part.inflight;
+    .finally(() => { if (part.inflight === mine) part.inflight = null; }));
+  return haveData ? Promise.resolve() : mine;
 }
 
 /** poe.ninja currency-like prices (and the ex/chaos per divine rates) only. */

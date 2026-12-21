@@ -12,6 +12,56 @@ use std::sync::{Mutex, OnceLock};
 use std::thread;
 
 use crate::trade_limit::{Kind, Limiter};
+use std::io::Write;
+use std::path::PathBuf;
+use tauri::Manager;
+
+// ── price-check log ─────────────────────────────────────────────────────────
+// price-check.log next to settings.json: every price request (time, waits,
+// status) and the widget's steps, so a slow or failed check can be traced on
+// the player's PC. Capped at ~1 MB (older half moved to price-check.old.log).
+
+static LOG_PATH: OnceLock<PathBuf> = OnceLock::new();
+static LOG_LOCK: Mutex<()> = Mutex::new(());
+const LOG_MAX: u64 = 1024 * 1024;
+
+pub fn init_log(app: &tauri::AppHandle) {
+    if let Ok(dir) = app.path().app_config_dir() {
+        let _ = std::fs::create_dir_all(&dir);
+        let _ = LOG_PATH.set(dir.join("price-check.log"));
+        plog(&format!("--- app start v{} ---", env!("CARGO_PKG_VERSION")));
+    }
+}
+
+pub fn plog(line: &str) {
+    let Some(path) = LOG_PATH.get() else { return };
+    let _g = LOG_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    if std::fs::metadata(path).map(|m| m.len() > LOG_MAX).unwrap_or(false) {
+        let _ = std::fs::rename(path, path.with_file_name("price-check.old.log"));
+    }
+    let ts = chrono_like_now();
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+        let _ = writeln!(f, "{ts} {line}");
+    }
+}
+
+/// "HH:MM:SS.mmm" UTC, without pulling in a date crate.
+fn chrono_like_now() -> String {
+    let d = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
+    let s = d.as_secs() % 86_400;
+    format!("{:02}:{:02}:{:02}.{:03}Z", s / 3600, (s / 60) % 60, s % 60, d.subsec_millis())
+}
+
+/// Widget-side steps ("[w] got item", "[w] poe.ninja ready 120ms", …).
+#[tauri::command(async)]
+pub fn price_log(line: String) {
+    plog(&format!("[w] {}", line.chars().take(400).collect::<String>()));
+}
+
+fn short_url(url: &str) -> &str {
+    let u = url.strip_prefix("https://").unwrap_or(url);
+    &u[..u.len().min(110)]
+}
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const PRE_DELAY: Duration = Duration::from_millis(20);
@@ -175,8 +225,10 @@ pub async fn price_http(
         return Err(format!("URL not allowed: {url}"));
     }
     let kind = Kind::of(&url);
+    let t0 = Instant::now();
     if let Some(kind) = kind {
         if let Err(secs) = acquire(kind, interactive.unwrap_or(false)).await {
+            plog(&format!("{method} {} -> local 429, retry in {secs}s", short_url(&url)));
             // Answer like the trade site would, without spending a request.
             return Ok(PriceHttpResponse {
                 status: 429,
@@ -204,7 +256,14 @@ pub async fn price_http(
         req
     };
 
-    let resp = req.send().await.map_err(|e| e.to_string())?;
+    let waited = t0.elapsed();
+    let resp = match req.send().await {
+        Ok(r) => r,
+        Err(e) => {
+            plog(&format!("{method} {} -> FAILED after {}ms: {e}", short_url(&url), t0.elapsed().as_millis()));
+            return Err(e.to_string());
+        }
+    };
     let header = |name: &str| {
         resp.headers()
             .get(name)
@@ -217,6 +276,20 @@ pub async fn price_http(
     }
     let retry_after = header("retry-after");
     let rate_limit_ip_state = header("x-rate-limit-ip-state");
-    let body = resp.text().await.map_err(|e| e.to_string())?;
+    let body = match resp.text().await {
+        Ok(b) => b,
+        Err(e) => {
+            plog(&format!("{method} {} -> {status}, body FAILED after {}ms: {e}", short_url(&url), t0.elapsed().as_millis()));
+            return Err(e.to_string());
+        }
+    };
+    plog(&format!(
+        "{method} {} -> {status} {}B in {}ms{}{}",
+        short_url(&url),
+        body.len(),
+        t0.elapsed().as_millis(),
+        if waited.as_millis() > 50 { format!(" (waited {}ms for rate limit)", waited.as_millis()) } else { String::new() },
+        if interactive.unwrap_or(false) { " [alt+d]" } else { "" },
+    ));
     Ok(PriceHttpResponse { status, retry_after, rate_limit_ip_state, body })
 }

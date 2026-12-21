@@ -20,6 +20,7 @@
     suggestedPrice, autoCurrency, applyDps, type GroupedListing, type Listing, type NinjaEstimate,
   } from '#lib/price/pricing.js';
   import { TradeServerError } from '#lib/price/tradeHttp.js';
+  import { plog } from '#lib/price/log.js';
   import type { Item, ItemMod, Toggleable, MinMax } from '#lib/price/types.js';
 
   const ITEM_KEY = 'POE2OVERLAY_PRICE_ITEM_V1';
@@ -39,11 +40,22 @@
   let lastText = '';
   let waitTimer: ReturnType<typeof setInterval> | undefined;
 
+  /** Wait for `p`, but at most `ms`: a slow price list must not hold the check up. */
+  const atMost = (p: Promise<unknown>, ms: number) =>
+    Promise.race([p.then(() => true, () => true), new Promise<boolean>((r) => setTimeout(() => r(false), ms))]);
+
   async function handleText(text: string) {
     if (!text || text === lastText) return;
     lastText = text;
+    const t0 = Date.now();
+    const step = (what: string) => plog(`${what} +${Date.now() - t0}ms`);
+    // A rate-limit countdown from the previous item doesn't apply to this one.
+    clearInterval(waitTimer);
+    waitMs = 0;
     try {
+      step(`item: ${text.split('\n').slice(0, 3).join(' / ').slice(0, 120)}`);
       await Promise.all([loadMods(), currentLeague ? Promise.resolve() : initLeague()]);
+      step(`mods + league ready (${currentLeague})`);
       const parsed = applySearchDefaults(applyDps(parseItem(text) as Item));
       if (!parsed.TypeFilters.filters.category.value && !parsed.name?.value) {
         status = "Couldn't read that item.";
@@ -66,7 +78,8 @@
       if (rarity === 'Unique' || rarity === 'Rare') {
         const overviewsReady = checkOverviews();
         await search({ cached: true });
-        await overviewsReady;
+        step(`trade done: ${status || `${prices.length} listings`}`);
+        await atMost(overviewsReady, 15000);
         if (item !== parsed) return;
         ninja = ninjaEstimate(parsed);
         if (prices.length) prices = withDivines(prices);
@@ -75,15 +88,17 @@
       // Everything else only needs poe.ninja's small currency/exchange lists
       // (not the big unique lists) to know whether it is a currency-like item.
       status = 'Loading poe.ninja prices…';
-      await checkExchange();
+      const ninjaOk = await atMost(checkExchange(), 6000);
       if (item !== parsed) return;
       ninja = ninjaEstimate(parsed);
+      step(`poe.ninja ${ninjaOk ? 'ready' : 'still loading, gave up waiting'}: ${ninja ? `${ninja.price.amount} ${ninja.price.currency}` : 'no price'}`);
       const currencyLike = rarity === 'Currency' || isExchangeItem(parsed);
       if (currencyLike && !ninja) {
         status = 'Loading poe2scout prices…';
-        await checkScout();
+        const scoutOk = await atMost(checkScout(), 6000);
         if (item !== parsed) return;
         scout = scoutEstimate(parsed);
+        step(`poe2scout ${scoutOk ? 'ready' : 'still loading, gave up waiting'}: ${scout ? `${scout.price.amount} ${scout.price.currency}` : 'no price'}`);
       }
       if (currencyLike && (ninja || scout)) {
         prices = [];
@@ -91,10 +106,14 @@
         total = null;
         searched = false;
         status = '';
+        step('done (price site)');
         return;
       }
+      step('trade search');
       await search({ cached: true });
+      step(`done: ${status || `${prices.length} listings`}`);
     } catch (e) {
+      step(`error: ${e}`);
       status = `Couldn't read that item: ${e}`;
     }
   }
@@ -171,6 +190,7 @@
       });
       if (!current()) return;
       if (r.timeout) {
+        plog(`trade rate limit: retry in ${Math.round(r.timeout / 1000)}s`);
         if (prices.length) return;
         status = 'Trade site rate limit, retrying shortly…';
         startWait(r.timeout);
@@ -180,6 +200,7 @@
       for (const [k, v] of cache) if (Date.now() - v.at >= CACHE_MS) cache.delete(k);
       showResult(r);
     } catch (e) {
+      plog(`search failed: ${e}`);
       if (!current()) return;
       // Keep the first page if only the second one failed.
       if (prices.length) return;
