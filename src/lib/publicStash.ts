@@ -3,7 +3,6 @@
 // source for PoE2). A tab shows up once it's set to Public with a price note;
 // a silly price such as "~price 9999 mirror" keeps it from ever selling.
 import { tradeHttp } from '#lib/price/tradeHttp.js';
-import { RateLimiter, updateTimes } from '#lib/price/rateLimiter.js';
 
 export interface PublicItem {
   id: string;
@@ -68,8 +67,6 @@ export class RateLimited extends Error {
 }
 
 async function search(league: string, account: string, category?: string): Promise<SearchResult> {
-  const wait = RateLimiter();
-  if (wait > 0) throw new RateLimited(wait);
   const filters: Record<string, unknown> = {
     trade_filters: { filters: { account: { input: account } } },
   };
@@ -79,7 +76,6 @@ async function search(league: string, account: string, category?: string): Promi
     sort: { indexed: 'desc' },
   });
   const r = await tradeHttp('stash search', 'POST', `${TRADE}/search/poe2/${encodeURIComponent(league)}`, body);
-  if (r.rate_limit_ip_state) updateTimes(r.rate_limit_ip_state);
   if (r.status === 429) throw new RateLimited((Number(r.retry_after) || 60) * 1000);
   if (r.status !== 200) throw new Error(`trade search HTTP ${r.status}: ${r.body.slice(0, 200)}`);
   const res = JSON.parse(r.body) as SearchResult;

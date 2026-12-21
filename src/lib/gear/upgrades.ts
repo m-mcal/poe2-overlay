@@ -5,7 +5,6 @@
 // tries swapping 1, 2 or 3 pieces together so a resist gap can be spread over
 // several cheaper items instead of one expensive one.
 import { tradeHttp } from '#lib/price/tradeHttp.js';
-import { RateLimiter, updateTimes } from '#lib/price/rateLimiter.js';
 import { ARMOUR_SLOTS, fromTradeItem, tradeCategory, type GearItem, type GearSlot, type TradeItem } from './items.js';
 import { SLOT_CAPS, styleDefences, type BuildProfile } from './profiles.js';
 import { evalStats, statDiff, unitWeight, type CharacterBase, type SetEval } from './score.js';
@@ -143,21 +142,12 @@ interface FetchRes {
   } | null)[];
 }
 
-async function waitTurn(onWait?: (ms: number) => void) {
-  for (;;) {
-    const wait = RateLimiter();
-    if (!wait) return;
-    onWait?.(wait);
-    await sleep(wait + 250);
-  }
-}
-
 async function tradeSearch(body: unknown, league: string, onWait?: (ms: number) => void): Promise<SearchRes> {
   for (let attempt = 0; ; attempt++) {
-    await waitTurn(onWait);
     const r = await tradeHttp('gear search', 'POST', `${TRADE}/search/poe2/${encodeURIComponent(league)}`, JSON.stringify(body));
-    if (r.rate_limit_ip_state) void updateTimes(r.rate_limit_ip_state);
-    if (r.status === 429 && attempt < 2) {
+    // 429 = the shared trade limiter (or GGG) says wait; the Alt+D price
+    // check has priority, so a scan can be held back for a while.
+    if (r.status === 429 && attempt < 6) {
       const ms = (Number(r.retry_after) || 60) * 1000;
       onWait?.(ms);
       await sleep(ms);

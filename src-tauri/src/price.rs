@@ -5,10 +5,13 @@
 //!   press from the user = one copy, which is what GGG's tool rules allow.
 //! * `price_http` makes GET/POST requests for the price widget, limited to the
 //!   official trade API, poe.ninja and poe2scout, so the webview avoids CORS.
+//!   Trade calls from every window share one rate limiter (trade_limit.rs).
 
 use enigo::{Direction, Enigo, Key, Keyboard, Settings};
 use std::sync::{Mutex, OnceLock};
 use std::thread;
+
+use crate::trade_limit::{Kind, Limiter};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const PRE_DELAY: Duration = Duration::from_millis(20);
@@ -113,6 +116,7 @@ fn client() -> Result<&'static reqwest::Client, String> {
                     env!("CARGO_PKG_VERSION"),
                     " (personal price check, based on Qutm and Exile Compass)"
                 ))
+                .connect_timeout(Duration::from_secs(5))
                 .timeout(Duration::from_secs(20))
                 .build()
                 .map_err(|e| e.to_string())
@@ -127,14 +131,60 @@ const ALLOWED_PREFIXES: &[&str] = &[
     "https://api.poe2scout.com/poe2/",
 ];
 
+fn limiter() -> &'static Limiter {
+    static LIMITER: OnceLock<Limiter> = OnceLock::new();
+    LIMITER.get_or_init(Limiter::default)
+}
+
+/// Longest a request waits here for the trade rate limit before answering
+/// "429, retry after N s" without going out. A price check the player is
+/// looking at gives up quickly (the widget shows a countdown and retries);
+/// background syncs just wait their turn.
+const INTERACTIVE_MAX_WAIT: Duration = Duration::from_secs(4);
+const BACKGROUND_MAX_WAIT: Duration = Duration::from_secs(30);
+const INTERACTIVE_TIMEOUT: Duration = Duration::from_secs(8);
+
+async fn sleep(d: Duration) {
+    let _ = tauri::async_runtime::spawn_blocking(move || thread::sleep(d)).await;
+}
+
+/// Wait for a trade-API slot. Err(seconds) = too long, tell the caller to retry then.
+async fn acquire(kind: Kind, interactive: bool) -> Result<(), u64> {
+    let max_wait = if interactive { INTERACTIVE_MAX_WAIT } else { BACKGROUND_MAX_WAIT };
+    let start = Instant::now();
+    loop {
+        let wait = limiter().try_acquire(kind, !interactive, Instant::now());
+        if wait.is_zero() {
+            return Ok(());
+        }
+        if start.elapsed() + wait > max_wait {
+            return Err(wait.as_secs_f64().ceil().max(1.0) as u64);
+        }
+        sleep(wait).await;
+    }
+}
+
 #[tauri::command]
 pub async fn price_http(
     method: String,
     url: String,
     body: Option<String>,
+    interactive: Option<bool>,
 ) -> Result<PriceHttpResponse, String> {
     if !ALLOWED_PREFIXES.iter().any(|p| url.starts_with(p)) {
         return Err(format!("URL not allowed: {url}"));
+    }
+    let kind = Kind::of(&url);
+    if let Some(kind) = kind {
+        if let Err(secs) = acquire(kind, interactive.unwrap_or(false)).await {
+            // Answer like the trade site would, without spending a request.
+            return Ok(PriceHttpResponse {
+                status: 429,
+                retry_after: Some(secs.to_string()),
+                rate_limit_ip_state: None,
+                body: format!(r#"{{"error":{{"code":3,"message":"Waiting for the trade site's rate limit ({secs}s)"}}}}"#),
+            });
+        }
     }
     let c = client()?;
     let req = match method.as_str() {
@@ -146,6 +196,13 @@ pub async fn price_http(
         m => return Err(format!("method not allowed: {m}")),
     }
     .header("Accept", "application/json");
+    // A trade call the player is waiting on gives up on a stuck connection
+    // sooner (the widget retries it once) instead of sitting there for 20s.
+    let req = if interactive.unwrap_or(false) && kind.is_some() {
+        req.timeout(INTERACTIVE_TIMEOUT)
+    } else {
+        req
+    };
 
     let resp = req.send().await.map_err(|e| e.to_string())?;
     let header = |name: &str| {
@@ -154,9 +211,12 @@ pub async fn price_http(
             .and_then(|v| v.to_str().ok())
             .map(str::to_string)
     };
+    let status = resp.status().as_u16();
+    if let Some(kind) = kind {
+        limiter().update(kind, Instant::now(), &header, status);
+    }
     let retry_after = header("retry-after");
     let rate_limit_ip_state = header("x-rate-limit-ip-state");
-    let status = resp.status().as_u16();
     let body = resp.text().await.map_err(|e| e.to_string())?;
     Ok(PriceHttpResponse { status, retry_after, rate_limit_ip_state, body })
 }

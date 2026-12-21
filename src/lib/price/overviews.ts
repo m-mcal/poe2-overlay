@@ -55,27 +55,30 @@ export const uniqueVariants: Record<string, OverviewPrice[]> = {};
 export const currencyById: Record<string, OverviewPrice> = {};
 /** Exalted and chaos per divine, from poe.ninja. */
 export const coreRates = { exalted: 0, chaos: 0 };
-let fetchedAt = 0;
-let fetchedLeague = '';
-let inflight: Promise<void> | null = null;
+
+/**
+ * Currency (exchange) lists and unique lists load and refresh separately: a
+ * currency price check only needs the small exchange lists, and shouldn't
+ * wait for the big unique lists to download.
+ */
+interface Part { fetchedAt: number; league: string; inflight: Promise<void> | null }
+const exchangePart: Part = { fetchedAt: 0, league: '', inflight: null };
+const uniquePart: Part = { fetchedAt: 0, league: '', inflight: null };
 
 async function safe<T>(p: Promise<T>): Promise<T | null> {
   try { return await p; } catch (e) { error(String(e)); return null; }
 }
 
-async function refresh(lg: string) {
-  const base = 'https://poe.ninja/poe2/api/economy';
+const BASE = 'https://poe.ninja/poe2/api/economy';
+
+async function refreshExchange(lg: string) {
   const q = encodeURIComponent(lg);
-  const [exchanges, uniques] = await Promise.all([
-    Promise.all(EXCHANGE_CATEGORIES.map((c) =>
-      safe(getJson<CurrencyResponse>(`${base}/exchange/current/overview?league=${q}&type=${c}`)))),
-    Promise.all(UNIQUE_CATEGORIES.map((c) =>
-      safe(getJson<UniqueResponse>(`${base}/stash/current/item/overview?league=${q}&type=${c}`)))),
-  ]);
+  const exchanges = await Promise.all(EXCHANGE_CATEGORIES.map((c) =>
+    safe(getJson<CurrencyResponse>(`${BASE}/exchange/current/overview?league=${q}&type=${c}`))));
+  if (!exchanges.some((d) => d?.lines?.length)) throw new Error('poe.ninja exchange lists did not load');
 
   const next: Record<string, OverviewPrice> = {};
   const nextById: Record<string, OverviewPrice> = {};
-  const nextVariants: Record<string, OverviewPrice[]> = {};
   let rates = { exalted: 0, chaos: 0 };
   for (const data of exchanges) {
     if (!data?.lines?.length) continue;
@@ -97,6 +100,25 @@ async function refresh(lg: string) {
       nextById[it.id] = o;
     }
   }
+  // Drop the previous exchange entries (uniques stay), then add the new ones.
+  for (const o of Object.values(currencyById)) if (overviews[o.name] === o) delete overviews[o.name];
+  for (const [name, o] of Object.entries(next)) {
+    // A unique with the same name as a currency line is unlikely; currency wins.
+    overviews[name] = o;
+  }
+  for (const k of Object.keys(currencyById)) delete currencyById[k];
+  Object.assign(currencyById, nextById);
+  if (rates.exalted) Object.assign(coreRates, rates);
+}
+
+async function refreshUniques(lg: string) {
+  const q = encodeURIComponent(lg);
+  const uniques = await Promise.all(UNIQUE_CATEGORIES.map((c) =>
+    safe(getJson<UniqueResponse>(`${BASE}/stash/current/item/overview?league=${q}&type=${c}`))));
+  if (!uniques.some((d) => d?.lines?.length)) throw new Error('poe.ninja unique lists did not load');
+
+  const next: Record<string, OverviewPrice> = {};
+  const nextVariants: Record<string, OverviewPrice[]> = {};
   for (const data of uniques) {
     if (!data?.lines?.length) continue;
     const ex = data.core.rates['exalted'] ?? 0;
@@ -118,26 +140,43 @@ async function refresh(lg: string) {
       if (!prev || (o.listingCount ?? 0) > (prev.listingCount ?? 0)) next[it.name] = o;
     }
   }
-  for (const k of Object.keys(overviews)) delete overviews[k];
-  Object.assign(overviews, next);
-  for (const k of Object.keys(currencyById)) delete currencyById[k];
-  Object.assign(currencyById, nextById);
+  for (const vs of Object.values(uniqueVariants)) {
+    for (const o of vs) if (overviews[o.name] === o) delete overviews[o.name];
+  }
+  // Currency lines keep their names; uniques fill in the rest.
+  for (const [name, o] of Object.entries(next)) if (!overviews[name] || !currencyById[overviews[name].id]) overviews[name] = o;
   for (const k of Object.keys(uniqueVariants)) delete uniqueVariants[k];
   Object.assign(uniqueVariants, nextVariants);
-  if (rates.exalted) Object.assign(coreRates, rates);
-  fetchedAt = Date.now();
-  fetchedLeague = lg;
+}
+
+function check(part: Part, refresh: (lg: string) => Promise<void>, what: string): Promise<void> {
+  const lg = league();
+  if (!lg) return Promise.resolve();
+  if (lg === part.league && Date.now() - part.fetchedAt < STALE_MS) return Promise.resolve();
+  part.inflight ??= refresh(lg)
+    .then(() => { part.fetchedAt = Date.now(); part.league = lg; })
+    // A failed load is retried on the next check instead of waiting 2h.
+    .catch((e) => error(`${what}: ${e}`))
+    .finally(() => { part.inflight = null; });
+  return part.inflight;
+}
+
+/** poe.ninja currency-like prices (and the ex/chaos per divine rates) only. */
+export function checkExchange(): Promise<void> {
+  return check(exchangePart, refreshExchange, 'poe.ninja exchange');
+}
+
+/** poe.ninja unique prices only. */
+export function checkUniques(): Promise<void> {
+  return check(uniquePart, refreshUniques, 'poe.ninja uniques');
 }
 
 /** Refresh poe.ninja data if older than 2h or for another league. */
 export async function checkOverviews(): Promise<void> {
-  const lg = league();
-  if (!lg) return;
-  if (lg === fetchedLeague && Date.now() - fetchedAt < STALE_MS) return;
-  inflight ??= refresh(lg).catch((e) => error(`overviews: ${e}`)).finally(() => { inflight = null; });
-  await inflight;
+  await Promise.all([checkExchange(), checkUniques()]);
 }
 
 export function overviewsAge(): number {
-  return fetchedAt ? Date.now() - fetchedAt : 0;
+  const t = Math.min(exchangePart.fetchedAt || Infinity, uniquePart.fetchedAt || Infinity);
+  return Number.isFinite(t) ? Date.now() - t : 0;
 }

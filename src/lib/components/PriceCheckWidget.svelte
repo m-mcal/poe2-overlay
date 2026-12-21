@@ -12,8 +12,8 @@
   import { createQuery } from '#lib/price/createQuery.js';
   import { loadMods } from '#lib/price/mods.js';
   import { fetchLeagues, league, loadLeague, setLeague, type LeagueInfo } from '#lib/price/league.js';
-  import { priceCheck, tradeUrl, withDivines } from '#lib/price/priceChecker.js';
-  import { checkOverviews } from '#lib/price/overviews.js';
+  import { priceCheck, tradeUrl, withDivines, type PriceCheckResult } from '#lib/price/priceChecker.js';
+  import { checkExchange, checkOverviews } from '#lib/price/overviews.js';
   import { checkScout, scoutEstimate, type ScoutEstimate } from '#lib/price/scout.js';
   import {
     applySearchDefaults, displayAmount, groupListings, isExchangeItem, likelyPriceFixed, ninjaEstimate,
@@ -65,21 +65,19 @@
       const rarity = parsed.TypeFilters.filters.rarity?.value;
       if (rarity === 'Unique' || rarity === 'Rare') {
         const overviewsReady = checkOverviews();
-        await search();
+        await search({ cached: true });
         await overviewsReady;
         if (item !== parsed) return;
         ninja = ninjaEstimate(parsed);
         if (prices.length) prices = withDivines(prices);
         return;
       }
+      // Everything else only needs poe.ninja's small currency/exchange lists
+      // (not the big unique lists) to know whether it is a currency-like item.
       status = 'Loading poe.ninja prices…';
-      await checkOverviews();
+      await checkExchange();
       if (item !== parsed) return;
       ninja = ninjaEstimate(parsed);
-      // Currency/fragments etc: poe.ninja's exchange price is the answer.
-      // Other gear also gets a live trade search.
-      // Currency never goes to a trade search when a price site has it: if
-      // poe.ninja has no line (or didn't load), wait for poe2scout instead.
       const currencyLike = rarity === 'Currency' || isExchangeItem(parsed);
       if (currencyLike && !ninja) {
         status = 'Loading poe2scout prices…';
@@ -95,7 +93,7 @@
         status = '';
         return;
       }
-      await search();
+      await search({ cached: true });
     } catch (e) {
       status = `Couldn't read that item: ${e}`;
     }
@@ -126,8 +124,33 @@
     }, 250);
   }
 
-  async function search() {
-    if (!item || busy) return;
+  /**
+   * Recent searches by query, like EE2's trade cache: pressing Alt+D on the
+   * same item again (or on an identical copy) shows the listings at once
+   * without spending the trade site's rate limit. The Search button always
+   * searches fresh.
+   */
+  const CACHE_MS = 90 * 1000;
+  const cache = new Map<string, { at: number; result: PriceCheckResult }>();
+  /** Bumped by every search; an older search's answer is dropped. */
+  let searchSeq = 0;
+
+  function showResult(r: PriceCheckResult) {
+    prices = r.prices;
+    searched = true;
+    searchId = r.searchId ?? null;
+    total = r.total ?? null;
+    status = r.prices.length ? '' : 'No listings match. Untick some mods and search again.';
+  }
+
+  async function search(opts: { cached?: boolean } = {}) {
+    if (!item) return;
+    // A new item (or a retry) replaces whatever search was still running,
+    // instead of being ignored while the old one finishes.
+    const seq = ++searchSeq;
+    const current = () => seq === searchSeq;
+    clearInterval(waitTimer);
+    waitMs = 0;
     busy = true;
     prices = [];
     searchId = null;
@@ -136,23 +159,35 @@
     status = 'Searching…';
     try {
       const query = JSON.stringify(createQuery($state.snapshot(item) as Item));
-      const r = await priceCheck(query);
+      const key = `${currentLeague}\n${query}`;
+      const hit = cache.get(key);
+      if (opts.cached && hit && Date.now() - hit.at < CACHE_MS) {
+        showResult({ ...hit.result, prices: withDivines(hit.result.prices) });
+        return;
+      }
+      const r = await priceCheck(query, {
+        interactive: true,
+        onFirstPage: (first) => { if (current()) showResult(first); },
+      });
+      if (!current()) return;
       if (r.timeout) {
+        if (prices.length) return;
         status = 'Trade site rate limit, retrying shortly…';
         startWait(r.timeout);
         return;
       }
-      prices = r.prices;
-      searched = true;
-      searchId = r.searchId ?? null;
-      total = r.total ?? null;
-      status = r.prices.length ? '' : 'No listings match. Untick some mods and search again.';
+      cache.set(key, { at: Date.now(), result: r });
+      for (const [k, v] of cache) if (Date.now() - v.at >= CACHE_MS) cache.delete(k);
+      showResult(r);
     } catch (e) {
+      if (!current()) return;
+      // Keep the first page if only the second one failed.
+      if (prices.length) return;
       status = e instanceof TradeServerError
         ? `${e.message} Try again in a minute.`
         : `Search failed: ${e instanceof Error ? e.message : e}`;
     } finally {
-      busy = false;
+      if (current()) busy = false;
     }
   }
 
@@ -206,6 +241,9 @@
     // Download poe.ninja prices as soon as the widget opens, so they are
     // usually ready before the first search comes back.
     void initLeague().then(() => Promise.all([checkOverviews(), checkScout()]));
+    // The window stays loaded (hidden) between checks, so keep the price
+    // lists fresh in the background instead of downloading on a check.
+    const refreshTimer = setInterval(() => void Promise.all([checkOverviews(), checkScout()]), 20 * 60 * 1000);
     // Hide when focus leaves the widget (e.g. clicking back into the game).
     // Hidden, not closed, so the next Alt+D shows it again straight away.
     (async () => {
@@ -217,6 +255,9 @@
       else unlistenFocus = handle;
     })();
     (async () => {
+      // The main window opens this widget hidden at startup so Alt+D shows
+      // it instantly; don't re-run the last item's search while it's hidden.
+      if (!(await getCurrentWindow().isVisible())) return;
       const saved = await persistGet(ITEM_KEY);
       if (!cancelled && saved && !lastText) await handleText(saved);
     })();
@@ -233,6 +274,7 @@
       unlisten?.();
       unlistenFocus?.();
       clearInterval(waitTimer);
+      clearInterval(refreshTimer);
     };
   });
 </script>
@@ -259,7 +301,7 @@
       {/each}
     </select>
     {#if item}
-      <button class="btn" onclick={search} disabled={busy || waitMs > 0}>Search</button>
+      <button class="btn" onclick={() => search()} disabled={busy || waitMs > 0}>Search</button>
       {#if searchId}
         <button class="btn" onclick={() => openUrl(tradeUrl(searchId!))}>Trade ↗</button>
       {/if}

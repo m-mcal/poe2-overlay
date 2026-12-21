@@ -82,6 +82,7 @@ use voice::{
 mod chat;
 mod hideout_button;
 mod price;
+mod trade_limit;
 mod remnant;
 mod trial_icons;
 mod poe_account;
@@ -2231,6 +2232,7 @@ async fn create_widget_window(
     y: Option<i32>,
     width: Option<f64>,
     height: Option<f64>,
+    visible: Option<bool>,
 ) -> Result<(), String> {
     if app.get_webview_window(&label).is_some() {
         return Ok(());
@@ -2258,6 +2260,9 @@ async fn create_widget_window(
         .shadow(false)
         .skip_taskbar(true)
         .center()
+        // Hidden = preloaded (the price check), so the first hotkey press
+        // doesn't wait for a webview to start.
+        .visible(visible.unwrap_or(true))
         .build()
         .map_err(|e| e.to_string())?;
 
