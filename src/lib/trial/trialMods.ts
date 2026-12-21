@@ -157,6 +157,10 @@ export function matchTrialLines(lines: OcrLine[], traits: BuildTraits): TrialRow
     const r = ratingFor(mod, traits);
     rows.push({ name: mod.name, tier: r.tier, note: mod.note, why: r.why, x: l.x, y: l.y, w: l.w, h: l.h });
   }
+  return sortRows(rows);
+}
+
+export function sortRows(rows: TrialRow[]): TrialRow[] {
   return rows.sort((a, b) => TIER_ORDER.indexOf(a.tier) - TIER_ORDER.indexOf(b.tier));
 }
 
@@ -166,6 +170,9 @@ export const TRIAL_EVENT = 'trial-picks';
 
 export interface TrialPayload {
   at: number;
+  /** Modifier names on screen right now (e.g. the hovered icon's tooltip). */
   rows: TrialRow[];
+  /** Every modifier read since the round panel opened, best first. */
+  seen?: TrialRow[];
   notice?: string;
 }

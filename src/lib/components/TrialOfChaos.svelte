@@ -25,8 +25,8 @@
     <input class="search" placeholder="Find a modifier" bind:value={filter} />
   </div>
   <p class="intro">
-    When the Trial of Chaos offers its modifiers, chips pop up beside each one and the best pick shows at the top of
-    the screen. Alt+B turns that on and off.
+    In the Trial of Chaos, hover each modifier icon on the round panel: its rating pops up beside the tooltip, and a
+    box on the left ranks every one you've hovered this round. Alt+B turns that on and off.
     {#if traits.es}Your build runs on Energy Shield, so Damaged Defences is moved to never take.{/if}
   </p>
 

@@ -16,8 +16,8 @@
   let dpr = $state(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const best = $derived(data?.rows[0]);
-  const worst = $derived(data?.rows.filter((r) => r.tier === 'D' || r.tier === 'F') ?? []);
+  const list = $derived(data?.seen ?? data?.rows ?? []);
+  const best = $derived(list[0]);
 
   function apply(p: TrialPayload) {
     data = p;
@@ -49,9 +49,15 @@
   });
 
   const px = (v: number) => `${v / dpr}px`;
-  // Chip just above the modifier name, centred on it.
+  // Chip to the right of the modifier name (the hovered icon's tooltip), or
+  // to its left near the screen edge.
   function chipStyle(r: TrialPayload['rows'][number]) {
-    return `left:${px(r.x + r.w / 2)};top:${px(r.y)}`;
+    const right = r.x + r.w + 10 * dpr;
+    const nearEdge = right > window.innerWidth * dpr - 140 * dpr;
+    const pos = nearEdge
+      ? `right:${px(window.innerWidth * dpr - r.x + 10 * dpr)}`
+      : `left:${px(right)}`;
+    return `${pos};top:${px(r.y + r.h / 2)}`;
   }
   const cls = (t: TrialTier) => (t === 'S' || t === 'A' ? 'take' : t === 'B' ? 'ok' : t === 'C' ? 'maybe' : 'avoid');
 </script>
@@ -59,26 +65,28 @@
 <div class="trial app-shell">
   {#if data}
     {#each data.rows as r (r.name)}
-      <div class="chip {cls(r.tier)}" class:best={r === best} style={chipStyle(r)} title={r.note}>
+      <div class="chip {cls(r.tier)}" class:best={r.name === best?.name} style={chipStyle(r)}>
         <b>{r.tier}</b>
-        <span>{r === best && (r.tier === 'S' || r.tier === 'A') ? 'Best pick' : TIER_VERDICT[r.tier]}</span>
+        <span>{TIER_VERDICT[r.tier]}</span>
       </div>
     {/each}
 
     <div class="summary">
       {#if data.notice}
         <div class="notice">{data.notice}</div>
-      {:else if best}
+      {:else}
         <div class="title">Trial of Chaos</div>
-        <div class="row take-line">
-          <span>Take</span><b>{best.name}</b>
-        </div>
-        <div class="why">{best.note}</div>
-        {#if worst.length}
-          <div class="row avoid-line">
-            <span>Avoid</span><b>{worst.map((w) => w.name).join(', ')}</b>
-          </div>
-          {#each worst.filter((w) => w.why) as w (w.name)}<div class="why">{w.why}</div>{/each}
+        {#if !list.length}
+          <div class="why first">Hover each modifier icon and its rating shows here.</div>
+        {:else}
+          {#each list as r (r.name)}
+            <div class="row {cls(r.tier)}-line" class:top={r.name === best?.name}>
+              <span><b class="tier {cls(r.tier)}">{r.tier}</b>{TIER_VERDICT[r.tier]}</span>
+              <em>{r.name}</em>
+            </div>
+            <div class="why">{r.why ?? r.note}</div>
+          {/each}
+          {#if list.length < 3}<div class="why first">Hover the other icons to compare.</div>{/if}
         {/if}
         <div class="hint">ConquestCapped 1.0 tier list · Alt+B turns these on/off</div>
       {/if}
@@ -98,7 +106,7 @@
   }
   .chip {
     position: absolute;
-    transform: translate(-50%, -115%);
+    transform: translateY(-50%);
     display: flex;
     align-items: center;
     gap: 5px;
@@ -143,11 +151,9 @@
   }
   .summary {
     position: absolute;
-    top: 12px;
-    left: 50%;
-    transform: translateX(-50%);
-    min-width: 260px;
-    max-width: 460px;
+    top: 30%;
+    left: 16px;
+    width: 300px;
     padding: 8px 12px;
     border-radius: 6px;
     background: rgba(12, 10, 8, 0.9);
@@ -165,25 +171,42 @@
     display: flex;
     gap: 8px;
     align-items: baseline;
+    margin-top: 5px;
   }
   .row span {
-    width: 40px;
+    width: 62px;
     flex: none;
     font-size: 11px;
+    display: flex;
+    gap: 4px;
+    align-items: center;
   }
-  .take-line span {
-    color: #5fd18a;
+  .row em {
+    font-style: normal;
+    font-weight: 600;
   }
-  .avoid-line {
-    margin-top: 4px;
+  .row.top em {
+    color: #d8ffe4;
   }
-  .avoid-line span {
-    color: #e0665a;
+  .tier {
+    display: inline-grid;
+    place-items: center;
+    width: 15px;
+    height: 15px;
+    border-radius: 3px;
+    font-size: 10px;
   }
+  .take-line span { color: #5fd18a; }
+  .maybe-line span { color: #e0b84a; }
+  .avoid-line span { color: #e0665a; }
   .why {
     color: #a0aec0;
     font-size: 10px;
-    margin-left: 48px;
+    margin-left: 70px;
+  }
+  .why.first {
+    margin: 2px 0 0;
+    font-size: 11px;
   }
   .hint {
     color: #a0aec0;
