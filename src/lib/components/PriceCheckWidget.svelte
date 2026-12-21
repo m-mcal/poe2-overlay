@@ -14,6 +14,7 @@
   import { fetchLeagues, league, loadLeague, setLeague, type LeagueInfo } from '#lib/price/league.js';
   import { priceCheck, tradeUrl, withDivines } from '#lib/price/priceChecker.js';
   import { checkOverviews } from '#lib/price/overviews.js';
+  import { checkScout, scoutEstimate, type ScoutEstimate } from '#lib/price/scout.js';
   import {
     applySearchDefaults, displayAmount, groupListings, isExchangeItem, likelyPriceFixed, ninjaEstimate,
     suggestedPrice, autoCurrency, applyDps, type GroupedListing, type Listing, type NinjaEstimate,
@@ -26,6 +27,7 @@
   let item = $state<Item | null>(null);
   let prices = $state<Listing[]>([]);
   let ninja = $state<NinjaEstimate | null>(null);
+  let scout = $state<ScoutEstimate | null>(null);
   let searched = $state(false);
   let searchId = $state<string | null>(null);
   let total = $state<number | null>(null);
@@ -47,11 +49,16 @@
         status = "Couldn't read that item.";
         item = null;
         ninja = null;
+        scout = null;
         prices = [];
         return;
       }
       item = parsed;
       ninja = null;
+      scout = null;
+      // poe2scout is shown beside poe.ninja; it loads on its own and never
+      // holds up the poe.ninja price or the trade search.
+      void checkScout().then(() => { if (item === parsed) scout = scoutEstimate(parsed); });
       // Uniques and rares always get a live trade search, so start it right
       // away instead of waiting for all of poe.ninja's price lists to download
       // first (the unique lists are big and used to hold the search up).
@@ -189,7 +196,7 @@
     let unlistenFocus: (() => void) | undefined;
     // Download poe.ninja prices as soon as the widget opens, so they are
     // usually ready before the first search comes back.
-    void initLeague().then(() => checkOverviews());
+    void initLeague().then(() => Promise.all([checkOverviews(), checkScout()]));
     // Hide when focus leaves the widget (e.g. clicking back into the game).
     // Hidden, not closed, so the next Alt+D shows it again straight away.
     (async () => {
@@ -264,6 +271,19 @@
       {/if}
       {#if ninja.variant}
         <span class="dim" title="poe.ninja has no line for this exact base">({ninja.variant})</span>
+      {/if}
+    </div>
+  {/if}
+
+  {#if scout}
+    <div class="estimate" title="poe2scout.com price">
+      <span class="est-label">poe2scout</span>
+      <span class="est-price"><span class="amount">{displayAmount(scout.price.amount)}</span> <span class="currency cur-{scout.price.currency}">{curLabel(scout.price.currency)}</span></span>
+      {#if scout.stack}
+        <span class="dim">stack {fmt(scout.stack)}</span>
+      {/if}
+      {#if scout.variant}
+        <span class="dim" title="poe2scout has no line for this exact base">({scout.variant})</span>
       {/if}
     </div>
   {/if}
@@ -529,6 +549,12 @@
   .est-label, .dim {
     color: #718096;
     font-size: 10px;
+  }
+  .est-label {
+    min-width: 50px;
+  }
+  .estimate + .estimate {
+    margin-top: -4px;
   }
   .est-price {
     font-size: 14px;

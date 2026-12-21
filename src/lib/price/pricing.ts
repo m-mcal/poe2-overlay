@@ -25,8 +25,7 @@ export const exPerDiv = () => coreRates.exalted || overviews['Divine Orb']?.pric
  * EE2's autoCurrency: a value in divines shown in exalted until it is worth
  * ~0.94 divine, then in divine (snapping 0.94–1.06 to exactly 1).
  */
-export function autoCurrency(divines: number): Money {
-  const rate = exPerDiv();
+export function autoCurrency(divines: number, rate = exPerDiv()): Money {
   if (!rate) return { amount: divines, currency: 'divine' };
   const ex = divines * rate;
   if (ex > rate * 0.94) {

@@ -4,7 +4,7 @@
 //!   returns the copied item text, restoring the previous clipboard. One key
 //!   press from the user = one copy, which is what GGG's tool rules allow.
 //! * `price_http` makes GET/POST requests for the price widget, limited to the
-//!   official trade API and poe.ninja, so the webview avoids CORS.
+//!   official trade API, poe.ninja and poe2scout, so the webview avoids CORS.
 
 use enigo::{Direction, Enigo, Key, Keyboard, Settings};
 use std::sync::{Mutex, OnceLock};
@@ -124,6 +124,7 @@ fn client() -> Result<&'static reqwest::Client, String> {
 const ALLOWED_PREFIXES: &[&str] = &[
     "https://www.pathofexile.com/api/trade2/",
     "https://poe.ninja/poe2/api/",
+    "https://api.poe2scout.com/poe2/",
 ];
 
 #[tauri::command]
