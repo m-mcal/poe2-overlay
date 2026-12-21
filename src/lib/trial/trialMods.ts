@@ -72,6 +72,7 @@ export const TRIAL_MODS: TrialMod[] = [
   { name: 'Volatile Fiends', tier: 'F', note: 'Pack deaths are common.' },
   { name: 'Petrification Statues', tier: 'F', note: 'Being petrified among monsters is usually fatal.' },
   { name: 'Occasional Impotence', tier: 'F', note: 'You periodically lose your damage, worst in boss rooms.' },
+  { name: 'Wager of Mystery', tier: 'F', note: 'Never take (your call, 21 Dec).' },
   { name: 'Blood Mist', tier: 'F', note: 'Monsters are immune inside it; every room gets slow.' },
 ];
 
