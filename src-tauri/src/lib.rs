@@ -80,6 +80,7 @@ use voice::{
 };
 
 mod chat;
+mod hideout_button;
 mod price;
 mod remnant;
 mod trial_icons;
@@ -2519,6 +2520,9 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             chat::chat_send,
+            hideout_button::hideout_button_config,
+            hideout_button::hideout_button_drag_start,
+            hideout_button::hideout_button_press,
             price::price_copy_item,
             price::price_http,
             remnant::remnant_scan,

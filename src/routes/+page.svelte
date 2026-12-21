@@ -13,7 +13,7 @@
   import BuildGuide from '#lib/components/BuildGuide.svelte';
   import WealthTracker from '#lib/components/WealthTracker.svelte';
   import ChatCommandBar from '#lib/components/ChatCommandBar.svelte';
-  import { chatButtons, loadChatButtons, setChatButtonsEnabled } from '#lib/chatCommands.svelte.js';
+  import { chatButtons, hideoutButton, loadChatButtons, loadHideoutButton, resetHideoutButtonSpot, setChatButtonsEnabled, setHideoutButtonEnabled } from '#lib/chatCommands.svelte.js';
   import GearTracker from '#lib/components/GearTracker.svelte';
   import SellingTracker from '#lib/components/SellingTracker.svelte';
   import { entryVerdict, selling, startSelling } from '#lib/selling.svelte.js';
@@ -1176,6 +1176,7 @@
     // the browser's first paint of this tree, so no default-theme flash).
     loadTheme();
     void loadChatButtons();
+    void loadHideoutButton();
     loadUiScale();
 
     hotkeyBindings = loadHotkeyBindings();
@@ -2576,6 +2577,21 @@
                 <span>Show chat command buttons (/hideout) in the footer</span>
               </label>
               <p class="field-help">Each click sends one command to the game chat.</p>
+              <label class="cfg-check">
+                <input
+                  type="checkbox"
+                  class="ec-checkbox cfg-checkbox"
+                  checked={hideoutButton.enabled}
+                  onchange={(e) => setHideoutButtonEnabled((e.currentTarget as HTMLInputElement).checked)}
+                />
+                <span>Show a Hideout button in game, above the life globe</span>
+              </label>
+              <p class="field-help">
+                Only shows while the game is in front. Drag it to move it.
+                {#if hideoutButton.moved}
+                  <button type="button" class="link-btn" onclick={resetHideoutButtonSpot}>Put it back above the life globe</button>
+                {/if}
+              </p>
 
               <div class="ct-opacity-section">
                 <div class="settings-section-title" style="margin-top:4px">{m.settings_font_size_title()}</div>
@@ -4160,6 +4176,15 @@
     font-size: 9px;
     color: color-mix(in srgb, var(--c-muted) 86%, #fff 14%);
     line-height: 1.45;
+  }
+  .link-btn {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--c-accent);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
   }
 
 .settings-actions {
