@@ -43,6 +43,10 @@ pub struct RemnantScan {
     /// How the picture was taken ("window" or "screen") and how long it all took.
     pub capture: String,
     pub ms: u64,
+    /// Trial of Chaos round panel only: the offered modifier icons.
+    pub icons: Vec<crate::trial_icons::IconSlot>,
+    /// Mouse position relative to the client area, physical pixels.
+    pub cursor: Option<(i32, i32)>,
 }
 
 #[tauri::command(async)]
@@ -276,7 +280,7 @@ mod win {
     };
     use windows::Win32::Storage::Xps::{PrintWindow, PRINT_WINDOW_FLAGS};
     use windows::Win32::System::WinRT::{RoInitialize, RO_INIT_MULTITHREADED};
-    use windows::Win32::UI::WindowsAndMessaging::{GetClientRect, GetForegroundWindow};
+    use windows::Win32::UI::WindowsAndMessaging::{GetClientRect, GetCursorPos, GetForegroundWindow};
 
     /// PW_CLIENTONLY | PW_RENDERFULLCONTENT (the latter captures DirectX content).
     const PW_FLAGS: PRINT_WINDOW_FLAGS = PRINT_WINDOW_FLAGS(0x1 | 0x2);
@@ -319,7 +323,15 @@ mod win {
         };
         let scale = auto_scale(&frame);
         let lines = if full && scale > 1 { recognize(&frame, scale)? } else { quick };
-        Ok(Some((panel, finish(origin, &frame, lines, capture, started))))
+        let mut scan = finish(origin, &frame, lines, capture, started);
+        if panel == Panel::Trial {
+            scan.icons = crate::trial_icons::icon_slots(&scan.lines, &frame.pixels, frame.width, frame.height);
+            let mut p = POINT::default();
+            if unsafe { GetCursorPos(&mut p) }.is_ok() {
+                scan.cursor = Some((p.x - origin.x, p.y - origin.y));
+            }
+        }
+        Ok(Some((panel, scan)))
     }
 
     /// Text that only shows while a Remnant's reward list is open.
@@ -397,6 +409,8 @@ mod win {
             lines,
             capture: capture.into(),
             ms: started.elapsed().as_millis() as u64,
+            icons: Vec::new(),
+            cursor: None,
         }
     }
 

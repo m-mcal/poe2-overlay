@@ -64,6 +64,15 @@
 
 <div class="trial app-shell">
   {#if data}
+    {#each data.slots ?? [] as sl, i (i)}
+      <div
+        class="chip slot {sl.tier ? cls(sl.tier) : 'unknown'}"
+        class:best={!!sl.name && sl.name === best?.name}
+        style="left:{px(sl.x)};top:{px(sl.y + sl.r * 1.4)}"
+      >
+        {#if sl.tier}<b>{sl.tier}</b><span>{TIER_VERDICT[sl.tier]}</span>{:else}<span>Hover me</span>{/if}
+      </div>
+    {/each}
     {#each data.rows as r (r.name)}
       <div class="chip {cls(r.tier)}" class:best={r.name === best?.name} style={chipStyle(r)}>
         <b>{r.tier}</b>
@@ -77,7 +86,7 @@
       {:else}
         <div class="title">Trial of Chaos</div>
         {#if !list.length}
-          <div class="why first">Hover each modifier icon and its rating shows here.</div>
+          <div class="why first">Hover each modifier icon once. After that the overlay knows its picture and rates it by itself.</div>
         {:else}
           {#each list as r (r.name)}
             <div class="row {cls(r.tier)}-line" class:top={r.name === best?.name}>
@@ -86,7 +95,7 @@
             </div>
             <div class="why">{r.why ?? r.note}</div>
           {/each}
-          {#if list.length < 3}<div class="why first">Hover the other icons to compare.</div>{/if}
+          {#if (data.slots ?? []).some((sl) => !sl.name)}<div class="why first">Hover the icons marked "Hover me" to learn them.</div>{/if}
         {/if}
         <div class="hint">ConquestCapped 1.0 tier list · Alt+B turns these on/off</div>
       {/if}
@@ -127,6 +136,15 @@
     background: rgba(0, 0, 0, 0.35);
     font-size: 11px;
   }
+  .chip.slot {
+    transform: translateX(-50%);
+  }
+  .unknown {
+    background: rgba(12, 10, 8, 0.85);
+    border-color: rgba(160, 174, 192, 0.6);
+    color: #cbd5e0;
+    padding: 2px 8px;
+  }
   .take {
     background: rgba(20, 60, 36, 0.92);
     border-color: #5fd18a;
@@ -151,9 +169,10 @@
   }
   .summary {
     position: absolute;
-    top: 30%;
-    left: 16px;
-    width: 300px;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 340px;
     padding: 8px 12px;
     border-radius: 6px;
     background: rgba(12, 10, 8, 0.9);
