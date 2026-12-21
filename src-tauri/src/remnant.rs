@@ -61,9 +61,29 @@ pub fn remnant_scan(app: AppHandle) -> Result<RemnantScan, String> {
     }
 }
 
-static WATCH_ON: AtomicBool = AtomicBool::new(false);
+static REMNANT_ON: AtomicBool = AtomicBool::new(false);
+static TRIAL_ON: AtomicBool = AtomicBool::new(false);
 static WATCH_STARTED: AtomicBool = AtomicBool::new(false);
 const WATCH_TICK: Duration = Duration::from_millis(1200);
+
+/// Which game panel the watcher found.
+#[cfg_attr(not(windows), allow(dead_code))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Panel {
+    /// A Verisium Remnant's reward list.
+    Remnant,
+    /// The Trial of Chaos modifier choice (two or more modifier names on screen).
+    Trial,
+}
+
+impl Panel {
+    fn event(self) -> &'static str {
+        match self {
+            Panel::Remnant => "remnant-panel",
+            Panel::Trial => "trial-panel",
+        }
+    }
+}
 
 #[derive(Clone, Serialize)]
 struct PanelEvent {
@@ -71,11 +91,8 @@ struct PanelEvent {
     scan: Option<RemnantScan>,
 }
 
-/// Turn the automatic Remnant watcher on or off.
-#[tauri::command]
-pub fn remnant_watch_set(app: AppHandle, enabled: bool) {
-    WATCH_ON.store(enabled, Ordering::SeqCst);
-    if enabled && !WATCH_STARTED.swap(true, Ordering::SeqCst) {
+fn ensure_watcher(app: AppHandle) {
+    if !WATCH_STARTED.swap(true, Ordering::SeqCst) {
         std::thread::Builder::new()
             .name("remnant-watch".into())
             .spawn(move || watch_loop(app))
@@ -83,64 +100,97 @@ pub fn remnant_watch_set(app: AppHandle, enabled: bool) {
     }
 }
 
+/// Turn the automatic Remnant watcher on or off.
+#[tauri::command]
+pub fn remnant_watch_set(app: AppHandle, enabled: bool) {
+    REMNANT_ON.store(enabled, Ordering::SeqCst);
+    if enabled {
+        ensure_watcher(app);
+    }
+}
+
+/// Turn the Trial of Chaos modifier advice on or off (same screen reader).
+#[tauri::command]
+pub fn trial_watch_set(app: AppHandle, enabled: bool) {
+    TRIAL_ON.store(enabled, Ordering::SeqCst);
+    if enabled {
+        ensure_watcher(app);
+    }
+}
+
 fn watch_loop(app: AppHandle) {
-    let mut open = false;
+    let mut open: Option<Panel> = None;
     let mut misses = 0u32;
     let mut tick = 0u32;
     loop {
         std::thread::sleep(WATCH_TICK);
-        if !WATCH_ON.load(Ordering::SeqCst) {
-            if open {
-                open = false;
-                let _ = app.emit("remnant-panel", PanelEvent { open: false, scan: None });
+        let remnant_on = REMNANT_ON.load(Ordering::SeqCst);
+        let trial_on = TRIAL_ON.load(Ordering::SeqCst);
+        if let Some(p) = open {
+            let still_on = match p {
+                Panel::Remnant => remnant_on,
+                Panel::Trial => trial_on,
+            };
+            if !still_on {
+                open = None;
+                let _ = app.emit(p.event(), PanelEvent { open: false, scan: None });
             }
+        }
+        if !remnant_on && !trial_on {
             continue;
         }
-        // Full-detail read when the list first opens, then every other tick
+        // Full-detail read when a panel first opens, then every other tick
         // so scrolling the list is picked up.
         tick = tick.wrapping_add(1);
-        let full = !open || tick % 2 == 0;
+        let full = open.is_none() || tick % 2 == 0;
         #[cfg(windows)]
-        let found = win::poll(full).unwrap_or(None);
+        let found = win::poll(full, remnant_on, trial_on).unwrap_or(None);
         #[cfg(not(windows))]
-        let found: Option<RemnantScan> = {
+        let found: Option<(Panel, RemnantScan)> = {
             let _ = full;
             None
         };
         match found {
-            Some(scan) => {
+            Some((panel, scan)) => {
                 misses = 0;
-                let first = !open;
-                open = true;
+                if let Some(prev) = open.filter(|p| *p != panel) {
+                    let _ = app.emit(prev.event(), PanelEvent { open: false, scan: None });
+                }
+                let first = open != Some(panel);
+                open = Some(panel);
                 if first || full {
-                    let _ = app.emit("remnant-panel", PanelEvent { open: true, scan: Some(scan) });
+                    let _ = app.emit(panel.event(), PanelEvent { open: true, scan: Some(scan) });
                 }
             }
             None => {
                 misses += 1;
-                if open && misses >= 2 {
-                    open = false;
-                    let _ = app.emit("remnant-panel", PanelEvent { open: false, scan: None });
+                if let Some(p) = open {
+                    if misses >= 2 {
+                        open = None;
+                        let _ = app.emit(p.event(), PanelEvent { open: false, scan: None });
+                    }
                 }
             }
         }
     }
 }
 
-#[tauri::command]
-pub async fn remnant_overlay_show(
-    app: AppHandle,
+/// A transparent, click-through window laid exactly over the game.
+async fn show_layer(
+    app: &AppHandle,
+    label: &str,
+    url: &str,
+    title: &str,
     x: i32,
     y: i32,
     width: u32,
     height: u32,
 ) -> Result<(), String> {
-    let window = match app.get_webview_window(OVERLAY_LABEL) {
+    let window = match app.get_webview_window(label) {
         Some(w) => w,
         None => {
-            let url = tauri::WebviewUrl::App("widget?widget=remnant-prices".into());
-            let w = tauri::WebviewWindowBuilder::new(&app, OVERLAY_LABEL, url)
-                .title("Remnant prices")
+            let w = tauri::WebviewWindowBuilder::new(app, label, tauri::WebviewUrl::App(url.into()))
+                .title(title)
                 .decorations(false)
                 .transparent(true)
                 .always_on_top(true)
@@ -170,6 +220,31 @@ pub async fn remnant_overlay_show(
     Ok(())
 }
 
+pub const TRIAL_LABEL: &str = "widget-trial-picks";
+
+#[tauri::command]
+pub async fn trial_overlay_show(app: AppHandle, x: i32, y: i32, width: u32, height: u32) -> Result<(), String> {
+    show_layer(&app, TRIAL_LABEL, "widget?widget=trial-picks", "Trial of Chaos picks", x, y, width, height).await
+}
+
+#[tauri::command]
+pub fn trial_overlay_hide(app: AppHandle) {
+    if let Some(w) = app.get_webview_window(TRIAL_LABEL) {
+        let _ = w.hide();
+    }
+}
+
+#[tauri::command]
+pub async fn remnant_overlay_show(
+    app: AppHandle,
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+) -> Result<(), String> {
+    show_layer(&app, OVERLAY_LABEL, "widget?widget=remnant-prices", "Remnant prices", x, y, width, height).await
+}
+
 #[tauri::command]
 pub fn remnant_overlay_hide(app: AppHandle) {
     if let Some(w) = app.get_webview_window(OVERLAY_LABEL) {
@@ -186,7 +261,7 @@ pub fn remnant_overlay_visible(app: AppHandle) -> bool {
 
 #[cfg(windows)]
 mod win {
-    use super::{OcrLine, RemnantScan};
+    use super::{OcrLine, Panel, RemnantScan};
     use std::time::Instant;
     use windows::core::HSTRING;
     use windows::Globalization::Language;
@@ -224,8 +299,9 @@ mod win {
     }
 
     /// Watcher tick: `None` unless the game is in front and a Remnant's
-    /// reward list is on screen. `full` re-reads at the sharper scale.
-    pub fn poll(full: bool) -> Result<Option<RemnantScan>, String> {
+    /// reward list (or the Trial of Chaos choice) is on screen. `full`
+    /// re-reads at the sharper scale.
+    pub fn poll(full: bool, remnant: bool, trial: bool) -> Result<Option<(Panel, RemnantScan)>, String> {
         let started = Instant::now();
         let Some(info) = overlay_core::find_poe2_window() else { return Ok(None) };
         let hwnd = HWND(info.hwnd as *mut core::ffi::c_void);
@@ -234,12 +310,16 @@ mod win {
         }
         let (origin, frame, capture) = take(hwnd)?;
         let quick = recognize(&frame, 1)?;
-        if !quick.iter().any(|l| is_panel_marker(&l.text)) {
+        let panel = if remnant && quick.iter().any(|l| is_panel_marker(&l.text)) {
+            Panel::Remnant
+        } else if trial && trial_hits(&quick) >= 2 {
+            Panel::Trial
+        } else {
             return Ok(None);
-        }
+        };
         let scale = auto_scale(&frame);
         let lines = if full && scale > 1 { recognize(&frame, scale)? } else { quick };
-        Ok(Some(finish(origin, &frame, lines, capture, started)))
+        Ok(Some((panel, finish(origin, &frame, lines, capture, started))))
     }
 
     /// Text that only shows while a Remnant's reward list is open.
@@ -248,6 +328,32 @@ mod win {
         t.contains("runeshape") || t.contains("rune shape") || t.contains("shatter remnant")
             || t.contains("activate remnant")
     }
+
+    /// How many different Trial of Chaos modifier names are on screen.
+    fn trial_hits(lines: &[OcrLine]) -> usize {
+        let mut seen = [false; TRIAL_NAMES.len()];
+        for l in lines {
+            let t: String = l.text.chars().filter(|c| c.is_ascii_alphabetic()).collect::<String>().to_ascii_lowercase();
+            for (i, n) in TRIAL_NAMES.iter().enumerate() {
+                if t.contains(n) {
+                    seen[i] = true;
+                }
+            }
+        }
+        seen.iter().filter(|s| **s).count()
+    }
+
+    /// Modifier names, letters only (kept in step with src/lib/trial/trialMods.ts).
+    const TRIAL_NAMES: [&str; 33] = [
+        "lethalraremonsters", "shieldingmonsters", "prismaticmonsters", "unstoppablemonsters",
+        "bloodglobules", "pyramidbeams", "templetraps", "resistantmonsters", "lessenedreach",
+        "drought", "burningturrets", "shockingturrets", "stormcallerrunes", "hearttethers",
+        "entanglingmonsters", "chaoticmonsters", "toxicmonsters", "randomprojectiles",
+        "deadlymonsters", "timeparadox", "monsterspeed", "stalkingshade", "vaalomnitect",
+        "damageddefences", "reducedresistances", "escalatingdamagetaken", "enragedbosses",
+        "impendingdoom", "reducedrecovery", "volatilefiends", "petrificationstatues",
+        "occasionalimpotence", "bloodmist",
+    ];
 
     fn take(hwnd: HWND) -> Result<(POINT, Frame, &'static str), String> {
         let (origin, width, height) = client_area(hwnd)?;

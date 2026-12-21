@@ -23,6 +23,8 @@
   import Dashboard from '#lib/components/Dashboard.svelte';
   import { startWealthSync, wealth } from '#lib/wealth.svelte.js';
   import { startRemnantWatch, toggleRemnantPrices } from '#lib/price/remnantScan.js';
+  import { startTrialWatch, toggleTrialAdvice } from '#lib/trial/trialScan.svelte.js';
+  import TrialOfChaos from '#lib/components/TrialOfChaos.svelte';
   import PermanentRewards from '#lib/components/PermanentRewards.svelte';
   import StashRegex from '#lib/components/StashRegex.svelte';
   import PoE1Regex from '#lib/components/PoE1Regex.svelte';
@@ -232,6 +234,8 @@
   // acts like a normal window; a light in the title bar shows when it's found.
   // Campaign tab: zone notes or permanent rewards (they used to be two tabs).
   let campaignSub = $state<'zones' | 'rewards'>('zones');
+  // Maps tab: map runs or the Trial of Chaos modifier list.
+  let mapsSub = $state<'runs' | 'trial'>('runs');
   const offlineWindow = $derived(!overlayState.gameRunning && !overlayState.standalone);
   // The dashboard is the first thing you see (the window lives on a second screen).
   let mainView = $state<ViewId>('dashboard');
@@ -1123,6 +1127,7 @@
     if (actionId === 'priceCheck') return 'Price check hovered item';
     if (actionId === 'recordGear') return 'Record hovered equipped item (Gear tab)';
     if (actionId === 'remnantPrices') return 'Turn Verisium Remnant reward prices on/off';
+    if (actionId === 'trialAdvice') return 'Turn Trial of Chaos take/avoid chips on/off';
     return m.hotkey_toggle_settings();
   }
 
@@ -1140,6 +1145,8 @@
     startAccountWatch();
     // Verisium Remnant prices: watch for a Remnant's reward list (on by default).
     void startRemnantWatch();
+    // Trial of Chaos: rate the modifiers it offers (on by default).
+    void startTrialWatch();
 
     // Linux WebKitGTK can paint a blank first frame if the window is shown too
     // early. Ask Rust to reveal the window after first paint, with a timeout
@@ -1485,6 +1492,10 @@
     remnantPrices: () => {
       if (gameMode.current !== 'poe2') return;
       return toggleRemnantPrices();
+    },
+    trialAdvice: () => {
+      if (gameMode.current !== 'poe2') return;
+      return toggleTrialAdvice();
     },
     toggleActDecoder: () => {
       if (gameMode.current === 'poe1') void toggleWidget('act-decoder');
@@ -3097,7 +3108,19 @@
           {:else if mainView === 'selling'}
             <SellingTracker />
           {:else if mainView === 'maps'}
-            <MapsTracker />
+            <div class="camp-wrap">
+              <div class="camp-views">
+                <button class="camp-view" class:active={mapsSub === 'runs'} onclick={() => (mapsSub = 'runs')} type="button">Map runs</button>
+                <button class="camp-view" class:active={mapsSub === 'trial'} onclick={() => (mapsSub = 'trial')} type="button">Trial of Chaos</button>
+              </div>
+              <div class="camp-body">
+                {#if mapsSub === 'trial'}
+                  <TrialOfChaos />
+                {:else}
+                  <MapsTracker />
+                {/if}
+              </div>
+            </div>
           {:else if mainView === 'leveling'}
             <PoE1LevelingGuide />
           {:else if mainView === 'tree'}
