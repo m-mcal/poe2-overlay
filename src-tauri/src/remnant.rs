@@ -363,7 +363,7 @@ mod win {
     }
 
     /// Modifier names, letters only (kept in step with src/lib/trial/trialMods.ts).
-    const TRIAL_NAMES: [&str; 33] = [
+    const TRIAL_NAMES: [&str; 34] = [
         "lethalraremonsters", "shieldingmonsters", "prismaticmonsters", "unstoppablemonsters",
         "bloodglobules", "pyramidbeams", "templetraps", "resistantmonsters", "lessenedreach",
         "drought", "burningturrets", "shockingturrets", "stormcallerrunes", "hearttethers",
@@ -371,7 +371,7 @@ mod win {
         "deadlymonsters", "timeparadox", "monsterspeed", "stalkingshade", "vaalomnitect",
         "damageddefences", "reducedresistances", "escalatingdamagetaken", "enragedbosses",
         "impendingdoom", "reducedrecovery", "volatilefiends", "petrificationstatues",
-        "occasionalimpotence", "bloodmist",
+        "occasionalimpotence", "bloodmist", "wagerofmystery",
     ];
 
     fn take(hwnd: HWND) -> Result<(POINT, Frame, &'static str), String> {
