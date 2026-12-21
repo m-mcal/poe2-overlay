@@ -13,7 +13,7 @@
 //! player can drag the button somewhere else; the new spot is sent to the main
 //! window (`hideout-button-moved`) to be saved.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -38,6 +38,11 @@ struct Config {
 static CONFIG: Mutex<Config> = Mutex::new(Config { enabled: false, fx: DEFAULT_FX, fy: DEFAULT_FY });
 static WATCHING: AtomicBool = AtomicBool::new(false);
 static DRAGGING: AtomicBool = AtomicBool::new(false);
+/// Button edge in physical pixels, for the page to draw itself at exactly
+/// that size in the window's top-left corner (the window or its webview can
+/// end up bigger than asked, e.g. Windows' minimum window width).
+static SIZE: AtomicI32 = AtomicI32::new(0);
+pub const SIZE_EVENT: &str = "hideout-button-size";
 
 fn config() -> Config {
     *CONFIG.lock().unwrap_or_else(|e| e.into_inner())
@@ -95,6 +100,12 @@ pub fn hideout_button_drag_start() {
     DRAGGING.store(true, Ordering::SeqCst);
 }
 
+/// Button edge in physical pixels (0 until the game has been seen).
+#[tauri::command]
+pub fn hideout_button_size() -> i32 {
+    SIZE.load(Ordering::SeqCst)
+}
+
 /// Click: send `/hideout` to the game.
 #[tauri::command(async)]
 pub fn hideout_button_press() -> Result<(), String> {
@@ -141,8 +152,11 @@ fn watch(app: AppHandle) {
             DRAGGING.store(false, Ordering::SeqCst);
             if let Some(win) = &window {
                 if let (Ok(pos), Ok(size)) = (win.outer_position(), win.outer_size()) {
-                    // The button is the square at the window's left; use its height.
-                    let (fx, fy) = fractions(pos.x, pos.y, size.height as i32, ox, oy, h);
+                    let s = match SIZE.load(Ordering::SeqCst) {
+                        0 => size.height as i32,
+                        v => v,
+                    };
+                    let (fx, fy) = fractions(pos.x, pos.y, s, ox, oy, h);
                     if let Ok(mut c) = CONFIG.lock() {
                         c.fx = fx;
                         c.fy = fy;
@@ -181,6 +195,9 @@ fn watch(app: AppHandle) {
         if last != Some(spot) {
             let _ = window.set_size(tauri::PhysicalSize::new(spot.2 as u32, spot.2 as u32));
             let _ = window.set_position(tauri::PhysicalPosition::new(spot.0, spot.1));
+            if SIZE.swap(spot.2, Ordering::SeqCst) != spot.2 {
+                let _ = window.emit_to(LABEL, SIZE_EVENT, spot.2);
+            }
             last = Some(spot);
         }
         if !shown {

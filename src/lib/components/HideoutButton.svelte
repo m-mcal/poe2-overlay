@@ -7,8 +7,16 @@
   import { onMount } from 'svelte';
   import { invoke } from '@tauri-apps/api/core';
   import { getCurrentWindow } from '@tauri-apps/api/window';
+  import { listen } from '@tauri-apps/api/event';
 
   const DRAG_PX = 4;
+
+  // Edge in physical pixels from Rust. The button draws itself at exactly
+  // that size in the top-left corner, whatever size the window really is
+  // (percent/viewport sizing squeezed the icon to nothing in game).
+  let edge = $state(0);
+  let dpr = $state(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1);
+  const css = $derived(edge > 0 ? edge / dpr : 32);
 
   let busy = $state(false);
   let failed = $state(false);
@@ -19,6 +27,14 @@
     document.documentElement.style.background = 'transparent';
     document.body.style.background = 'transparent';
     document.body.style.overflow = 'hidden';
+    const setEdge = (v: number) => {
+      dpr = window.devicePixelRatio || 1;
+      if (v > 0) edge = v;
+    };
+    void invoke<number>('hideout_button_size').then(setEdge).catch(() => {});
+    let unlisten: (() => void) | undefined;
+    void listen<number>('hideout-button-size', (e) => setEdge(e.payload)).then((u) => (unlisten = u));
+    return () => unlisten?.();
   });
 
   function onDown(e: PointerEvent) {
@@ -55,6 +71,7 @@
 <button
   type="button"
   class="hideout app-shell"
+  style="width:{css}px;height:{css}px;padding:{Math.round(css * 0.16)}px;border-width:{Math.max(1, Math.round(css / 20))}px"
   class:busy
   class:failed
   title="Go to hideout (/hideout). Drag to move."
@@ -83,10 +100,10 @@
     box-sizing: border-box;
     display: grid;
     place-items: center;
-    /* A square at the top-left even if Windows makes the window wider. */
-    width: min(100vw, 100vh);
-    height: min(100vw, 100vh);
-    padding: 18%;
+    /* Size and padding are set inline in pixels (see `edge`). */
+    position: fixed;
+    left: 0;
+    top: 0;
     margin: 0;
     border: 2px solid #8a6d3b;
     border-radius: 6px;
@@ -100,8 +117,11 @@
     touch-action: none;
   }
   .hideout svg {
+    display: block;
     width: 100%;
     height: 100%;
+    min-width: 12px;
+    min-height: 12px;
     pointer-events: none;
   }
   .hideout:hover {

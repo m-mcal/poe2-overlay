@@ -2523,6 +2523,7 @@ pub fn run() {
             hideout_button::hideout_button_config,
             hideout_button::hideout_button_drag_start,
             hideout_button::hideout_button_press,
+            hideout_button::hideout_button_size,
             price::price_copy_item,
             price::price_http,
             remnant::remnant_scan,
