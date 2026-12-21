@@ -68,12 +68,13 @@ export async function sendChatCommand(cmd: ChatCommand) {
 }
 
 // ── Hideout button over the game ─────────────────────────────────────────────
-// A small button above the life globe that sends /hideout. Rust owns the
+// A small button right of the life globe, on top of the menu panel, that sends /hideout. Rust owns the
 // window (src-tauri/src/hideout_button.rs); this side only saves whether it's
 // on and where the player dragged it (fractions of the game's height, from the
 // bottom-left corner).
 
-const HIDEOUT_KEY = 'POE2OVERLAY_HIDEOUT_BUTTON_V1';
+// V2: the default spot moved (21 Dec), so old saved spots are dropped.
+const HIDEOUT_KEY = 'POE2OVERLAY_HIDEOUT_BUTTON_V2';
 
 type HideoutSpot = { fx: number; fy: number };
 
