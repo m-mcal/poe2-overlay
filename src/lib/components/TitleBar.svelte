@@ -11,12 +11,14 @@
     /** 'idle' | 'busy' | 'ready' (update waiting) | 'latest' (just checked, none) */
     updateState?: 'idle' | 'busy' | 'ready' | 'latest';
     updateTitle?: string;
+    /** Version of the waiting update, shown on the badge while updateState is 'ready'. */
+    updateVersion?: string;
     /** Green light when the game window is found; grey while it's closed. */
     gameDetected?: boolean;
     gameName?: string;
   }
 
-  let { title = 'PoE2 Overlay', extra, controlsLeft, onUpdate, updateState = 'idle', updateTitle = 'Update now', gameDetected, gameName = 'Path of Exile 2' }: Props = $props();
+  let { title = 'PoE2 Overlay', extra, controlsLeft, onUpdate, updateState = 'idle', updateTitle = 'Update now', updateVersion, gameDetected, gameName = 'Path of Exile 2' }: Props = $props();
 
   // Wordmark: render the "Exile" half bone-white, keep "Compass" red. Falls back
   // to the plain red title for any name that doesn't end in "Compass".
@@ -57,6 +59,18 @@
   <div class="titlebar-controls">
     {#if controlsLeft}
       {@render controlsLeft()}
+    {/if}
+
+    {#if onUpdate && updateState === 'ready' && updateVersion}
+      <button
+        class="update-pill"
+        onclick={onUpdate}
+        title={updateTitle}
+        aria-label={updateTitle}
+      >
+        <span class="pill-dot" aria-hidden="true"></span>
+        Update v{updateVersion}
+      </button>
     {/if}
 
     {#if onUpdate}
@@ -224,6 +238,41 @@
     height: 6px;
     border-radius: 50%;
     background: var(--c-red-bright);
+  }
+
+  /* "Update vX ready" badge: stays put until installed, so an update waiting
+     is visible at a glance even with the window on a second screen. */
+  .update-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 22px;
+    margin-right: 4px;
+    padding: 0 9px 0 8px;
+    border: 1px solid color-mix(in srgb, var(--c-red-bright) 55%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--c-red-bright) 16%, transparent);
+    color: var(--c-red-bright);
+    font-family: var(--font-ui);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .update-pill:hover {
+    background: color-mix(in srgb, var(--c-red-bright) 28%, transparent);
+  }
+  .pill-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 5px currentColor;
+    animation: pill-pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pill-pulse {
+    50% { opacity: 0.35; }
   }
 
   .ctrl-close:hover {

@@ -161,7 +161,7 @@
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import { getVersion, getName } from '@tauri-apps/api/app';
   import { openUrl } from '@tauri-apps/plugin-opener';
-  import { checkForUpdate, installUpdate, isUpdateSupported, RELEASES_URL } from '#lib/updater.js';
+  import { checkForUpdate, installUpdate, isUpdateSupported, RELEASES_URL, setTaskbarUpdateBadge, UPDATE_CHECK_INTERVAL_MS } from '#lib/updater.js';
   import type { Update } from '@tauri-apps/plugin-updater';
 
   type AppLocale = (typeof locales)[number];
@@ -1311,9 +1311,20 @@
 
     // Check for app updates (non-blocking, silent on failure / when offline)
     isUpdateSupported().then((ok) => { if (!cancelled) updateSupported = ok; });
-    checkForUpdate()
-      .then((u) => { if (u && !cancelled) updateHandle = u; })
-      .catch(() => {});
+    // Then keep looking while the app stays open (it's often left running for
+    // days on the second screen), so the title-bar badge shows new releases.
+    const backgroundUpdateCheck = () => {
+      if (updateInstalling) return;
+      checkForUpdate()
+        .then((u) => {
+          if (!u || cancelled) return;
+          if (u.version !== updateHandle?.version) updateDismissed = false;
+          updateHandle = u;
+        })
+        .catch(() => {});
+    };
+    backgroundUpdateCheck();
+    const updateTimer = setInterval(backgroundUpdateCheck, UPDATE_CHECK_INTERVAL_MS);
 
     // Persist window position/size (debounced) so it reopens where it was left.
     // Restore happens in Rust before the window paints; here we only save.
@@ -1399,6 +1410,7 @@
       cancelled = true;
       if (pollTimer) clearInterval(pollTimer);
       clearInterval(logTimer);
+      clearInterval(updateTimer);
       unlistenDrop?.();
       unlistenTrigger?.();
       unlistenVoiceCommand?.();
@@ -1936,6 +1948,11 @@
     }
   }
 
+  // Dot on the taskbar icon while an update is waiting (Windows).
+  $effect(() => {
+    void setTaskbarUpdateBadge(!!updateHandle && !updateInstalling);
+  });
+
   async function checkUpdatesManually() {
     if (updateChecking) return;
     updateChecking = true;
@@ -2014,7 +2031,8 @@
     gameName={gameMode.current === 'poe1' ? 'Path of Exile' : 'Path of Exile 2'}
     onUpdate={updateSupported ? forceUpdate : undefined}
     updateState={updateInstalling || forceUpdateState === 'busy' ? 'busy' : forceUpdateState === 'latest' ? 'latest' : updateHandle ? 'ready' : 'idle'}
-    updateTitle={updateInstalling ? `${m.update_installing()} ${updateProgress}%` : updateHandle ? `Install update v${updateHandle.version}` : forceUpdateState === 'latest' ? m.update_up_to_date() : 'Check for updates and install now'}
+    updateVersion={updateHandle?.version}
+    updateTitle={updateInstalling ? `${m.update_installing()} ${updateProgress}%` : updateHandle ? `Install update v${updateHandle.version}${appVersion ? ` (you have v${appVersion})` : ''}` : forceUpdateState === 'latest' ? m.update_up_to_date() : 'Check for updates and install now'}
   />
 
   {#if updateHandle && !updateDismissed}
