@@ -54,6 +54,20 @@ export async function openWidget(id: string): Promise<void> {
     await existing.setFocus();
     return;
   }
+  await createWidget(id, true);
+}
+
+/**
+ * Create a widget window hidden, so its page has loaded by the time it's
+ * first needed (the price check: Alt+D then only has to show it).
+ */
+export async function preloadWidget(id: string): Promise<void> {
+  if (await WebviewWindow.getByLabel(widgetLabel(id))) return;
+  await createWidget(id, false);
+}
+
+async function createWidget(id: string, visible: boolean): Promise<void> {
+  const label = widgetLabel(id);
 
   const saved = await loadWidgetPosition(label);
   const size = await loadWidgetSize(label);
@@ -64,6 +78,7 @@ export async function openWidget(id: string): Promise<void> {
     y: saved ? Math.round(saved.y) : null,
     width: size?.width ?? null,
     height: size?.height ?? null,
+    visible,
   });
 }
 

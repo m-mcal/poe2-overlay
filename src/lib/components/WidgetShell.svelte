@@ -76,7 +76,10 @@
   });
 
   async function close() {
-    await getCurrentWindow().close();
+    const win = getCurrentWindow();
+    // The price check stays loaded (hidden) so the next Alt+D is instant.
+    if (win.label === 'widget-price-check') await win.hide();
+    else await win.close();
   }
 
   // Debounced position save so a drag doesn't spam disk writes.

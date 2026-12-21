@@ -132,7 +132,7 @@
   } from '#lib/overlay.svelte.js';
   import { gameMode, loadGameMode, setGameMode, type GameMode } from '#lib/gameMode.svelte.js';
   import {
-    toggleWidget, openWidget, closeWidget, isWidgetOpen, getWidgetOpacity, setWidgetOpacity,
+    toggleWidget, openWidget, preloadWidget, closeWidget, isWidgetOpen, getWidgetOpacity, setWidgetOpacity,
   } from '#lib/widgets.js';
   import { theme, THEMES, loadTheme, setTheme } from '#lib/theme.svelte.js';
   import { uiScale, loadUiScale, setUiScale, UI_SCALE_MIN, UI_SCALE_MAX, UI_SCALE_STEP } from '#lib/uiScale.svelte.js';
@@ -1147,6 +1147,12 @@
     void startRemnantWatch();
     // Trial of Chaos: rate the modifiers it offers (on by default).
     void startTrialWatch();
+    // Price check: load its window hidden once the app has settled, so the
+    // first Alt+D shows prices at once instead of waiting for a webview to
+    // start, the trade stat list to load and poe.ninja to download.
+    const preloadTimer = setTimeout(() => {
+      if (gameMode.current === 'poe2') void preloadWidget('price-check').catch(() => {});
+    }, 4000);
 
     // Linux WebKitGTK can paint a blank first frame if the window is shown too
     // early. Ask Rust to reveal the window after first paint, with a timeout
@@ -1416,6 +1422,7 @@
 
     return () => {
       cancelled = true;
+      clearTimeout(preloadTimer);
       if (pollTimer) clearInterval(pollTimer);
       clearInterval(logTimer);
       clearInterval(updateTimer);

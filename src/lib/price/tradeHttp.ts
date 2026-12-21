@@ -3,10 +3,11 @@
 // "Internal error" or 502/503/504; those are on GGG's side and usually pass
 // within seconds, so retry a couple of times before giving up, and when it
 // still fails, say so plainly instead of dumping the raw response.
-import { priceHttp, type HttpResponse } from './http.js';
+import { priceHttp, type HttpOptions, type HttpResponse } from './http.js';
 
 /** Waits before each retry of a 5xx answer. */
 const RETRY_DELAYS_MS = [1500, 4000];
+const INTERACTIVE_RETRY_DELAYS_MS = [800];
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -33,11 +34,23 @@ export async function tradeHttp(
   method: 'GET' | 'POST',
   url: string,
   body?: string,
+  opts: HttpOptions = {},
 ): Promise<HttpResponse> {
+  // A price check the player is waiting on retries a 5xx once, quickly;
+  // background syncs can afford the longer waits.
+  const delays = opts.interactive ? INTERACTIVE_RETRY_DELAYS_MS : RETRY_DELAYS_MS;
   for (let attempt = 0; ; attempt++) {
-    const r = await priceHttp(method, url, body);
+    let r: HttpResponse;
+    try {
+      r = await priceHttp(method, url, body, opts);
+    } catch (e) {
+      // Network error or a stuck connection that timed out: one quick retry.
+      if (attempt >= delays.length) throw e;
+      await sleep(delays[attempt]);
+      continue;
+    }
     if (!isServerError(r.status)) return r;
-    if (attempt >= RETRY_DELAYS_MS.length) throw new TradeServerError(r.status, what);
-    await sleep(RETRY_DELAYS_MS[attempt]);
+    if (attempt >= delays.length) throw new TradeServerError(r.status, what);
+    await sleep(delays[attempt]);
   }
 }
