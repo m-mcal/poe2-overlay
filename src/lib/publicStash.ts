@@ -18,6 +18,8 @@ export interface PublicItem {
   item?: RawTradeItem;
   /** When the listing was (re)indexed, ISO time. */
   indexed?: string;
+  /** Name of the stash tab the item sits in. */
+  tab?: string;
 }
 
 /** The parts of a trade2 fetch item that we read. */
@@ -44,7 +46,7 @@ interface SearchResult { id: string; result: string[]; total: number; error?: { 
 interface FetchResult {
   result: ({
     id: string;
-    listing: { price?: { amount: number; currency: string }; indexed?: string };
+    listing: { price?: { amount: number; currency: string }; indexed?: string; stash?: { name?: string } };
     item: RawTradeItem;
   } | null)[];
 }
@@ -107,6 +109,7 @@ async function fetchIds(ids: string[], queryId: string): Promise<PublicItem[]> {
         gear,
         item: it,
         indexed: x.listing.indexed,
+        tab: x.listing.stash?.name || undefined,
       });
     }
   }
@@ -126,6 +129,17 @@ export async function fetchPublicItems(league: string, account: string): Promise
     for (const it of await fetchIds(res.result, res.id)) seen.set(it.id, it);
   }
   return [...seen.values()];
+}
+
+/** Sum stack sizes per item name, split by stash tab. Items without a tab
+ *  name (shouldn't happen) go under "Other". */
+export function countByTab(items: PublicItem[]): Record<string, Record<string, number>> {
+  const out: Record<string, Record<string, number>> = {};
+  for (const it of items) {
+    const t = (out[it.tab || 'Other'] ??= {});
+    t[it.name] = (t[it.name] ?? 0) + it.count;
+  }
+  return out;
 }
 
 /** Sum stack sizes per item name. */

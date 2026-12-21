@@ -8,13 +8,16 @@
 import { persistGet, persistSet } from '#lib/persist.js';
 import { checkOverviews, overviews } from '#lib/price/overviews.js';
 import { league, loadLeague } from '#lib/price/league.js';
-import { countByName, fetchPublicItems, RateLimited } from '#lib/publicStash.js';
+import { countByName, countByTab, fetchPublicItems, RateLimited } from '#lib/publicStash.js';
 import { TradeServerError } from '#lib/price/tradeHttp.js';
 import { updateListings } from '#lib/selling.svelte.js';
 
 export interface Holdings {
   /** Item name (as poe.ninja names it) → count, from the last sync. */
   items: Record<string, number>;
+  /** Stash tab name → item name → count, from the last sync (missing before
+   *  the per-tab split existed). `items` is the sum over all tabs. */
+  tabs?: Record<string, Record<string, number>>;
   /** Hand-valued extras (gear, rares, anything not in a public tab), in divines. */
   extraDiv: number;
   /** Epoch ms of the last successful sync, 0 = never. */
@@ -31,6 +34,8 @@ export interface Listing {
   amount: number;
   /** Trade-site currency id, e.g. "divine", "exalted". */
   currency: string;
+  /** Stash tab it's listed in. */
+  tab?: string;
 }
 
 export interface Snapshot {
@@ -45,6 +50,8 @@ export interface Snapshot {
   /** Item → [count, divines each] at the time. */
   items: Record<string, [number, number]>;
   extraDiv: number;
+  /** Worth of each stash tab in divines at the time. */
+  tabs?: Record<string, number>;
 }
 
 const SYNC_MS = 15 * 60 * 1000;
@@ -80,8 +87,9 @@ export interface HoldingChange {
   wasListed: boolean;
 }
 
-/** One chart point: [epoch ms, total divines, exalted per divine]. */
-export type Point = [number, number, number];
+/** One chart point: [epoch ms, total divines, exalted per divine, divines
+ *  per stash tab (points saved before the per-tab split have none)]. */
+export type Point = [number, number, number] | [number, number, number, Record<string, number>];
 /** Points newer than this keep full (per-sync) resolution; older ones are
  *  thinned to one per THIN_MS so a whole league stays small on disk. */
 const FULL_RES_MS = 7 * 24 * 60 * 60 * 1000;
@@ -137,15 +145,18 @@ export interface ItemValue {
   source: 'ninja' | 'asking' | null;
 }
 
-/** Value every held item: poe.ninja first, else the average asking price of its listings. */
-export function valueItems(h: Holdings): ItemValue[] {
-  return Object.entries(h.items).map(([name, count]) => {
+/** Value every held item: poe.ninja first, else the average asking price of its listings.
+ *  With `tab`, only what sits in that stash tab. */
+export function valueItems(h: Holdings, tab?: string): ItemValue[] {
+  const items = tab ? (h.tabs?.[tab] ?? {}) : h.items;
+  return Object.entries(items).map(([name, count]) => {
     const ninja = priceDiv(name);
     if (ninja !== null) return { name, count, each: ninja, source: 'ninja' as const };
     let div = 0;
     let n = 0;
     for (const l of h.listings ?? []) {
       if (l.name !== name) continue;
+      if (tab && l.tab && l.tab !== tab) continue;
       const v = currencyDiv(l.amount, l.currency);
       if (v === null) continue;
       div += v * l.count;
@@ -155,12 +166,26 @@ export function valueItems(h: Holdings): ItemValue[] {
   });
 }
 
-export function totalDiv(h: Holdings): number {
-  let sum = h.extraDiv || 0;
-  for (const v of valueItems(h)) {
+/** Total worth in divines. With `tab`, only that stash tab (no "Gear & other"). */
+export function totalDiv(h: Holdings, tab?: string): number {
+  let sum = tab ? 0 : h.extraDiv || 0;
+  for (const v of valueItems(h, tab)) {
     if (v.count > 0 && v.each) sum += v.count * v.each;
   }
   return sum;
+}
+
+/** Worth of every stash tab in divines, biggest first. Empty before the first
+ *  sync that recorded tabs. */
+export function tabWorths(h: Holdings): { tab: string; div: number; items: number }[] {
+  return Object.keys(h.tabs ?? {})
+    .map((tab) => ({ tab, div: totalDiv(h, tab), items: Object.keys(h.tabs![tab]).length }))
+    .sort((a, b) => b.div - a.div || a.tab.localeCompare(b.tab));
+}
+
+function tabMap(h: Holdings): Record<string, number> | undefined {
+  const w = tabWorths(h);
+  return w.length ? Object.fromEntries(w.map((x) => [x.tab, Number(x.div.toFixed(4))])) : undefined;
 }
 
 export function makeSnapshot(h: Holdings, auto = false): Snapshot {
@@ -168,7 +193,7 @@ export function makeSnapshot(h: Holdings, auto = false): Snapshot {
   for (const v of valueItems(h)) {
     if (v.count > 0) items[v.name] = [v.count, v.each ?? 0];
   }
-  return { t: Date.now(), div: totalDiv(h), divEx: divineInEx(), auto: auto || undefined, items, extraDiv: h.extraDiv || 0 };
+  return { t: Date.now(), div: totalDiv(h), divEx: divineInEx(), auto: auto || undefined, items, extraDiv: h.extraDiv || 0, tabs: tabMap(h) };
 }
 
 /** True when the newest snapshot is old enough for the daily automatic one. */
@@ -274,6 +299,7 @@ async function loadHoldings(lg: string): Promise<Holdings> {
         extraDiv: Number(h.extraDiv) || 0,
         syncedAt: Number(h.syncedAt) || 0,
         listings: Array.isArray(h.listings) ? h.listings : [],
+        tabs: h.tabs && typeof h.tabs === 'object' ? h.tabs : undefined,
       };
     } catch { /* fresh sheet */ }
   }
@@ -296,7 +322,7 @@ async function loadSeries(lg: string): Promise<Point[]> {
   if (!raw) return [];
   try {
     const pts = JSON.parse(raw) as Point[];
-    return Array.isArray(pts) ? pts.filter((p) => Array.isArray(p) && p.length === 3).sort((a, b) => a[0] - b[0]) : [];
+    return Array.isArray(pts) ? pts.filter((p) => Array.isArray(p) && p.length >= 3).sort((a, b) => a[0] - b[0]) : [];
   } catch {
     return [];
   }
@@ -316,7 +342,10 @@ export function thinSeries(pts: Point[], now = Date.now()): Point[] {
 async function recordPoint(): Promise<void> {
   const divEx = divineInEx();
   if (!divEx) return;
-  const pt: Point = [Date.now(), Number(totalDiv($state.snapshot(wealth.holdings)).toFixed(4)), Number(divEx.toFixed(2))];
+  const h = $state.snapshot(wealth.holdings) as Holdings;
+  const tabs = tabMap(h);
+  const base: [number, number, number] = [Date.now(), Number(totalDiv(h).toFixed(4)), Number(divEx.toFixed(2))];
+  const pt: Point = tabs ? [...base, tabs] : base;
   wealth.series = thinSeries([...wealth.series, pt]);
   await persistSet(seriesKey(wealth.league), JSON.stringify($state.snapshot(wealth.series)));
 }
@@ -381,9 +410,10 @@ export async function syncNow(manual = false): Promise<void> {
     retryAt = 0;
     rateLimited = false;
     wealth.holdings.items = countByName(items);
+    wealth.holdings.tabs = countByTab(items);
     wealth.holdings.listings = items
       .filter((it) => it.price && !isPlaceholderPrice(it.price.amount, it.price.currency))
-      .map((it) => ({ name: it.name, count: it.count, amount: it.price!.amount, currency: it.price!.currency }));
+      .map((it) => ({ name: it.name, count: it.count, amount: it.price!.amount, currency: it.price!.currency, tab: it.tab }));
     wealth.holdings.syncedAt = Date.now();
     // Selling tab: the same listings, each checked against the market.
     void updateListings(
