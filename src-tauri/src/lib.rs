@@ -82,6 +82,7 @@ use voice::{
 mod chat;
 mod price;
 mod remnant;
+mod trial_icons;
 mod poe_account;
 mod pob_builds;
 mod tts_offline;

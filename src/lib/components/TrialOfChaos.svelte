@@ -2,7 +2,7 @@
   // Trial of Chaos modifier list for the second screen, plus the on/off switch
   // for the chips that pop up over the game when the choice is on screen.
   import { TIER_LABEL, TIER_ORDER, TRIAL_MODS, ratingFor, type TrialTier } from '#lib/trial/trialMods.js';
-  import { buildTraits, setTrialAdvice, setTrialTier, trialWatch } from '#lib/trial/trialScan.svelte.js';
+  import { buildTraits, forgetTrialIcons, setTrialAdvice, setTrialTier, trialWatch } from '#lib/trial/trialScan.svelte.js';
 
   let filter = $state('');
   const traits = $derived({ ...buildTraits(), overrides: trialWatch.overrides });
@@ -25,8 +25,9 @@
     <input class="search" placeholder="Find a modifier" bind:value={filter} />
   </div>
   <p class="intro">
-    In the Trial of Chaos, hover each modifier icon on the round panel: its rating pops up beside the tooltip, and a
-    box on the left ranks every one you've hovered this round. Alt+B turns that on and off.
+    In the Trial of Chaos, each modifier icon on the round panel gets a Take / Avoid chip and a box at the top of the
+    screen ranks them. The game only names a modifier in its tooltip, so hover each icon once: the overlay remembers
+    its picture and rates it by itself after that ({trialWatch.learned} of {TRIAL_MODS.length} learned{#if trialWatch.learned}, <button class="link" type="button" onclick={() => void forgetTrialIcons()}>forget them</button>{/if}). Alt+B turns it on and off.
     {#if traits.es}Your build runs on Energy Shield, so Damaged Defences is moved to never take.{/if}
     Change any rating with the box at the end of its row.
   </p>
@@ -91,6 +92,15 @@
     color: var(--text-muted, #a0aec0);
     font-size: 11px;
     margin: 8px 0;
+  }
+  .link {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+    font: inherit;
   }
   .src a {
     color: inherit;

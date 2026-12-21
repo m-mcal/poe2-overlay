@@ -187,5 +187,55 @@ export interface TrialPayload {
   rows: TrialRow[];
   /** Every modifier read since the round panel opened, best first. */
   seen?: TrialRow[];
+  /** The offered icons on the round panel, with what each was recognised as. */
+  slots?: TrialSlot[];
   notice?: string;
+}
+
+export interface TrialSlot {
+  x: number;
+  y: number;
+  r: number;
+  /** Set once the icon is recognised (learned from an earlier hover). */
+  name?: string;
+  tier?: TrialTier;
+}
+
+// ---------------------------------------------------------------- icon pictures
+
+/** Difference between two icon signatures (12x12 RGB averages), ignoring
+ *  overall brightness. Same icon ~5-22, different icons ~45+. */
+export function sigDistance(a: number[], b: number[]): number {
+  if (a.length !== b.length || !a.length) return Infinity;
+  const n = a.length;
+  let ma = 0;
+  let mb = 0;
+  for (let i = 0; i < n; i++) {
+    ma += a[i];
+    mb += b[i];
+  }
+  ma /= n;
+  mb /= n;
+  let d = 0;
+  for (let i = 0; i < n; i++) d += Math.abs(a[i] - ma - (b[i] - mb));
+  return d / n;
+}
+
+const MATCH_MAX = 32;
+const MATCH_GAP = 12;
+
+/** Which learned modifier an icon picture is, if it's a clear match. */
+export function recogniseIcon(sig: number[], library: Record<string, number[][]>): string | null {
+  let best: string | null = null;
+  let bestD = Infinity;
+  let second = Infinity;
+  for (const [name, sigs] of Object.entries(library)) {
+    const d = Math.min(...sigs.map((s) => sigDistance(sig, s)));
+    if (d < bestD) {
+      second = bestD;
+      bestD = d;
+      best = name;
+    } else if (d < second) second = d;
+  }
+  return best && bestD <= MATCH_MAX && second - bestD >= MATCH_GAP ? best : null;
 }
