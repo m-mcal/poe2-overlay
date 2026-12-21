@@ -322,7 +322,7 @@ export const ITEM_CLASSES: Record<
   Charms: { id: "flask.charm", type: "charm" },
   Jewels: { id: "jewel", type: "jewel" },
   Waystones: { id: "map.waystone", type: "waystone" },
-  "Stackable Currency": { id: "", type: "currency" },
+  "Stackable Currency": { id: "currency", type: "currency" },
   "Support Gems": { id: "gem.supportgem", type: "support" },
   Relics: { id: "sanctum.relic", type: "relic" },
   Tablet: { id: "map.tablet", type: "map" },
