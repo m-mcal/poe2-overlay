@@ -35,7 +35,7 @@ def inline(el) -> str:
             out.append(inline(c) if len(c) else esc(c.text or ''))
         elif tag == 'bold':
             inner = inline(c) if len(c) else esc(c.text or '')
-            out.append(f'**{inner.strip()}**' + (' ' if inner.endswith(' ') else ''))
+            out.append((' ' if inner.startswith(' ') else '') + f'**{inner.strip()}**' + (' ' if inner.endswith(' ') else ''))
         elif tag == 'italic':
             inner = inline(c) if len(c) else esc(c.text or '')
             out.append(f'*{inner.strip()}*')
@@ -54,7 +54,8 @@ def inline(el) -> str:
             out.append(esc(c.get('name', '')))
         else:
             out.append(inline(c) if len(c) else esc(c.text or ''))
-    return ''.join(out)
+    # Adjacent bold runs ("**a****b**") would render as stray asterisks: merge them.
+    return ''.join(out).replace('****', '')
 
 
 def block(el, depth=0) -> list[str]:
