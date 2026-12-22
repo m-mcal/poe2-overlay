@@ -4,7 +4,7 @@
   // instance = one run), so it includes everything since the league started.
   // Time in a map counts only while you're inside it, not hideout trips.
   import { onMount } from 'svelte';
-  import { loadLeagueWindows, loadMaps, maps, scanMaps, setMapHidden } from '#lib/maps.svelte.js';
+  import { hiddenRun, loadLeagueWindows, loadMaps, maps, scanMaps, setMapHidden, setRunHidden } from '#lib/maps.svelte.js';
   import { dayKey, fmtDur, inWindow, mapName, runKey, runMs, waystoneTier, windowStats, type MapRun } from '#lib/maps/mapRuns.js';
 
   let now = $state(Date.now());
@@ -118,7 +118,7 @@
       if (!days.length || dx - days[days.length - 1].x > 38) days.push({ x: dx, label: shortDay(k) });
     });
     return {
-      dots: pts.map((p, i) => ({ x: x(i), y: y(p.ms), over: p.ms > yMax, title: `${mapName(p.r.area)} ${tierLabel(p.r.level)}, ${when(p.r.t)}: ${fmtDur(p.ms)}` })),
+      dots: pts.map((p, i) => ({ x: x(i), y: y(p.ms), over: p.ms > yMax, key: runKey(p.r), title: `${mapName(p.r.area)} ${tierLabel(p.r.level)}, ${when(p.r.t)}: ${fmtDur(p.ms)} (click to leave this run out)` })),
       line: avg.map((a, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(a).toFixed(1)}`).join(' '),
       // Waystone tier of each run as a step line on its own scale (right axis, T1-T16).
       tierLine: pts
@@ -211,7 +211,8 @@
           <text x={d.x} y={H - 4} class="m-axis">{d.label}</text>
         {/each}
         {#each trend.dots as d, i (i)}
-          <circle cx={d.x} cy={d.y} r={d.over ? 2.5 : 2} class="m-dot" class:over={d.over}><title>{d.title}</title></circle>
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+          <circle cx={d.x} cy={d.y} r={d.over ? 2.5 : 2} class="m-dot" class:over={d.over} onclick={() => setRunHidden(d.key, true)}><title>{d.title}</title></circle>
         {/each}
         {#each trend.tierTicks as t (t.label)}
           <text x={W - PAD.r + 3} y={t.y + 3} class="m-axis m-axis-tier">{t.label}</text>
@@ -260,6 +261,17 @@
             {/each}
           </p>
         {/if}
+        {#if maps.hiddenRuns.length}
+          <p class="m-dim m-hidden">
+            Runs left out:
+            {#each maps.hiddenRuns as k (k)}
+              {@const r = hiddenRun(k)}
+              <button class="m-unhide" title="Count this run again" onclick={() => setRunHidden(k, false)}>
+                {r ? `${mapName(r.area)} ${when(r.t)} (${fmtDur(r.ms ?? 0)})` : mapName(k.split('|')[0])} ↺
+              </button>
+            {/each}
+          </p>
+        {/if}
         </div>
       </div>
       <div class="m-col">
@@ -268,7 +280,10 @@
         {#each recent as r (r.area + r.seed)}
           <div class="m-row">
             <span>{mapName(r.area)} <b class="m-tier" title={`Area level ${r.level}`}>{tierLabel(r.level)}</b> <span class="m-dim">{when(r.t)}</span></span>
-            <span title={isOpen(r) ? 'You are in this map (time so far)' : 'Time spent inside this map'}>{fmtDur(msOf(r))}{isOpen(r) ? ' …' : ''}</span>
+            <span class="m-run-end">
+              <span title={isOpen(r) ? 'You are in this map (time so far)' : 'Time spent inside this map'}>{fmtDur(msOf(r))}{isOpen(r) ? ' …' : ''}</span>
+              <button class="m-hide" title="Leave just this run out (e.g. you were AFK) of all counts, times and charts" onclick={() => setRunHidden(runKey(r), true)}>×</button>
+            </span>
           </div>
         {/each}
         </div>
@@ -351,6 +366,7 @@
     font-size: 10px;
     padding: 0;
   }
+  .m-run-end { display: inline-flex; gap: 6px; align-items: center; flex-shrink: 0; }
   .m-hide:hover, .m-unhide:hover { color: var(--c-accent); }
   .m-unhide { margin-left: 6px; font-size: 9px; }
   .m-hidden { margin-top: 4px; flex-shrink: 0; }
@@ -399,6 +415,8 @@
   .m-grid { stroke: color-mix(in srgb, var(--c-primary) 12%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .m-axis { fill: color-mix(in srgb, var(--c-primary) 50%, transparent); font-size: 8px; }
   .m-dot { fill: color-mix(in srgb, var(--c-primary) 45%, transparent); }
+  .m-dot { cursor: pointer; }
+  .m-dot:hover { fill: var(--c-accent); }
   .m-dot.over { fill: #d0644a; }
   .m-tierline { fill: none; stroke: #6fa8dc; stroke-width: 1.5; stroke-opacity: 0.85; vector-effect: non-scaling-stroke; }
   .m-axis-tier { fill: #6fa8dc; }
