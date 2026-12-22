@@ -11,7 +11,7 @@ import { checkOverviews, overviews } from '#lib/price/overviews.js';
 import { loadMods } from '#lib/price/mods.js';
 import { parseItem } from '#lib/price/parseItem.js';
 import { createQuery } from '#lib/price/createQuery.js';
-import { priceCheck } from '#lib/price/priceChecker.js';
+import { priceCheck, withDivines } from '#lib/price/priceChecker.js';
 import { ITEM_CLASSES } from '#lib/price/itemClasses.js';
 import {
   applyDps, applySearchDefaults, exPerDiv, groupListings, ninjaEstimate, toDivines,
@@ -19,7 +19,7 @@ import {
 import { classForBase, loadBaseClasses } from '#lib/gear/items.js';
 import type { Item } from '#lib/price/types.js';
 import {
-  sameAccount, sellKind, tradeItemToText, verdict, type MarketCheck, type SellKind, type Verdict,
+  outlierNext, sameAccount, sellKind, tradeItemToText, verdict, type MarketCheck, type SellKind, type Verdict,
 } from '#lib/selling/sellItem.js';
 
 export interface SellEntry {
@@ -184,15 +184,14 @@ async function tradeCheck(e: SellEntry): Promise<TradeOutcome> {
   const parsed = applySearchDefaults(applyDps(parseItem(text) as Item));
   const r = await priceCheck(JSON.stringify(createQuery(parsed)));
   if (r.timeout) return { waitMs: r.timeout };
-  const others = r.prices.filter((p) => !sameAccount(p.account, selling.account));
+  const others = withDivines(r.prices).filter((p) => !sameAccount(p.account, selling.account));
   const rows = groupListings(others);
-  // Like suggestedPrice: skip the cheapest seller once there are 4+, average the next few.
+  // Like Exiled Exchange 2: the price is the cheapest matching listing from someone else.
   const vals = rows.map((x) => x.divines).filter((v): v is number => v !== undefined && v > 0).sort((a, b) => a - b);
-  const slice = vals.length >= 4 ? vals.slice(1, 4) : vals.slice(0, 3);
-  let marketDiv: number | null = slice.length ? slice.reduce((s, v) => s + v, 0) / slice.length : null;
+  let marketDiv: number | null = vals[0] ?? null;
   let source: MarketCheck['source'] = 'trade';
-  // Uniques with almost no other listings: poe.ninja's figure is steadier.
-  if (e.kind === 'unique' && vals.length < 3) {
+  // A unique nobody else lists: fall back to poe.ninja's figure.
+  if (e.kind === 'unique' && !vals.length) {
     const n = ninjaEstimate(parsed);
     if (n) {
       marketDiv = n.price.currency === 'divine' ? n.price.amount : n.price.amount / (exPerDiv() || Infinity);
@@ -204,6 +203,7 @@ async function tradeCheck(e: SellEntry): Promise<TradeOutcome> {
       at: Date.now(),
       marketDiv: marketDiv && Number.isFinite(marketDiv) ? marketDiv : null,
       cheapestDiv: vals[0],
+      nextDiv: source === 'trade' ? outlierNext(vals) : undefined,
       others: rows.length,
       source,
       searchId: r.searchId,

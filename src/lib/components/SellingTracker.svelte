@@ -122,7 +122,7 @@
               {e.name}{#if e.count > 1}<span class="s-dim"> &nbsp;×{e.count}</span>{/if}
             </div>
             <div class="s-why s-dim">
-              {v.why}
+              {v.why}{#if e.check?.nextDiv}{" "}The cheapest looks too low: the next ones ask about {divMoney(e.check.nextDiv)}.{/if}
               {#if e.check} · {e.check.source === 'ninja' ? 'poe.ninja' : `${e.check.others} other listing${e.check.others === 1 ? '' : 's'}`} · checked {ago(e.check.at)}{/if}
               · listed {dur(now - e.firstSeen)}
             </div>
@@ -132,8 +132,13 @@
             <div>{money(e.amount, e.currency)}</div>
           </div>
           <div class="s-num">
-            <div class="s-dim">market</div>
-            <div>{e.check?.marketDiv ? divMoney(e.check.marketDiv) : '—'}</div>
+            <div class="s-dim">{e.check?.source === 'trade' ? 'cheapest' : 'market'}</div>
+            <div>
+              {#if e.check?.nextDiv}<span
+                class="s-warn"
+                title={`Much cheaper than the next listings (about ${divMoney(e.check.nextDiv)}). It may be a mistake or bait; check it on the trade site before matching it.`}
+              >⚠</span>{/if}{e.check?.marketDiv ? divMoney(e.check.marketDiv) : '—'}
+            </div>
           </div>
           <div class="s-act">{selling.checking === e.id ? 'Checking…' : action(e)}</div>
           <div class="s-tools">
@@ -211,7 +216,7 @@
   .s-list { display: flex; flex-direction: column; gap: 3px; overflow-y: auto; min-height: 0; }
   .s-row {
     display: grid;
-    grid-template-columns: 26px 1fr 58px 58px 96px 50px;
+    grid-template-columns: 26px 1fr 58px 70px 96px 50px;
     align-items: center;
     gap: 6px;
     background: var(--c-mid);
@@ -229,6 +234,7 @@
   .s-why { font-size: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .s-num { text-align: right; font-size: 10px; }
   .s-num .s-dim { font-size: 8px; }
+  .s-warn { color: #e0b44a; margin-right: 3px; cursor: help; }
   .s-act { font-weight: 600; text-align: right; }
   .lower .s-act { color: #e07a5f; }
   .raise .s-act { color: #8fbf7f; }

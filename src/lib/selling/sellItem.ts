@@ -82,6 +82,8 @@ export interface MarketCheck {
   marketDiv: number | null;
   /** Cheapest competing listing, in divines. */
   cheapestDiv?: number;
+  /** The next few listings' average, when the cheapest is far below them (a mistake or bait). */
+  nextDiv?: number;
   /** How many other sellers' listings the estimate came from (0 for poe.ninja). */
   others: number;
   source: 'ninja' | 'trade';
@@ -104,12 +106,16 @@ export interface Verdict {
 export const TOO_HIGH = 1.2;
 /** Asking less than this × market: money left on the table. */
 export const TOO_LOW = 0.8;
-/** Fewer comparable listings than this and a trade estimate is a guess. */
-const MIN_OTHERS = 3;
+/**
+ * Gear is priced like Exiled Exchange 2 (the item's own stats, rolls from 10%
+ * under) and the answer is the cheapest matching listing from someone else.
+ * Asking more than this × that listing means you're not the cheapest.
+ */
+export const OVER_CHEAPEST = 1.05;
 
 /**
- * Should this asking price move? Compares the ask with the market estimate
- * (poe.ninja for stackables, other sellers' cheapest real listings for gear).
+ * Should this asking price move? Gear compares with the cheapest matching
+ * listing from another seller; stackables with poe.ninja's price.
  */
 export function verdict(askDiv: number | null, check: MarketCheck | undefined): Verdict {
   if (!check) return { advice: 'pending', why: 'Not checked yet.' };
@@ -119,35 +125,33 @@ export function verdict(askDiv: number | null, check: MarketCheck | undefined): 
   if (m === null || m <= 0) {
     return { advice: 'unsure', why: 'Nobody else is listing one like it. Price it by feel, or loosen the search on the trade site.' };
   }
-  const thin = check.source === 'trade' && check.others < MIN_OTHERS;
+  const trade = check.source === 'trade';
+  const what = trade ? 'the cheapest matching listing' : "poe.ninja's price";
   const ratio = askDiv / m;
-  if (ratio > TOO_HIGH) {
-    // Undercut the cheapest real competitor a little, but never below the market estimate.
-    const target = check.cheapestDiv !== undefined ? Math.max(m, check.cheapestDiv * 0.97) : m;
-    return {
-      advice: thin ? 'unsure' : 'lower',
-      suggestDiv: target,
-      why: thin
-        ? `Only ${check.others} similar listing${check.others === 1 ? '' : 's'}; they ask less than you.`
-        : `${Math.round((ratio - 1) * 100)}% above what similar items are listed for.`,
-    };
+  if (ratio > (trade ? OVER_CHEAPEST : TOO_HIGH)) {
+    return { advice: 'lower', suggestDiv: m, why: `${Math.round((ratio - 1) * 100)}% above ${what}.` };
   }
   if (ratio < TOO_LOW) {
-    return {
-      advice: thin ? 'unsure' : 'raise',
-      suggestDiv: m,
-      why: thin
-        ? `Only ${check.others} similar listing${check.others === 1 ? '' : 's'}; they ask more than you.`
-        : `${Math.round((1 - ratio) * 100)}% below what similar items are listed for.`,
-    };
+    return { advice: 'raise', suggestDiv: m, why: `${Math.round((1 - ratio) * 100)}% below ${what}.` };
   }
-  return { advice: 'ok', why: 'In line with the market.' };
+  return { advice: 'ok', why: trade ? 'At or near the cheapest matching listing.' : "In line with poe.ninja's price." };
 }
 
 /**
  * A price someone would type: exalted below ~1 divine, else divine.
  * Exalted rounds to 2 significant figures, divine to 0.5 under 10, whole above.
  */
+/** The cheapest is this far under the next ones: worth a warning. */
+export const LOW_OUTLIER = 0.7;
+
+/** Average of the 2nd-3rd cheapest when the cheapest sits well below them, else undefined. */
+export function outlierNext(sortedDiv: number[]): number | undefined {
+  if (sortedDiv.length < 2) return undefined;
+  const next = sortedDiv.slice(1, 3);
+  const avg = next.reduce((s, v) => s + v, 0) / next.length;
+  return sortedDiv[0] < avg * LOW_OUTLIER ? avg : undefined;
+}
+
 export function nicePrice(div: number, exPerDiv: number): { amount: number; currency: 'exalted' | 'divine' } {
   if (exPerDiv > 0 && div * exPerDiv < exPerDiv * 0.95) {
     const ex = div * exPerDiv;

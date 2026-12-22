@@ -4333,6 +4333,9 @@
     flex-shrink: 0;
   }
 
+  .view-tab:has(.tab-badge) {
+    white-space: nowrap;
+  }
   .tab-badge {
     display: inline-block;
     margin-left: 4px;
