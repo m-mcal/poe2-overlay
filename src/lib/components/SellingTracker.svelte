@@ -91,7 +91,7 @@
           <span class="s-ok">All prices look right</span>
         {/if}
         <span class="s-dim">
-          {selling.entries.length} listed · {listedDiv >= 1 ? `${listedDiv.toFixed(1)} div` : divMoney(listedDiv)} asked
+          {selling.entries.length} listed · {listedDiv >= 1 ? `${listedDiv.toFixed(1)} div` : listedDiv > 0 ? divMoney(listedDiv) : '0 ex'} asked
           {#if selling.syncedAt} · tabs read {ago(selling.syncedAt)}{/if}
           {#if selling.checking} · checking…{:else if selling.waitUntil > now} · trade site busy, waiting{:else if nextCheck !== null} · next check {nextCheck < 60000 ? 'now' : `in ${dur(nextCheck)}`}{/if}
         </span>
