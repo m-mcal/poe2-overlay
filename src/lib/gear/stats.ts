@@ -10,7 +10,8 @@ export type StatKey =
   | 'spellLevels' | 'physSpellLevels' | 'elemSpellLevels' | 'minionLevels' | 'attackLevels'
   | 'spellDmg' | 'moreSpellDmg' | 'castSpeed' | 'spellCrit' | 'critChance' | 'critBonus' | 'spellCritBonus'
   | 'extraLightning' | 'extraPhys' | 'extraDmg' | 'elemDmg' | 'minionDmg' | 'minionSpeed' | 'attackSpeed'
-  | 'rarity' | 'esRecharge' | 'esRechargeStart' | 'manaRegen' | 'manaEff';
+  | 'rarity' | 'esRecharge' | 'esRechargeStart' | 'manaRegen' | 'manaEff'
+  | 'flaskCharges' | 'flaskGain' | 'flaskUse' | 'flaskMana';
 
 export type StatMap = Partial<Record<StatKey, number>>;
 
@@ -23,6 +24,8 @@ export interface StatDef {
   /** Trade stat id used for weighted searches. Pseudo ids sum every source on
    *  the item (implicit, explicit, runes); explicit ids only that mod. */
   tradeId?: string;
+  /** The same stat's implicit id, for bases that come with it. */
+  implicitId?: string;
 }
 
 export const STATS: StatDef[] = [
@@ -66,6 +69,10 @@ export const STATS: StatDef[] = [
   { key: 'esRechargeStart', label: 'Faster ES recharge', group: 'defence', tradeId: 'explicit.stat_1782086450' },
   { key: 'manaRegen', label: 'Mana regen', group: 'utility', tradeId: 'explicit.stat_789117908' },
   { key: 'manaEff', label: 'Mana cost efficiency', group: 'utility' },
+  { key: 'flaskCharges', label: 'Flask charges per second', group: 'utility', tradeId: 'explicit.stat_731781020', implicitId: 'implicit.stat_731781020' },
+  { key: 'flaskGain', label: '% Flask charges gained', group: 'utility', tradeId: 'explicit.stat_1836676211' },
+  { key: 'flaskUse', label: '% fewer flask charges used', group: 'utility', tradeId: 'explicit.stat_644456512' },
+  { key: 'flaskMana', label: '% Mana from flasks', group: 'utility' },
 ];
 
 export const STAT_BY_KEY = Object.fromEntries(STATS.map((s) => [s.key, s])) as Record<StatKey, StatDef>;
@@ -123,6 +130,10 @@ const RULES: Rule[] = [
   { re: /^(\d+)% faster start of Energy Shield Recharge$/i, to: ['esRechargeStart'] },
   { re: /^(\d+)% increased Mana Regeneration Rate$/i, to: ['manaRegen'] },
   { re: /^(\d+)% increased (?:Mana )?Cost Efficiency(?: of Spells)?$/i, to: ['manaEff'] },
+  { re: /^(?:Mana )?Flasks gain (\d+(?:\.\d+)?) charges per Second$/i, to: ['flaskCharges'] },
+  { re: /^(\d+)% increased (?:Mana )?Flask Charges gained$/i, to: ['flaskGain'] },
+  { re: /^(\d+)% reduced Flask Charges used$/i, to: ['flaskUse'] },
+  { re: /^(\d+)% increased Mana Recovery from Flasks$/i, to: ['flaskMana'] },
 ];
 
 const RES_ONE = /^\+?(-?\d+)% to (Fire|Cold|Lightning|Chaos) Resistance$/i;

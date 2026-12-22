@@ -165,13 +165,14 @@
           return {
             t: p.t, v: p.dps, split, est: p.est,
             when: p.rough ? `About ${new Date(p.t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : undefined,
-            notes: [`Level ${p.level}`, ...(p.rough ? ['Rough figure'] : []), ...(p.est ? ['~ = estimate, not in that save'] : []), ...(split ? ['Different fight bonuses ticked in PoB'] : [])],
+            notes: [`Level ${p.level}`, ...(p.rough ? ['Rough figure'] : []), ...(p.est ? ['~ = estimate, not in that save'] : []), ...(p.withSigil ? [`PoB shows ${Math.round(p.withSigil / 1000)}k: it also counts Sigil of Power`] : []), ...(split ? ['Different fight bonuses ticked in PoB'] : [])],
           };
         }),
       });
       return [line('in a fight', both.fight, false), line('no bonuses', both.plain, true)].filter((s) => s.points.length);
     });
   });
+  const sigilLeftOut = $derived((ch.dps ?? []).some((p) => p.withSigil));
   /** Gear score each time it changed, from the Gear tab's Progress log. */
   const scoreSeries = $derived.by((): TrendSeries[] => {
     // Life 0 = gear read before the overlay understood PoB's newer item format
@@ -370,7 +371,7 @@
         </button>
       {/if}
       {#if dpsSeries.length}
-        <TrendChart title="DPS" series={dpsSeries} caption="Solid: in a fight (crits, Arcane Surge, enemy pinned). Dashed: no bonuses." onopen={() => open('gear')} />
+        <TrendChart title="DPS" series={dpsSeries} caption={`Solid: in a fight (crits, Arcane Surge, enemy pinned). Dashed: no bonuses.${sigilLeftOut ? ' Sigil of Power not counted.' : ''}`} onopen={() => open('gear')} />
       {/if}
       {#if scoreSeries.length}
         <TrendChart title="Gear score" zoom series={scoreSeries} caption="Damage and defence from your gear only, one dot per change" onopen={() => open('gear')} />
