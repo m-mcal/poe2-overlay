@@ -44,9 +44,21 @@
   const atMost = (p: Promise<unknown>, ms: number) =>
     Promise.race([p.then(() => true, () => true), new Promise<boolean>((r) => setTimeout(() => r(false), ms))]);
 
+  /**
+   * Bumped for every item. Code that awaited something checks it to see
+   * whether a newer item came in meanwhile. (Comparing `item !== parsed`
+   * doesn't work: `item` is $state, so it holds a proxy of `parsed`, never
+   * `parsed` itself. That made every check stop after its first await:
+   * currency stuck on "Loading poe.ninja prices…", uniques without a
+   * poe.ninja price.)
+   */
+  let itemSeq = 0;
+
   async function handleText(text: string) {
     if (!text || text === lastText) return;
     lastText = text;
+    const mySeq = ++itemSeq;
+    const stale = () => mySeq !== itemSeq;
     const t0 = Date.now();
     const step = (what: string) => plog(`${what} +${Date.now() - t0}ms`);
     // A rate-limit countdown from the previous item doesn't apply to this one.
@@ -70,18 +82,21 @@
       scout = null;
       // poe2scout is shown beside poe.ninja; it loads on its own and never
       // holds up the poe.ninja price or the trade search.
-      void checkScout().then(() => { if (item === parsed) scout = scoutEstimate(parsed); });
+      void checkScout().then(() => { if (!stale()) scout = scoutEstimate(parsed); });
       // Uniques and rares always get a live trade search, so start it right
       // away instead of waiting for all of poe.ninja's price lists to download
       // first (the unique lists are big and used to hold the search up).
       const rarity = parsed.TypeFilters.filters.rarity?.value;
       if (rarity === 'Unique' || rarity === 'Rare') {
-        const overviewsReady = checkOverviews();
-        await search({ cached: true });
-        step(`trade done: ${status || `${prices.length} listings`}`);
-        await atMost(overviewsReady, 15000);
-        if (item !== parsed) return;
+        // poe.ninja's price shows as soon as it's there, also while the
+        // trade search is still running or waiting out a rate limit.
+        const searching = search({ cached: true }).then(() => step(`trade done: ${status || `${prices.length} listings`}`));
+        await atMost(checkOverviews(), 15000);
+        if (stale()) return;
         ninja = ninjaEstimate(parsed);
+        step(`poe.ninja: ${ninja ? `${ninja.price.amount} ${ninja.price.currency}` : 'no price'}`);
+        await searching;
+        if (stale()) return;
         if (prices.length) prices = withDivines(prices);
         return;
       }
@@ -89,14 +104,14 @@
       // (not the big unique lists) to know whether it is a currency-like item.
       status = 'Loading poe.ninja prices…';
       const ninjaOk = await atMost(checkExchange(), 6000);
-      if (item !== parsed) return;
+      if (stale()) return;
       ninja = ninjaEstimate(parsed);
       step(`poe.ninja ${ninjaOk ? 'ready' : 'still loading, gave up waiting'}: ${ninja ? `${ninja.price.amount} ${ninja.price.currency}` : 'no price'}`);
       const currencyLike = rarity === 'Currency' || isExchangeItem(parsed);
       if (currencyLike && !ninja) {
         status = 'Loading poe2scout prices…';
         const scoutOk = await atMost(checkScout(), 6000);
-        if (item !== parsed) return;
+        if (stale()) return;
         scout = scoutEstimate(parsed);
         step(`poe2scout ${scoutOk ? 'ready' : 'still loading, gave up waiting'}: ${scout ? `${scout.price.amount} ${scout.price.currency}` : 'no price'}`);
       }
