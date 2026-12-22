@@ -9,8 +9,9 @@ on:
   push:
     branches:
       - main
-    # Guide text is fetched live by the app, so guide-only pushes don't need a release.
+    # Guide text and base prices are fetched live by the app, so pushes with only those don't need a release.
     paths-ignore:
+      - 'data/**'
       - 'guides/builds/**'
       - 'tools/doc-xml-to-md.py'
   workflow_dispatch:

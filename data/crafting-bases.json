@@ -1,0 +1,191 @@
+{
+ "updated": "2026-12-22T18:48+08:00",
+ "divEx": 301.2,
+ "chaosEx": 10.94,
+ "minChaos": 2,
+ "styles": {
+  "own": {
+   "text": [
+    255,
+    255,
+    255
+   ],
+   "border": [
+    0,
+    255,
+    90
+   ],
+   "bg": [
+    0,
+    70,
+    25
+   ]
+  },
+  "sells": {
+   "text": [
+    130,
+    255,
+    150
+   ],
+   "border": [
+    0,
+    200,
+    70
+   ],
+   "bg": [
+    0,
+    40,
+    15
+   ]
+  }
+ },
+ "own": [
+  {
+   "name": "Vile Robe",
+   "ilvl": 82,
+   "budgetIlvl": 75,
+   "ex": 60.2
+  },
+  {
+   "name": "Sekhema Sandals",
+   "ilvl": 82,
+   "budgetIlvl": 75,
+   "ex": 52.3
+  },
+  {
+   "name": "Ancestral Tiara",
+   "ilvl": 82,
+   "budgetIlvl": 75,
+   "ex": 10.9
+  },
+  {
+   "name": "Kamasan Tiara",
+   "ilvl": 82,
+   "budgetIlvl": 75,
+   "ex": 10.9
+  },
+  {
+   "name": "Sacramental Robe",
+   "ilvl": 82,
+   "budgetIlvl": 75,
+   "ex": 10.9
+  },
+  {
+   "name": "Sirenscale Gloves",
+   "ilvl": 82,
+   "budgetIlvl": 75,
+   "ex": 10.9
+  },
+  {
+   "name": "Feathered Raiment",
+   "ilvl": 82,
+   "budgetIlvl": 75,
+   "ex": 8.0
+  },
+  {
+   "name": "Searing Wand",
+   "ilvl": 81,
+   "budgetIlvl": null,
+   "ex": 5.0
+  },
+  {
+   "name": "Frigid Wand",
+   "ilvl": 81,
+   "budgetIlvl": null,
+   "ex": 4.5
+  },
+  {
+   "name": "Druidic Focus",
+   "ilvl": 81,
+   "budgetIlvl": 75,
+   "ex": 2.0
+  },
+  {
+   "name": "Volatile Wand",
+   "ilvl": 81,
+   "budgetIlvl": null,
+   "ex": 2.0
+  },
+  {
+   "name": "Withered Wand",
+   "ilvl": 81,
+   "budgetIlvl": 75,
+   "ex": 2.0
+  },
+  {
+   "name": "Tasalian Focus",
+   "ilvl": 81,
+   "budgetIlvl": 75,
+   "ex": 1.5
+  },
+  {
+   "name": "Attuned Wand",
+   "ilvl": 81,
+   "budgetIlvl": null,
+   "ex": 1.0
+  },
+  {
+   "name": "Bone Wand",
+   "ilvl": 81,
+   "budgetIlvl": 75,
+   "ex": 1.0
+  },
+  {
+   "name": "Dueling Wand",
+   "ilvl": 81,
+   "budgetIlvl": 75,
+   "ex": 1.0
+  },
+  {
+   "name": "Galvanic Wand",
+   "ilvl": 81,
+   "budgetIlvl": 75,
+   "ex": 1.0
+  },
+  {
+   "name": "Siphoning Wand",
+   "ilvl": 81,
+   "budgetIlvl": null,
+   "ex": 1.0
+  },
+  {
+   "name": "Acrid Wand",
+   "ilvl": 81,
+   "budgetIlvl": null,
+   "ex": null
+  },
+  {
+   "name": "Twisted Wand",
+   "ilvl": 81,
+   "budgetIlvl": null,
+   "ex": null
+  }
+ ],
+ "sells": [
+  {
+   "name": "Greatsword",
+   "ilvl": 82,
+   "ex": 273.5
+  },
+  {
+   "name": "Warmonger Bow",
+   "ilvl": 82,
+   "ex": 196.9
+  },
+  {
+   "name": "Khanda",
+   "ilvl": 82,
+   "ex": 32.8
+  },
+  {
+   "name": "Massive Mitts",
+   "ilvl": 82,
+   "ex": 32.8
+  },
+  {
+   "name": "Crescent Dagger",
+   "ilvl": 82,
+   "ex": 21.9
+  }
+ ]
+}
