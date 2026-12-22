@@ -16,6 +16,7 @@
     autoSync, effectiveProfile, gear, loadGear, pobStaleReasons, runUpgradeScan, syncFromAccount, syncFromPob, viewChar,
   } from '#lib/gear/gear.svelte.js';
   import { evalSet, rateSlots } from '#lib/gear/score.js';
+  import TrendChart, { type TrendSeries } from './TrendChart.svelte';
   import { GEAR_SLOT_LABEL, GEAR_SLOTS } from '#lib/gear/items.js';
 
   type Tab = 'wealth' | 'maps' | 'gear' | 'selling' | 'campaign-rewards' | 'guide';
@@ -146,6 +147,34 @@
     const p = gear.scan.plan;
     if (!p) return [];
     return [...p.singles, ...p.combos].sort((a, b) => b.gainPct - a.gainPct).slice(0, 3);
+  });
+
+  /** DPS per PoB save, one line for each of the three skills saved last. */
+  const dpsSeries = $derived.by((): TrendSeries[] => {
+    const pts = ch.dps ?? [];
+    const recent = [...new Set([...pts].reverse().map((p) => p.skill))].slice(0, 3);
+    return [...new Set(pts.map((p) => p.skill))].filter((s) => recent.includes(s)).map((name) => ({
+      name,
+      points: pts.filter((p) => p.skill === name).map((p, i, own) => {
+        const split = i > 0 && own[i - 1].cfg !== p.cfg;
+        return {
+          t: p.t, v: p.dps, split,
+          when: p.rough ? `About ${new Date(p.t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : undefined,
+          notes: [`Level ${p.level}`, ...(p.rough ? ['Rough figure'] : []), ...(split ? ['Fight settings changed in PoB'] : [])],
+        };
+      }),
+    }));
+  });
+  /** Gear score each time it changed, from the Gear tab's Progress log. */
+  const scoreSeries = $derived.by((): TrendSeries[] => {
+    // Life 0 = gear read before the overlay understood PoB's newer item format
+    // (every stat came out as 0), so the score is wrong.
+    const pts = ch.history.filter((h) => h.score > 0 && h.life > 0).filter((h, i, a) => !i || h.score !== a[i - 1].score);
+    if (!pts.length) return [];
+    return [{
+      name: 'Gear score',
+      points: pts.map((h) => ({ t: h.t, v: h.score, notes: [`Level ${h.level} · ${h.life} life, ${h.es} ES from gear`] })),
+    }];
   });
 
   let gearBusy = $state(false);
@@ -296,7 +325,7 @@
     {/if}
   </div>
 
-  {#if worthChart || mapChart}
+  {#if worthChart || mapChart || dpsSeries.length || scoreSeries.length}
     <div class="d-charts">
       {#if worthChart}
         <button class="d-chart" type="button" onclick={() => open('wealth')} title="Open the Wealth tab">
@@ -332,6 +361,12 @@
             <path d={mapChart.line} class="c-line" />
           </svg>
         </button>
+      {/if}
+      {#if dpsSeries.length}
+        <TrendChart title="DPS" series={dpsSeries} caption="From Path of Building, one dot per save" onopen={() => open('gear')} />
+      {/if}
+      {#if scoreSeries.length}
+        <TrendChart title="Gear score" series={scoreSeries} caption="From the Gear tab, one dot per gear change" onopen={() => open('gear')} />
       {/if}
     </div>
   {/if}

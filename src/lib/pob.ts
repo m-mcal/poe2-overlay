@@ -220,13 +220,23 @@ function extractSkillGroups(root: Element): PobSkillGroup[] {
 
 // ── Item parsing ──────────────────────────────────────────────────────────────
 
+/** Newer PoB versions save a mod as its range plus where the roll landed:
+ *  "{range:0.25}+(60-79) to maximum Life" is +65. Put the rolled number back. */
+export function rollRanges(line: string): string {
+  const roll = Number(line.match(/\{range:([\d.]+)/)?.[1] ?? 0.5);
+  return line.replace(/\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)/g, (_, lo: string, hi: string) => {
+    const places = Math.max(lo.split('.')[1]?.length ?? 0, hi.split('.')[1]?.length ?? 0);
+    return String(Number((Number(lo) + roll * (Number(hi) - Number(lo))).toFixed(places)));
+  });
+}
+
 function stripTags(line: string): string {
   return line.replace(/\{[^}]*\}/g, '').trim();
 }
 
 function parseItemText(raw: string, slot: string): PobItem | null {
   const lines = raw.split('\n')
-    .map(l => stripTags(l))
+    .map(l => stripTags(rollRanges(l)))
     .filter(l => l.length > 0 && !l.startsWith('Socketed Gems'));
 
   if (lines.length < 2) return null;
@@ -278,6 +288,7 @@ function parseItemText(raw: string, slot: string): PobItem | null {
         line.startsWith('Selected Variant') ||
         line.startsWith('Implicits:')       ||
         line.startsWith('League:')          ||
+        /^(Crafted: |Prefix: |Suffix: )/.test(line) ||
         line.startsWith('Crafted Modifiers:')) continue;
     if (inReqs) {
       const m = line.match(/^(\w+):\s*(\d+)/);
