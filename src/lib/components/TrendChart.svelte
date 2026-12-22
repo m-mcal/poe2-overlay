@@ -10,17 +10,24 @@
     when?: string;
     /** Start a new line here: not comparable with the point before. */
     split?: boolean;
+    /** An estimate: shown with a ~. */
+    est?: boolean;
   }
-  export interface TrendSeries { name: string; points: TrendPoint[] }
+  export interface TrendSeries {
+    /** Series with the same name share a colour and a line in the legend. */
+    name: string;
+    /** Which version of it this is, e.g. "in a fight". */
+    kind?: string;
+    dash?: boolean;
+    points: TrendPoint[];
+  }
 </script>
 
 <script lang="ts">
   // Dashboard card: one or more lines with a dot per save. Saves are evenly
   // spaced (they come in bursts), with the day marked under the first of each.
-  let { title, series, caption, choices, zoom = false, onopen }: {
+  let { title, series, caption, zoom = false, onopen }: {
     title: string; series: TrendSeries[]; caption: string; onopen?: () => void;
-    /** Small switch next to the title, e.g. two ways to count the same thing. */
-    choices?: { label: string; on: boolean; pick: () => void }[];
     /** Fit the axis to the values instead of starting at 0. */
     zoom?: boolean;
   } = $props();
@@ -44,9 +51,13 @@
     const floor = zoom ? low - (max - low) * 0.15 : 0;
     const at = new Map(times.map((t, i) => [t, times.length < 2 ? W / 2 : P.l + (i / (times.length - 1)) * (W - P.l - P.r)]));
     const y = (v: number) => P.t + (1 - (v - floor) / (max - floor || 1)) * (H - P.t - P.b);
-    const lines = series.map((s, i) => ({
+    const names = [...new Set(series.map((s) => s.name))];
+    const lines = series.map((s) => ({
+      id: `${s.name}|${s.kind ?? ''}`,
       name: s.name,
-      color: COLORS[i % COLORS.length],
+      kind: s.kind,
+      dash: s.dash,
+      color: COLORS[names.indexOf(s.name) % COLORS.length],
       last: s.points[s.points.length - 1],
       old: s.points[s.points.length - 1].t < newest - 60_000,
       d: s.points.map((p, j) => `${j && !p.split ? 'L' : 'M'}${at.get(p.t)!.toFixed(1)},${y(p.v).toFixed(1)}`).join(' '),
@@ -62,7 +73,7 @@
       // Leave out a day that would run into the one before it.
       if (!days.length || x - days[days.length - 1].x > W * 0.12) days.push({ x, label });
     }
-    return { lines, days };
+    return { lines, days, legend: names.map((name) => lines.filter((l) => l.name === name)) };
   });
 
   let hoverX = $state<number | null>(null);
@@ -70,7 +81,7 @@
   const tip = $derived.by(() => {
     if (hoverX === null) return null;
     const px = hoverX;
-    const all = chart.lines.flatMap((s) => s.dots.map((d) => ({ ...d, name: s.name, color: s.color })));
+    const all = chart.lines.flatMap((s) => s.dots.map((d) => ({ ...d, id: s.id, name: s.kind ? `${s.name}, ${s.kind}` : s.name, color: s.color })));
     if (!all.length) return null;
     const near = all.reduce((a, b) => (Math.abs(b.x - px) < Math.abs(a.x - px) ? b : a));
     const rows = all.filter((d) => d.p.t === near.p.t);
@@ -84,15 +95,16 @@
 
 <div class="card">
   <span class="head">
-    <span class="title">
-      {title}
-      {#each choices ?? [] as c (c.label)}
-        <button class="pick" class:on={c.on} aria-pressed={c.on} type="button" onclick={c.pick}>{c.label}</button>
-      {/each}
-    </span>
+    <span class="title">{title}</span>
     <span class="legend">
-      {#each chart.lines as s (s.name)}
-        <span class="key">{#if chart.lines.length > 1}<i style:background={s.color}></i>{s.name}{/if} <b>{k(s.last.v)}</b>{#if s.old}<span class="dim">({ago(s.last.t)})</span>{/if}</span>
+      {#each chart.legend as group (group[0].name)}
+        <span class="key">
+          {#if chart.lines.length > 1}<i style:background={group[0].color}></i>{group[0].name}{/if}
+          {#each group as s (s.id)}
+            <span><b>{s.last.est ? '~' : ''}{k(s.last.v)}</b>{#if s.kind}<span class="dim">{` ${s.kind}`}</span>{/if}</span>
+          {/each}
+          {#if group.every((s) => s.old)}<span class="dim">({ago(group[0].last.t)})</span>{/if}
+        </span>
       {/each}
     </span>
   </span>
@@ -100,18 +112,18 @@
     <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
       {#if !zoom}<line x1="0" x2={W} y1={H - P.b} y2={H - P.b} class="base" />{/if}
       {#if tip}<line x1={tip.x} x2={tip.x} y1="0" y2={H} class="cross" />{/if}
-      {#each chart.lines as s (s.name)}
-        <path d={s.d} class="line" style:stroke={s.color} />
+      {#each chart.lines as s (s.id)}
+        <path d={s.d} class="line" class:dash={s.dash} style:stroke={s.color} />
         {#each s.dots as d (d.p.t)}
-          <line x1={d.x} x2={d.x} y1={d.y} y2={d.y} class="dot" class:small={s.dots.length > 40} style:stroke={s.color} />
+          <line x1={d.x} x2={d.x} y1={d.y} y2={d.y} class="dot" class:small={s.dash || s.dots.length > 40} style:stroke={s.color} />
         {/each}
       {/each}
     </svg>
     {#if tip}
       <span class="tip" class:left={tip.x > W / 2} style:left={`${(tip.x / W) * 100}%`}>
         <span class="dim">{tip.p.when ?? new Date(tip.p.t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
-        {#each tip.rows as r (r.name)}
-          <span class="key"><i style:background={r.color}></i>{r.name} <b>{Math.round(r.p.v).toLocaleString()}</b></span>
+        {#each tip.rows as r (r.id)}
+          <span class="key"><i style:background={r.color}></i>{r.name} <b>{r.p.est ? '~' : ''}{Math.round(r.p.v).toLocaleString()}</b></span>
         {/each}
         {#each tip.notes as n (n)}<span class="dim">{n}</span>{/each}
       </span>
@@ -142,7 +154,7 @@
   .card:hover { border-color: color-mix(in srgb, var(--c-accent) 50%, transparent); }
   .head { display: flex; justify-content: space-between; align-items: baseline; gap: 2px 6px; flex-wrap: wrap; }
   .title { font-weight: 600; color: var(--c-accent); }
-  .legend { display: flex; flex-wrap: wrap; gap: 0 8px; }
+  .legend { display: flex; flex-direction: column; gap: 1px; }
   .key { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
   .key i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
   .key b { font-variant-numeric: tabular-nums; }
@@ -158,20 +170,9 @@
     text-align: left;
     cursor: pointer;
   }
-  .pick {
-    margin-left: 4px;
-    padding: 0 5px;
-    background: none;
-    border: 1px solid var(--c-muted);
-    border-radius: 3px;
-    color: color-mix(in srgb, var(--c-primary) 65%, transparent);
-    font: inherit;
-    font-weight: 500;
-    cursor: pointer;
-  }
-  .pick.on { background: var(--c-muted); color: var(--c-primary); }
   svg { width: 100%; height: 56px; display: block; }
   .base { stroke: color-mix(in srgb, var(--c-primary) 14%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .line.dash { stroke-dasharray: 4 3; }
   .cross { stroke: color-mix(in srgb, var(--c-primary) 35%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .line { fill: none; stroke-width: 1.8; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
   /* Zero-length round-capped lines stay round in a stretched chart. */

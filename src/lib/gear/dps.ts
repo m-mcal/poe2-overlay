@@ -73,6 +73,31 @@ export function mergeEarlier(list: DpsPoint[], earlier: DpsPoint[]): DpsPoint[] 
   return missing.length ? [...list, ...missing.map((e) => ({ ...e, t: exact(e.t) }))].sort((a, b) => a.t - b.t) : list;
 }
 
+export interface DpsBoth extends DpsPoint {
+  /** Not in the save: scaled from the other figure. */
+  est?: boolean;
+}
+
+/** One skill's DPS with fight bonuses, and without. A PoB save only holds one
+ *  of the two, so the other is estimated from how far apart they were the last
+ *  time both were known for the same save. */
+export function dpsBothWays(points: DpsPoint[], skill: string): { fight: DpsBoth[]; plain: DpsBoth[] } {
+  const own = points.filter((p) => p.skill === skill).sort((a, b) => a.t - b.t);
+  const fight: DpsBoth[] = [];
+  const plain: DpsBoth[] = [];
+  let ratio = 0;
+  for (const t of new Set(own.map((p) => p.t))) {
+    const f = own.find((p) => p.t === t && p.cfg);
+    const n = own.find((p) => p.t === t && !p.cfg);
+    if (f && n) ratio = f.dps / n.dps;
+    if (f) fight.push(f);
+    else if (n && ratio) fight.push({ ...n, dps: Math.round(n.dps * ratio), est: true });
+    if (n) plain.push(n);
+    else if (f && ratio) plain.push({ ...f, dps: Math.round(f.dps / ratio), cfg: undefined, est: true });
+  }
+  return { fight, plain };
+}
+
 // Figures worked out in Path of Building from copies of earlier saves, by
 // SHA-1 of the character name (what PoB writes in the build too).
 const sgt = (day: number, time: string) => Date.parse(`2026-12-${day}T${time}:00+08:00`);
