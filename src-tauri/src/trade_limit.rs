@@ -58,24 +58,59 @@ pub struct Rule {
     pub window: Duration,
 }
 
+/// One rule with its own count. Each rule keeps its own list of hits (like
+/// EE2's one RateLimiter per rule): the server's count for the 6-hour rule
+/// ("102 of 600") must not be counted against the 10-second rule, which is
+/// what locked Alt+D out for ~5 minutes in v1.8.70-72.
+#[derive(Debug)]
+struct RuleState {
+    rule: Rule,
+    /// When each request in this rule's window went out, oldest first.
+    hits: VecDeque<Instant>,
+}
+
+impl RuleState {
+    fn window(&self) -> Duration {
+        self.rule.window + LATENCY
+    }
+
+    fn prune(&mut self, now: Instant) {
+        let w = self.window();
+        while self.hits.front().is_some_and(|t| now.duration_since(*t) >= w) {
+            self.hits.pop_front();
+        }
+    }
+
+    /// Time until one more request fits this rule.
+    fn wait(&self, now: Instant, background: bool) -> Duration {
+        let allowed = allowed(self.rule.max, background) as usize;
+        if self.hits.len() < allowed {
+            return Duration::ZERO;
+        }
+        // The hit that has to drop out of the window first.
+        let oldest = self.hits[self.hits.len() - allowed];
+        (oldest + self.window()).saturating_duration_since(now)
+    }
+}
+
 #[derive(Debug)]
 struct Policy {
-    rules: Vec<Rule>,
-    /// When each request we sent went out, oldest first.
-    hits: VecDeque<Instant>,
+    rules: Vec<RuleState>,
     /// GGG locked us out (429 / restricted state) until then.
     blocked_until: Option<Instant>,
 }
 
 impl Policy {
     fn new(kind: Kind) -> Self {
-        Policy { rules: kind.defaults(), hits: VecDeque::new(), blocked_until: None }
+        Policy {
+            rules: kind.defaults().into_iter().map(|rule| RuleState { rule, hits: VecDeque::new() }).collect(),
+            blocked_until: None,
+        }
     }
 
     fn prune(&mut self, now: Instant) {
-        let longest = self.rules.iter().map(|r| r.window).max().unwrap_or_default() + LATENCY;
-        while self.hits.front().is_some_and(|t| now.duration_since(*t) >= longest) {
-            self.hits.pop_front();
+        for r in &mut self.rules {
+            r.prune(now);
         }
     }
 
@@ -85,16 +120,8 @@ impl Policy {
             .blocked_until
             .map(|t| t.saturating_duration_since(now))
             .unwrap_or_default();
-        for rule in &self.rules {
-            let allowed = allowed(rule.max, background) as usize;
-            let window = rule.window + LATENCY;
-            let inside: Vec<&Instant> =
-                self.hits.iter().filter(|t| now.duration_since(**t) < window).collect();
-            if inside.len() >= allowed {
-                // The request that has to drop out of the window first.
-                let oldest = inside[inside.len() - allowed];
-                wait = wait.max((*oldest + window).saturating_duration_since(now));
-            }
+        for r in &self.rules {
+            wait = wait.max(r.wait(now, background));
         }
         wait
     }
@@ -123,7 +150,9 @@ impl Limiter {
         p.prune(now);
         let wait = p.wait(now, background);
         if wait.is_zero() {
-            p.hits.push_back(now);
+            for r in &mut p.rules {
+                r.hits.push_back(now);
+            }
         }
         wait
     }
@@ -135,7 +164,7 @@ impl Limiter {
         let p = map.entry(kind).or_insert_with(|| Policy::new(kind));
 
         if let Some(names) = header("x-rate-limit-rules") {
-            let mut rules = Vec::new();
+            let mut next: Vec<RuleState> = Vec::new();
             for name in names.split(',').map(|s| s.trim().to_ascii_lowercase()).filter(|s| !s.is_empty()) {
                 let (Some(limits), state) =
                     (header(&format!("x-rate-limit-{name}")), header(&format!("x-rate-limit-{name}-state")))
@@ -149,26 +178,29 @@ impl Limiter {
                         continue;
                     }
                     let rule = Rule { max: *max as u32, window: Duration::from_secs(*window) };
-                    rules.push(rule);
+                    // Keep our own hits for a rule we already had.
+                    let mut rs = match p.rules.iter().position(|r| r.rule == rule) {
+                        Some(j) => p.rules.swap_remove(j),
+                        None => RuleState { rule, hits: VecDeque::new() },
+                    };
+                    rs.prune(now);
                     if let Some((count, _, restricted)) = state.get(i) {
-                        // Server counted more than we did: pad our count.
-                        let w = rule.window + LATENCY;
-                        let ours = p.hits.iter().filter(|t| now.duration_since(**t) < w).count() as u64;
-                        for _ in ours..*count {
-                            p.hits.push_back(now);
+                        // Server counted more in THIS rule's window than we
+                        // did (other tools, or before a restart): pad this
+                        // rule only.
+                        for _ in (rs.hits.len() as u64)..*count {
+                            rs.hits.push_back(now);
                         }
                         if *restricted > 0 {
                             block(p, now + Duration::from_secs(*restricted));
                         }
                     }
+                    next.push(rs);
                 }
             }
-            if !rules.is_empty() {
-                p.rules = rules;
+            if !next.is_empty() {
+                p.rules = next;
             }
-            let mut sorted: Vec<Instant> = p.hits.drain(..).collect();
-            sorted.sort();
-            p.hits = sorted.into();
         }
 
         if status == 429 {
@@ -252,6 +284,41 @@ mod tests {
         assert!(l.try_acquire(Kind::Search, false, t).is_zero());
         let w = l.try_acquire(Kind::Search, false, t);
         assert!(w > Duration::from_secs(9) && w <= Duration::from_millis(10_500), "{w:?}");
+    }
+
+    #[test]
+    fn long_rule_count_does_not_block_short_rules() {
+        // Real headers from Mark's PC, 22 Dec: 102 of 600 searches in 6h.
+        let l = Limiter::default();
+        let t = Instant::now();
+        assert!(l.try_acquire(Kind::Search, true, t).is_zero());
+        l.update(
+            Kind::Search,
+            t,
+            headers(&[
+                ("x-rate-limit-rules", "Ip"),
+                ("x-rate-limit-ip", "5:10:60,15:60:300,30:300:1800,600:21600:3600"),
+                ("x-rate-limit-ip-state", "1:10:0,1:60:0,2:300:0,102:21600:0"),
+            ]),
+            200,
+        );
+        let t2 = t + Duration::from_secs(60);
+        assert!(l.try_acquire(Kind::Search, false, t2).is_zero());
+        assert!(l.try_acquire(Kind::Search, true, t2).is_zero());
+
+        let f = Limiter::default();
+        assert!(f.try_acquire(Kind::Fetch, true, t).is_zero());
+        f.update(
+            Kind::Fetch,
+            t,
+            headers(&[
+                ("x-rate-limit-rules", "Ip"),
+                ("x-rate-limit-ip", "12:4:10,16:12:300,50:300:300,1000:21600:1800"),
+                ("x-rate-limit-ip-state", "1:4:0,1:12:0,2:300:0,203:21600:0"),
+            ]),
+            200,
+        );
+        assert!(f.try_acquire(Kind::Fetch, true, t + Duration::from_millis(300)).is_zero());
     }
 
     #[test]
