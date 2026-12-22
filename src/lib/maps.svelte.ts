@@ -7,13 +7,15 @@ import { persistGet, persistSet } from '#lib/persist.js';
 import { getJson } from '#lib/price/http.js';
 import { league, loadLeague } from '#lib/price/league.js';
 import { previousLeague } from '#lib/price/market.js';
-import { addRuns, isMapArea, parseLogTs, type LeagueWindow, type MapRun, type OpenArea } from '#lib/maps/mapRuns.js';
+import { addRuns, isMapArea, parseLogTs, runKey, type LeagueWindow, type MapRun, type OpenArea } from '#lib/maps/mapRuns.js';
 
 // V2 added time per map; the old V1 data is dropped and the log re-read once.
 const RUNS_KEY = 'POE2OVERLAY_MAP_RUNS_V2';
 const STARTS_KEY = 'POE2OVERLAY_LEAGUE_STARTS_V1';
 /** Maps the player chose to leave out of the stats (area ids). */
 const HIDDEN_KEY = 'POE2OVERLAY_MAP_HIDDEN_V1';
+/** Single runs the player left out (e.g. AFK), by runKey (area|seed). */
+const HIDDEN_RUNS_KEY = 'POE2OVERLAY_MAP_HIDDEN_RUNS_V1';
 const NEEDLE = 'Generating level';
 
 interface Saved {
@@ -33,6 +35,8 @@ export const maps = $state({
   runs: [] as MapRun[],
   /** Area ids left out by the player, with the runs they had. */
   hidden: [] as string[],
+  /** Single runs left out by the player (runKey), e.g. an AFK one. */
+  hiddenRuns: [] as string[],
   /** The area the player is in (last area load), for the time of a map still going. */
   open: null as OpenArea | null,
   /** Time of the log's last line. */
@@ -46,7 +50,20 @@ let offset = 0;
 let all: MapRun[] = [];
 
 function publish() {
-  maps.runs = all.filter((r) => isMapArea(r.area) && !maps.hidden.includes(r.area));
+  const skip = new Set(maps.hiddenRuns);
+  maps.runs = all.filter((r) => isMapArea(r.area) && !maps.hidden.includes(r.area) && !skip.has(runKey(r)));
+}
+
+/** Leave one run out of every count, time and chart (or put it back). */
+export async function setRunHidden(key: string, hide: boolean): Promise<void> {
+  maps.hiddenRuns = hide ? [...new Set([...maps.hiddenRuns, key])] : maps.hiddenRuns.filter((k) => k !== key);
+  publish();
+  await persistSet(HIDDEN_RUNS_KEY, JSON.stringify(maps.hiddenRuns));
+}
+
+/** A left-out run as saved (for the "Left out" list), even though it no longer counts. */
+export function hiddenRun(key: string): MapRun | undefined {
+  return all.find((r) => runKey(r) === key);
 }
 
 /** Leave a map out of every count, time and chart (or put it back). */
@@ -74,6 +91,10 @@ async function load(): Promise<void> {
   try {
     const h = JSON.parse((await persistGet(HIDDEN_KEY)) ?? '[]');
     if (Array.isArray(h)) maps.hidden = h;
+  } catch { /* none hidden */ }
+  try {
+    const h = JSON.parse((await persistGet(HIDDEN_RUNS_KEY)) ?? '[]');
+    if (Array.isArray(h)) maps.hiddenRuns = h;
   } catch { /* none hidden */ }
   publish();
   maps.loaded = true;
