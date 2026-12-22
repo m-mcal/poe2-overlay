@@ -272,7 +272,7 @@ export function layerProblems(before: SetEval, after: SetEval, p: BuildProfile):
     const b = before.gear[d] ?? 0;
     if (b > 0 && (after.gear[d] ?? 0) < b * 0.95) out.push(`${d === 'es' ? 'Energy Shield' : d === 'evasion' ? 'Evasion' : 'Armour'} drops`);
   }
-  if ((p.weights.life ?? 0) >= 1) {
+  if ((p.weights.life ?? 0) >= 0.4) {
     const b = before.gear.life ?? 0;
     if (b > 0 && (after.gear.life ?? 0) < b * 0.9) out.push('Life drops');
   }

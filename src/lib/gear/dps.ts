@@ -34,46 +34,90 @@ export function configKey(xml: string): string {
   return out.sort().join(';');
 }
 
-/** The DPS in a saved build, or null if PoB had no damage skill selected. */
-export function dpsFromBuild(xml: string, savedAt: number): DpsPoint | null {
+/** The DPS figures in a saved build: the skill selected in PoB, plus every
+ *  other skill ticked "Include in Full DPS" there. Empty if it has none. */
+export function dpsFromBuild(xml: string, savedAt: number): DpsPoint[] {
   const stat = (k: string) => Number(xml.match(new RegExp(`<PlayerStat stat="${k}" value="([^"]+)"`))?.[1]);
-  const dps = stat('CombinedDPS') || stat('TotalDPS');
-  const skill = mainSkillName(xml);
-  if (!skill || !Number.isFinite(dps) || dps < 1) return null;
   const level = Number(xml.match(/<Build [^>]*\blevel="(\d+)"/)?.[1]) || 0;
   const cfg = configKey(xml);
-  return { t: savedAt, skill, dps: Math.round(dps), level, ...(cfg && { cfg }) };
+  const found = new Map<string, number>();
+  const main = mainSkillName(xml);
+  if (main) found.set(main, stat('CombinedDPS') || stat('TotalDPS'));
+  for (const m of xml.matchAll(/<FullDPSSkill\b([^>]*)>/g)) {
+    const a = Object.fromEntries([...m[1].matchAll(/(\w+)="([^"]*)"/g)].map((x) => [x[1], x[2]]));
+    // With a source it's a share of another skill (its ignite, a trigger), not a skill of its own.
+    if (a.stat && !a.source && !found.has(a.stat)) found.set(a.stat, Number(a.value));
+  }
+  return [...found]
+    .filter(([, dps]) => Number.isFinite(dps) && dps >= 1)
+    .map(([skill, dps]) => ({ t: savedAt, skill, dps: Math.round(dps), level, ...(cfg && { cfg }) }));
 }
+
+/** Two points on the same line: same skill, both with or both without fight bonuses. */
+const sameLine = (a: DpsPoint, b: DpsPoint) => a.skill === b.skill && !a.cfg === !b.cfg;
 
 /** `list` with `p` added, or `list` itself when it says nothing new: the same
  *  save read again, or a re-save that didn't change the damage. */
 export function addDpsPoint(list: DpsPoint[], p: DpsPoint): DpsPoint[] {
-  const last = list.filter((x) => x.skill === p.skill).at(-1);
-  if (last && (p.t <= last.t || (Math.abs(p.dps - last.dps) <= 1 && p.level === last.level && p.cfg === last.cfg))) return list;
+  const last = list.filter((x) => sameLine(x, p)).at(-1);
+  if (last && (p.t <= last.t || (Math.abs(p.dps - last.dps) <= 2 && p.level === last.level && p.cfg === last.cfg))) return list;
   return [...list, p].sort((a, b) => a.t - b.t).slice(-KEEP);
 }
 
-// Figures worked out from builds saved before the overlay tracked DPS, by
+/** `list` with worked-out points filled in where the overlay has none of its own. */
+export function mergeEarlier(list: DpsPoint[], earlier: DpsPoint[]): DpsPoint[] {
+  const missing = earlier.filter((e) => !list.some((x) =>
+    sameLine(x, e) && (x.t === e.t || (Math.abs(x.t - e.t) < 30 * 60_000 && Math.abs(x.dps - e.dps) <= 2))));
+  // Written down to the minute: use the save's exact time where it was seen, so they line up.
+  const exact = (t: number) => list.find((x) => x.t >= t && x.t < t + 60_000)?.t ?? t;
+  return missing.length ? [...list, ...missing.map((e) => ({ ...e, t: exact(e.t) }))].sort((a, b) => a.t - b.t) : list;
+}
+
+// Figures worked out in Path of Building from copies of earlier saves, by
 // SHA-1 of the character name (what PoB writes in the build too).
 const sgt = (day: number, time: string) => Date.parse(`2026-12-${day}T${time}:00+08:00`);
-const EARLIER: Record<string, DpsPoint[]> = {
-  '441e4d169ae253a2cf9d03b0123051d245afaaf4': [
-    { t: sgt(18, '12:00'), skill: 'Entangle', dps: 1014, level: 60, rough: true },
-    { t: sgt(18, '20:00'), skill: 'Entangle', dps: 1976, level: 63, rough: true },
-    { t: sgt(20, '18:00'), skill: 'Entangle', dps: 3109, level: 68, rough: true },
-    { t: sgt(20, '18:00'), skill: 'Thrashing Vines', dps: 6553, level: 68, rough: true },
-    { t: sgt(22, '16:20'), skill: 'Entangle', dps: 3527, level: 80, rough: true },
-    { t: sgt(22, '16:20'), skill: 'Thrashing Vines', dps: 7435, level: 80, rough: true },
-    { t: sgt(22, '17:13'), skill: 'Entangle', dps: 14776, level: 81 },
-    { t: sgt(22, '17:13'), skill: 'Thrashing Vines', dps: 28863, level: 81 },
-    { t: sgt(22, '17:43'), skill: 'Entangle', dps: 29640, level: 82 },
-    { t: sgt(22, '17:43'), skill: 'Thrashing Vines', dps: 39647, level: 82 },
-    { t: sgt(22, '21:07'), skill: 'Entangle', dps: 39203, level: 85 },
-    { t: sgt(22, '21:07'), skill: 'Thrashing Vines', dps: 46179, level: 85 },
-  ],
+const FIGHT = ['buffArcaneSurge', 'conditionCritRecently', 'conditionEnemyArmourBroken', 'conditionEnemyHindered', 'conditionEnemyPinned', 'conditionTriggeredSkillRecently']
+  .map((k) => `${k}=true`).join(';');
+/** One save: [Entangle, Thrashing Vines] without, then with, fight bonuses. */
+const save = (t: number, level: number, plain: [number, number], full: [number, number]): DpsPoint[] =>
+  (['Entangle', 'Thrashing Vines'] as const).flatMap((skill, i) => [
+    { t, skill, dps: plain[i], level },
+    { t, skill, dps: full[i], level, cfg: FIGHT },
+  ]);
+interface EarlierScore { t: number; level: number; score: number; life: number; es: number; res: [number, number, number, number] }
+const EARLIER: Record<string, { dps: DpsPoint[]; score: EarlierScore[] }> = {
+  '441e4d169ae253a2cf9d03b0123051d245afaaf4': {
+    dps: [
+      { t: sgt(18, '12:00'), skill: 'Entangle', dps: 1014, level: 60, rough: true },
+      { t: sgt(18, '20:00'), skill: 'Entangle', dps: 1976, level: 63, rough: true },
+      { t: sgt(20, '18:00'), skill: 'Entangle', dps: 3109, level: 68, rough: true },
+      { t: sgt(20, '18:00'), skill: 'Thrashing Vines', dps: 6553, level: 68, rough: true },
+      { t: sgt(22, '16:20'), skill: 'Entangle', dps: 3527, level: 80, rough: true },
+      { t: sgt(22, '16:20'), skill: 'Thrashing Vines', dps: 7435, level: 80, rough: true },
+      ...save(sgt(22, '17:13'), 81, [14776, 28863], [31770, 61385]),
+      ...save(sgt(22, '17:43'), 82, [29640, 39647], [64652, 86479]),
+      ...save(sgt(22, '21:07'), 85, [39203, 46179], [96418, 113573]),
+      ...save(sgt(22, '21:29'), 85, [44546, 58729], [109555, 144429]),
+      ...save(sgt(22, '21:31'), 85, [48644, 63862], [125714, 165047]),
+      ...save(sgt(23, '03:15'), 86, [60332, 79209], [153090, 200990]),
+    ],
+    // Gear in those saves, scored with the current weights (SCORE_REV 2).
+    score: [
+      { t: sgt(20, '18:00'), level: 68, score: 6333, life: 367, es: 493, res: [87, 79, 116, 0] },
+      { t: sgt(22, '17:13'), level: 81, score: 8635, life: 439, es: 1473, res: [88, 176, 98, 85] },
+      { t: sgt(22, '17:43'), level: 82, score: 8912, life: 668, es: 1473, res: [87, 113, 96, 85] },
+      { t: sgt(22, '21:29'), level: 85, score: 9226, life: 633, es: 1513, res: [87, 113, 96, 63] },
+      { t: sgt(22, '21:31'), level: 85, score: 9468, life: 633, es: 1513, res: [87, 113, 96, 63] },
+    ],
+  },
 };
 
-/** Points known from before tracking started, for a character's name hash. */
+/** DPS points known from before tracking started, for a character's name hash. */
 export function earlierDps(hash: string | undefined): DpsPoint[] {
-  return (hash && EARLIER[hash]) || [];
+  return EARLIER[hash ?? '']?.dps ?? [];
+}
+
+/** Gear scores of earlier saves under the current scoring, for a character's name hash. */
+export function earlierScores(hash: string | undefined) {
+  return EARLIER[hash ?? '']?.score ?? [];
 }

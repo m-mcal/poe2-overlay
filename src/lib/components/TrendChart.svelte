@@ -17,8 +17,12 @@
 <script lang="ts">
   // Dashboard card: one or more lines with a dot per save. Saves are evenly
   // spaced (they come in bursts), with the day marked under the first of each.
-  let { title, series, caption, onopen }: {
+  let { title, series, caption, choices, zoom = false, onopen }: {
     title: string; series: TrendSeries[]; caption: string; onopen?: () => void;
+    /** Small switch next to the title, e.g. two ways to count the same thing. */
+    choices?: { label: string; on: boolean; pick: () => void }[];
+    /** Fit the axis to the values instead of starting at 0. */
+    zoom?: boolean;
   } = $props();
 
   // Checked for colour-blind separation on the dark panel colours.
@@ -28,17 +32,23 @@
   const P = { l: 5, r: 5, t: 6, b: 4 };
 
   const day = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const ago = (t: number) => `from ${new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`;
   const k = (n: number) => (n >= 100_000 ? `${Math.round(n / 1000)}k` : n >= 10_000 ? `${(n / 1000).toFixed(1)}k` : Math.round(n).toLocaleString());
 
   const chart = $derived.by(() => {
     const times = [...new Set(series.flatMap((s) => s.points.map((p) => p.t)))].sort((a, b) => a - b);
+    const newest = times[times.length - 1];
     const max = Math.max(1, ...series.flatMap((s) => s.points.map((p) => p.v)));
+    // Zoomed: the axis starts below the lowest value, to show changes in a score that never nears 0.
+    const low = zoom ? Math.min(...series.flatMap((s) => s.points.map((p) => p.v))) : 0;
+    const floor = zoom ? low - (max - low) * 0.15 : 0;
     const at = new Map(times.map((t, i) => [t, times.length < 2 ? W / 2 : P.l + (i / (times.length - 1)) * (W - P.l - P.r)]));
-    const y = (v: number) => P.t + (1 - Math.max(0, v) / max) * (H - P.t - P.b);
+    const y = (v: number) => P.t + (1 - (v - floor) / (max - floor || 1)) * (H - P.t - P.b);
     const lines = series.map((s, i) => ({
       name: s.name,
       color: COLORS[i % COLORS.length],
       last: s.points[s.points.length - 1],
+      old: s.points[s.points.length - 1].t < newest - 60_000,
       d: s.points.map((p, j) => `${j && !p.split ? 'L' : 'M'}${at.get(p.t)!.toFixed(1)},${y(p.v).toFixed(1)}`).join(' '),
       dots: s.points.map((p) => ({ p, x: at.get(p.t)!, y: y(p.v) })),
     }));
@@ -72,18 +82,23 @@
   }
 </script>
 
-<button class="card" type="button" onclick={() => onopen?.()}>
+<div class="card">
   <span class="head">
-    <span class="title">{title}</span>
+    <span class="title">
+      {title}
+      {#each choices ?? [] as c (c.label)}
+        <button class="pick" class:on={c.on} aria-pressed={c.on} type="button" onclick={c.pick}>{c.label}</button>
+      {/each}
+    </span>
     <span class="legend">
       {#each chart.lines as s (s.name)}
-        <span class="key">{#if chart.lines.length > 1}<i style:background={s.color}></i>{s.name}{/if} <b>{k(s.last.v)}</b></span>
+        <span class="key">{#if chart.lines.length > 1}<i style:background={s.color}></i>{s.name}{/if} <b>{k(s.last.v)}</b>{#if s.old}<span class="dim">({ago(s.last.t)})</span>{/if}</span>
       {/each}
     </span>
   </span>
-  <span class="plot" role="presentation" onpointermove={move} onpointerleave={() => (hoverX = null)}>
+  <button class="plot" type="button" aria-label={`${title}: open the Gear tab`} onclick={() => onopen?.()} onpointermove={move} onpointerleave={() => (hoverX = null)}>
     <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
-      <line x1="0" x2={W} y1={H - P.b} y2={H - P.b} class="base" />
+      {#if !zoom}<line x1="0" x2={W} y1={H - P.b} y2={H - P.b} class="base" />{/if}
       {#if tip}<line x1={tip.x} x2={tip.x} y1="0" y2={H} class="cross" />{/if}
       {#each chart.lines as s (s.name)}
         <path d={s.d} class="line" style:stroke={s.color} />
@@ -101,14 +116,14 @@
         {#each tip.notes as n (n)}<span class="dim">{n}</span>{/each}
       </span>
     {/if}
-  </span>
+  </button>
   <span class="days">
     {#each chart.days as d (d.x)}
       <span style:left={`${(d.x / W) * 100}%`} class:end={d.x > W * 0.88} class:mid={d.x > W * 0.06 && d.x <= W * 0.88}>{d.label}</span>
     {/each}
   </span>
   <span class="dim">{caption}</span>
-</button>
+</div>
 
 <style>
   .card {
@@ -122,7 +137,6 @@
     color: inherit;
     font: inherit;
     text-align: left;
-    cursor: pointer;
     min-width: 0;
   }
   .card:hover { border-color: color-mix(in srgb, var(--c-accent) 50%, transparent); }
@@ -132,7 +146,30 @@
   .key { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
   .key i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
   .key b { font-variant-numeric: tabular-nums; }
-  .plot { position: relative; display: block; }
+  .plot {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .pick {
+    margin-left: 4px;
+    padding: 0 5px;
+    background: none;
+    border: 1px solid var(--c-muted);
+    border-radius: 3px;
+    color: color-mix(in srgb, var(--c-primary) 65%, transparent);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .pick.on { background: var(--c-muted); color: var(--c-primary); }
   svg { width: 100%; height: 56px; display: block; }
   .base { stroke: color-mix(in srgb, var(--c-primary) 14%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .cross { stroke: color-mix(in srgb, var(--c-primary) 35%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; }
