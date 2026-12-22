@@ -11,6 +11,9 @@ Usage:
 
 levelling.build.json is the in-game planner export (passives in point order).
 Stages are listed in STAGES below. Needs Pillow and the Inter font.
+
+A 4th argument draws extra stages from a JSON file instead, on top of a
+saved tree (see guides/builds/img/plant-oracle/after-85.json).
 """
 import json, math, sys
 from PIL import Image, ImageDraw, ImageFont
@@ -64,8 +67,13 @@ def size(k):
 def render(slug, a, b, title, targets):
     pts_ = list(range(a, b + 1)) if b else a
     new = [order[i - 1] for i in pts_]; old = {order[i] for i in range(pts_[0] - 1)} | {order[i - 1] for i in range(1, max(pts_)) if i not in pts_} | {START}
+    draw(slug, new, pts_, old, title, targets)
+
+
+def draw(slug, new, pts_, old, title, targets, labels=None, word='Point'):
     num = {k: p for k, p in zip(new, pts_)}
-    if targets is None: targets = [k for k in new if N[k].get('isNotable') or N[k].get('isKeystone')]
+    lab_ = dict(zip(new, labels)) if labels else {k: str(p) for k, p in num.items()}
+    if targets is None: targets = [k for k in new if N[k].get('isNotable') or N[k].get('isKeystone') or N[k].get('isJewelSocket') or N[k]['name'] == 'Jewel Socket']
     # where this stage starts: the earlier node the first new node hangs off
     parent = {}
     for k in new:
@@ -140,17 +148,26 @@ def render(slug, a, b, title, targets):
     for e in entries:
         ex_, ey_ = xy(e)
         lab = 'Start at your class start' if e == START else ('Start here' if len(entries) == 1 else 'Branch off here')
+        if e != START and (N[e].get('isNotable') or N[e].get('isKeystone')):
+            lab += ': ' + NAMES.get(N[e]['name'], N[e]['name'])
         bb = d.textbbox((0, 0), lab, font=fb); lw = bb[2] - bb[0]; lh = bb[3] - bb[1]
-        lx = min(max(ex_ - lw / 2, 16 * SS), W * SS - lw - 16 * SS)
-        ly = ey_ + 30 * SS
-        if ly + 30 * SS > img.height - bot * SS: ly = ey_ - 50 * SS
+        def spot(cx, cy):
+            return min(max(cx - lw / 2, 16 * SS), W * SS - lw - 16 * SS), cy - lh / 2
+        def free(lx, ly):
+            r = (lx - 14 * SS, ly - 12 * SS, lx + lw + 14 * SS, ly + lh + 14 * SS)
+            if r[1] < top * SS or r[3] > img.height - bot * SS: return False
+            return not any(r[0] < xy(o)[0] < r[2] and r[1] < xy(o)[1] < r[3] for o in new)
+        opts = [spot(ex_, ey_ + 40 * SS), spot(ex_, ey_ - 40 * SS),
+                spot(ex_ - lw / 2 - 40 * SS, ey_), spot(ex_ + lw / 2 + 40 * SS, ey_),
+                spot(ex_, ey_ + 70 * SS), spot(ex_, ey_ - 70 * SS)]
+        lx, ly = next((o for o in opts if free(*o)), opts[0])
         d.ellipse([ex_ - 26 * SS, ey_ - 26 * SS, ex_ + 26 * SS, ey_ + 26 * SS], outline=TXT, width=3 * SS)
         d.rounded_rectangle([lx - 8 * SS, ly - 6 * SS, lx + lw + 8 * SS, ly + lh + 8 * SS], 6 * SS, fill=(20, 19, 18), outline=TXT, width=2 * SS)
         d.text((lx, ly - bb[1]), lab, font=fb, fill=TXT)
         taken.append((lx - 8 * SS, ly - 6 * SS, lx + lw + 8 * SS, ly + lh + 8 * SS)); taken.append((ex_ - 20 * SS, ey_ - 20 * SS, ex_ + 20 * SS, ey_ + 20 * SS))
     for k in new:
         if k in targets: continue
-        x, y = xy(k); t = str(num[k])
+        x, y = xy(k); t = lab_[k]
         bb = d.textbbox((0, 0), t, font=fn); tw, th = bb[2] - bb[0], bb[3] - bb[1]
         bw, bh = tw + 8 * SS, th + 8 * SS
         best = None
@@ -184,7 +201,7 @@ def render(slug, a, b, title, targets):
     for k in targets:
         x, y = xy(k)
         name = NAMES.get(N[k]['name'], N[k]['name'])
-        sub = 'Point %d · aim here' % num[k]
+        sub = '%s %s · aim here' % (word, lab_[k])
         bb = d.textbbox((0, 0), name, font=fl); tw = bb[2] - bb[0]; th = bb[3] - bb[1]
         sb = d.textbbox((0, 0), sub, font=fs); bw = max(tw, sb[2] - sb[0]) + 20 * SS; bh = th + (sb[3] - sb[1]) + 26 * SS
         base = math.atan2(y - cy_all, x - cx_all)
@@ -231,8 +248,18 @@ def render(slug, a, b, title, targets):
         d.text((lx + 26 * SS, ly - 2 * SS), t, font=F(21 * SS), fill=SUB)
         lx += (26 + 16) * SS + d.textlength(t, font=F(21 * SS))
     img = img.resize((W, H + top + bot), Image.LANCZOS)
-    img = img.quantize(colors=96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    img = img.quantize(colors=96, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE)
     img.save(f'{OUT}/{slug}.png')
     print(slug, img.size)
 
-for st in STAGES: render(*st)
+if len(sys.argv) > 4:
+    # Extra stages from a JSON file: {"allocated": [node ids you already have],
+    # "stages": [{"slug", "title", "nodes": [ids in click order], "labels": [..]}]}
+    extra = json.load(open(sys.argv[4]))
+    have = {str(k) for k in extra['allocated']} | {START}
+    for st in extra['stages']:
+        ids = [str(k) for k in st['nodes']]
+        draw(st['slug'], ids, list(range(1, len(ids) + 1)), have, st['title'], None,
+             st.get('labels'), st.get('word', 'Level'))
+else:
+    for st in STAGES: render(*st)
