@@ -29,7 +29,7 @@ pub fn init_log(app: &tauri::AppHandle) {
     if let Ok(dir) = app.path().app_config_dir() {
         let _ = std::fs::create_dir_all(&dir);
         let _ = LOG_PATH.set(dir.join("price-check.log"));
-        plog(&format!("--- app start v{} ---", env!("CARGO_PKG_VERSION")));
+        plog(&format!("--- app start v{} ---", app.package_info().version));
     }
 }
 
@@ -273,6 +273,9 @@ pub async fn price_http(
     let status = resp.status().as_u16();
     if let Some(kind) = kind {
         limiter().update(kind, Instant::now(), &header, status);
+        if let (Some(l), Some(st)) = (header("x-rate-limit-ip"), header("x-rate-limit-ip-state")) {
+            plog(&format!("  limits {l} state {st}"));
+        }
     }
     let retry_after = header("retry-after");
     let rate_limit_ip_state = header("x-rate-limit-ip-state");
