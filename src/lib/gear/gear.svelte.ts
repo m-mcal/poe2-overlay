@@ -18,8 +18,8 @@ import {
 } from './items.js';
 import { presetById, SCORE_REV, upgradeProfile, type BuildProfile } from './profiles.js';
 import { DEFAULT_BASE, evalSet, holdsTwoHander, rateSlots, type CharacterBase } from './score.js';
-import { planUpgrades, searchSlot, type Candidate, type UpgradePlan } from './upgrades.js';
-import { sumStats } from './stats.js';
+import { planUpgrades, searchSlot, type Candidate, type Swap, type UpgradePlan } from './upgrades.js';
+import { sumStats, statsOf } from './stats.js';
 import { addDpsPoint, dpsFromBuild, earlierDps, earlierScores, mergeEarlier, type DpsPoint } from './dps.js';
 import { loadGemData, profileForSkills, skillsFromBuild, type TrackedSkill } from './skills.js';
 
@@ -175,6 +175,10 @@ export async function loadGear(): Promise<void> {
       const d = JSON.parse(raw) as Saved;
       gear.active = d.active || 'Main';
       gear.characters = d.characters ?? {};
+      // Read the mods again: an update may understand lines an older version skipped.
+      for (const c of Object.values(gear.characters)) {
+        for (const it of Object.values(c.set ?? {})) if (it?.mods?.length) it.stats = statsOf(it.mods, it.defences ?? {});
+      }
       if (d.profile) gear.profile = d.profile;
       // Profiles saved before the wand + focus plan (17 Dec) pick it up.
       if (gear.profile.id === 'plant-oracle' && !gear.profile.weaponPlan) gear.profile = presetById('plant-oracle');
@@ -375,9 +379,9 @@ export async function importPob(input: string, opts: { gear?: boolean; file?: st
   const total = (k: string) => (ps[`${k}Resist`] ?? 0) + (ps[`${k}ResistOverCap`] ?? 0);
   const useBase = opts.gear !== false || c.baseSource !== 'sheet';
   if ('FireResist' in ps && useBase) {
-    // PoB (PoE2) has no setting for the campaign's resist rewards, so its
-    // totals leave them out: add the ones you've earned.
-    const q = questRes(build.level || c.base.level);
+    // The campaign's resist rewards are nodes of their own in PoB's tree. A save
+    // without them leaves them out of its totals: add the ones you've earned.
+    const q = hasQuestRes(xml) ? { fireRes: 0, coldRes: 0, lightRes: 0 } : questRes(build.level || c.base.level);
     c.base.res = {
       fireRes: total('Fire') - (gearSum.fireRes ?? 0) + q.fireRes,
       coldRes: total('Cold') - (gearSum.coldRes ?? 0) + q.coldRes,
@@ -398,6 +402,15 @@ export async function importPob(input: string, opts: { gear?: boolean; file?: st
   c.base.level = build.level || c.base.level;
   gear.message = `Imported ${Object.keys(items).length} items from PoB (level ${build.level}).`;
   onGearChanged();
+}
+
+/** PoB tree nodes that stand for the campaign's resistance rewards. */
+const QUEST_RES_NODES = ['34570', '49123', '49308', '44745'];
+function hasQuestRes(xml: string): boolean {
+  const specs = [...xml.matchAll(/<Spec\b[^>]*\bnodes="([^"]*)"/g)];
+  const active = Number(xml.match(/<Tree\b[^>]*activeSpec="(\d+)"/)?.[1]) || 1;
+  const nodes = new Set((specs[active - 1] ?? specs[0])?.[1].split(',') ?? []);
+  return QUEST_RES_NODES.some((n) => nodes.has(n));
 }
 
 /** The build profile, tuned to the skills in your PoB build (see skills.ts). */
@@ -484,6 +497,19 @@ export function budgetDiv(): number {
   return Math.max(0, totalDiv(wealth.holdings) * b.share);
 }
 
+/** What a scan suggested, small enough to keep on disk: the items, prices and
+ *  score gains, without pictures and whispers. */
+function savedPicks(plan: UpgradePlan) {
+  const swap = (sw: Swap & { problems?: string[] }) => ({
+    gain: Math.round(sw.gain), cost: Number(sw.cost.toFixed(2)), problems: sw.problems,
+    items: sw.picks.map((x) => ({
+      slot: x.slot, name: x.item.name, base: x.item.base, mods: [...x.item.mods],
+      price: `${x.price.amount} ${x.price.currency}`, seller: x.seller, id: x.id, searchId: x.searchId,
+    })),
+  });
+  return { singles: plan.singles.map(swap), combos: plan.combos.map(swap), blocked: plan.blocked.map(swap) };
+}
+
 /** Search the trade site for upgrades to `slots` (default: every gear slot)
  *  and plan the best single and multi-piece swaps. */
 export async function runUpgradeScan(slots?: GearSlot[]): Promise<void> {
@@ -553,8 +579,10 @@ export async function runUpgradeScan(slots?: GearSlot[]): Promise<void> {
     s.plan = planUpgrades(c.set, all, budget, prof, c.base);
     for (const sw of s.plan.singles) { const r = s.report[sw.picks[0].slot]; if (r) r.better++; }
     for (const sw of s.plan.blocked) { const r = s.report[sw.picks[0].slot]; if (r) r.blocked++; }
-    // Kept on disk so a failed scan can be looked into afterwards.
-    void persistSet(SCAN_KEY, JSON.stringify({ at: Date.now(), budget, divEx, error: s.error, report: $state.snapshot(s.report) }));
+    // Kept on disk so a failed scan, or an odd suggestion, can be looked into afterwards.
+    void persistSet(SCAN_KEY, JSON.stringify({
+      at: Date.now(), budget, divEx, error: s.error, report: $state.snapshot(s.report), rev: SCORE_REV, picks: savedPicks(s.plan),
+    }));
     rememberIcons(all.map((x) => x.item));
     s.at = Date.now();
     s.progress = '';

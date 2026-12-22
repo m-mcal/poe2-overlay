@@ -46,9 +46,9 @@ export interface BuildProfile {
 }
 
 /** Bumped when scoring changes enough that older scores can't be compared. */
-export const SCORE_REV = 2;
+export const SCORE_REV = 3;
 
-/** Plant Oracle weights before SCORE_REV 2, to spot ones you changed yourself. */
+/** Plant Oracle weights before they were measured (SCORE_REV 2), to spot ones you changed yourself. */
 const PLANT_ORACLE_V1: Partial<Record<StatKey, number>> = {
   spellLevels: 80, spellDmg: 3, castSpeed: 7, spellCrit: 2, critChance: 1.5, spellCritBonus: 2.5, critBonus: 2,
   elemDmg: 1, extraDmg: 3, es: 1, esPct: 1, life: 1.3, lifePct: 1, mana: 0.3,
@@ -85,11 +85,16 @@ export const PRESETS: BuildProfile[] = [
     // bonuses on), with 1% more damage worth as much as 1% more Life + ES.
     // 1% of that pool is about 22 flat ES on gear, so a stat is worth
     // 22 x the % damage one unit of it adds.
+    // Flask charges are valued by the mana they bring back, at the same points
+    // per mana as manaRegen (1% = 0.48 mana a second). On his level 87 save the
+    // belt keeps the mana flask giving about 130 mana a second; one unit of each
+    // stat below changes that by about 150, 0.67, 1.6 and 1.3.
     weights: {
       spellLevels: 290, physSpellLevels: 290, moreSpellDmg: 21.5, spellDmg: 2.8, castSpeed: 8.5,
       spellCrit: 3.2, critChance: 3.2, critBonus: 3.2, spellCritBonus: 3.2,
       extraPhys: 14, extraDmg: 3, extraLightning: 1.7, elemDmg: 0,
       es: 1, esPct: 0.15, life: 0.5, lifePct: 0.75, mana: 0.3, manaRegen: 0.6, manaEff: 2.2,
+      flaskCharges: 185, flaskGain: 0.8, flaskUse: 2, flaskMana: 1.6,
       fireRes: 6, coldRes: 6, lightRes: 6, chaosRes: 2,
       ms: 10, spirit: 2.5, rarity: 0.5, int: 0.4, dex: 0.25, str: 0.5,
       esRecharge: 0.8, esRechargeStart: 0.8, evasion: 0.05, armour: 0.05,
@@ -104,7 +109,7 @@ export const PRESETS: BuildProfile[] = [
       amulet: 'Lunar Amulet: +3 Spell levels, Spell Damage, Cast Speed, crit damage, ES',
       ring1: 'Amethyst Ring: Chaos res, life, mana, Cast Speed, rarity',
       ring2: 'Amethyst Ring: all three elemental res, life, mana, rarity',
-      belt: 'Linen Belt: life, all three elemental res, mana, armour',
+      belt: 'Fine Belt: flask charges per second (keeps the mana flask going), life, elemental res',
     },
     source: 'Ninth Sky write-up of Raxx\'s 1.0 build (Guide tab), switched to wand + focus for endgame',
     weaponPlan: { weapon1: 'Wands', offhand: 'Foci' },
@@ -210,6 +215,6 @@ export const SLOT_CAPS: Record<GearSlot, Partial<Record<StatKey, number>>> = {
   },
   belt: {
     life: 225, mana: 180, armour: 300, fireRes: 42, coldRes: 42, lightRes: 42, chaosRes: 27,
-    str: 40, esRecharge: 40, rarity: 20,
+    str: 40, esRecharge: 40, rarity: 20, flaskCharges: 0.9, flaskGain: 40, flaskUse: 25,
   },
 };

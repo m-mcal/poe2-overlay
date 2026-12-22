@@ -54,7 +54,7 @@ const MAX_WEIGHTS = 10;
 /** Fallback sizes tried, in order, after a "too complex" error. */
 const TRIM_STEPS = [7, 5, 3];
 
-export interface WeightFilter { key: StatKey; id: string; weight: number }
+export interface WeightFilter { key: StatKey; id: string; implicitId?: string; weight: number }
 
 /** The weighted-sum filters for a slot: stats the slot can roll that the
  *  build values, most valuable first. Resists you're well over cap on count less. */
@@ -70,7 +70,7 @@ export function slotWeights(slot: GearSlot, p: BuildProfile, base: CharacterBase
     if (RES_KEYS.includes(s.key) && setRes[s.key as 'fireRes'] >= p.resCap + 15) w *= 0.2;
     if (s.key === 'chaosRes' && setRes.chaosRes >= p.chaosTarget + 15) w *= 0.3;
     if (w < 0.05) continue;
-    out.push({ key: s.key, id: s.tradeId, weight: Math.round(w * 100) / 100, rank: w * (caps[s.key] ?? 0) });
+    out.push({ key: s.key, id: s.tradeId, implicitId: s.implicitId, weight: Math.round(w * 100) / 100, rank: w * (caps[s.key] ?? 0) });
   }
   return out.sort((a, b) => b.rank - a.rank).slice(0, MAX_WEIGHTS).map(({ rank: _r, ...f }) => f);
 }
@@ -78,6 +78,29 @@ export function slotWeights(slot: GearSlot, p: BuildProfile, base: CharacterBase
 /** The item's score using only the weighted filters (what the trade site sees). */
 export function tradeScore(stats: StatMap, weights: WeightFilter[]): number {
   return weights.reduce((s, f) => s + f.weight * (stats[f.key] ?? 0), 0);
+}
+
+/** Signed out, the trade site refuses every weighted search. This asks for items
+ *  at least as good as yours on the slot's most valuable stats instead
+ *  (`ease` below 1 asks for a little less). */
+function minimumStats(slot: GearSlot, current: GearItem | undefined, weights: WeightFilter[], count: number, ease: number) {
+  const caps = SLOT_CAPS[slot];
+  // An item's own Energy Shield isn't in the trade site's stat total; the query's base filter covers it.
+  const ownDefence = ARMOUR_SLOTS.includes(slot) || slot === 'offhand';
+  return weights
+    .filter((w) => !(ownDefence && w.key === 'es'))
+    .map((w) => {
+      const own = current?.stats[w.key] ?? 0;
+      return { w, min: own > 0 ? own * ease : current ? 0 : (caps[w.key] ?? 0) * 0.5 * ease };
+    })
+    .filter((x) => x.min > 0)
+    .sort((a, b) => b.min * b.w.weight - a.min * a.w.weight)
+    .slice(0, count)
+    .map(({ w, min }) => {
+      // The filter only sees the rolled part of a stat its base can also have.
+      const m = w.implicitId ? min * 0.6 : min;
+      return { id: w.id, value: { min: m < 5 ? Number(m.toFixed(2)) : Math.floor(m) } };
+    });
 }
 
 export function buildUpgradeQuery(args: {
@@ -89,6 +112,8 @@ export function buildUpgradeQuery(args: {
   base: CharacterBase;
   opts: UpgradeOptions;
   sort: 'value' | 'price';
+  /** Ask for minimum stats instead of a weighted sum. */
+  minimums?: { count: number; ease: number };
 }): Record<string, unknown> {
   const { slot, current, weights, p, base, opts, sort } = args;
   const filters: Record<string, unknown> = {};
@@ -115,12 +140,20 @@ export function buildUpgradeQuery(args: {
   const budgetEx = Math.floor(opts.budgetDiv * opts.divEx);
   if (budgetEx > 0) filters.trade_filters = { filters: { price: { max: budgetEx } } };
 
+  if (args.minimums) {
+    const need = minimumStats(slot, current, weights, args.minimums.count, args.minimums.ease);
+    return {
+      query: { status: { option: opts.status }, stats: [{ type: 'and', filters: need }], filters },
+      sort: sort === 'price' || !need.length ? { price: 'asc' } : { [`stat.${need[0].id}`]: 'desc' },
+    };
+  }
+
   const cur = current ? tradeScore(current.stats, weights) : 0;
   const min = sort === 'price' ? Math.max(1, Math.round(cur * 1.05)) : Math.max(1, Math.round(cur * 0.9));
   return {
     query: {
       status: { option: opts.status },
-      stats: [{ type: 'weight', value: { min }, filters: weights.map((w) => ({ id: w.id, value: { weight: w.weight } })) }],
+      stats: [{ type: 'weight', value: { min }, filters: weights.flatMap((w) => [w.id, w.implicitId].filter((id) => !!id).map((id) => ({ id, value: { weight: w.weight } }))) }],
       filters,
     },
     sort: sort === 'price' ? { price: 'asc' } : { 'statgroup.0': 'desc' },
@@ -185,6 +218,12 @@ async function tradeFetch(ids: string[], queryId: string): Promise<FetchRes['res
   return out;
 }
 
+/** Set once the trade site has refused a weighted search for being signed out,
+ *  so later slots don't spend searches finding that out again. */
+let signedOut = false;
+/** Minimum-stat searches tried in order until one finds something. */
+const MINIMUM_STEPS = [{ count: 3, ease: 1 }, { count: 3, ease: 0.8 }, { count: 2, ease: 0.8 }];
+
 export interface SlotSearch {
   slot: GearSlot;
   current?: GearItem;
@@ -217,12 +256,18 @@ export async function searchSlot(
   let inBudget = 0;
   for (const sort of sorts) {
     let res: SearchRes;
-    for (let step = 0; ; step++) {
-      const body = buildUpgradeQuery({ slot: s.slot, current, itemClass, weights, p, base, opts, sort });
+    for (let step = 0, easier = 0; ; step++) {
+      const minimums = signedOut ? MINIMUM_STEPS[easier] : undefined;
+      const body = buildUpgradeQuery({ slot: s.slot, current, itemClass, weights, p, base, opts, sort, minimums });
       try {
         res = await tradeSearch(body, league, onWait);
-        break;
+        if (!minimums || res.total > 0 || easier === MINIMUM_STEPS.length - 1) break;
+        easier++;
       } catch (e) {
+        if (!signedOut && (e as { tooComplex?: boolean }).tooComplex && /logging in/i.test((e as Error).message)) {
+          signedOut = true;
+          continue;
+        }
         // Too many stat filters: keep the most valuable ones and try again.
         const next = TRIM_STEPS.find((n) => n < weights.length);
         if (!(e as { tooComplex?: boolean }).tooComplex || next === undefined || step > TRIM_STEPS.length) throw e;

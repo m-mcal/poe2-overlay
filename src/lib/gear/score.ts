@@ -100,8 +100,10 @@ export function activeSlots(set: Partial<Record<GearSlot, GearItem>>, p?: BuildP
   return GEAR_SLOTS;
 }
 
-/** Score a well-rolled rare in this slot would get, scaled to the character's level. */
-export function slotBenchmark(slot: GearSlot, p: BuildProfile, base: CharacterBase): number {
+/** Score a well-rolled rare in this slot would get, scaled to the character's level.
+ *  `others` = resistances from everything but this slot: only what is still
+ *  missing to the cap counts, since resistance above it does nothing. */
+export function slotBenchmark(slot: GearSlot, p: BuildProfile, base: CharacterBase, others?: SetEval['res']): number {
   const caps = SLOT_CAPS[slot];
   let defence = 0;
   if (ARMOUR_SLOTS.includes(slot) || slot === 'offhand') {
@@ -115,7 +117,12 @@ export function slotBenchmark(slot: GearSlot, p: BuildProfile, base: CharacterBa
     if (k === 'es' || k === 'evasion' || k === 'armour') {
       if (ARMOUR_SLOTS.includes(slot) || slot === 'offhand') continue;
     }
-    const v = unitWeight(k as StatKey, p, base) * (cap as number);
+    let most = cap as number;
+    if (others && ALL_RES_KEYS.includes(k as StatKey)) {
+      const goal = k === 'chaosRes' ? p.chaosTarget : p.resCap;
+      most = Math.min(most, Math.max(0, goal - others[k as 'fireRes']));
+    }
+    const v = unitWeight(k as StatKey, p, base) * most;
     if (v <= 0) continue;
     (ALL_RES_KEYS.includes(k as StatKey) ? res : other).push(v);
   }
@@ -147,8 +154,9 @@ export function rateSlots(
   return slots.map((slot) => {
     const item = set[slot];
     const value = item ? itemValue(item, p, base) : 0;
-    const bench = slotBenchmark(slot, p, base) || 1;
     const without = evalSet(all.filter((x) => x !== item), p, base);
+    const bench = slotBenchmark(slot, p, base, without.res) || 1;
+    const marginal = full.value - without.value;
     const issues: string[] = [];
     if (!item) {
       issues.push(slot === 'offhand' && p.weaponPlan?.offhand ? `Empty: the build wants a ${p.weaponPlan.offhand === 'Foci' ? 'focus' : p.weaponPlan.offhand} here` : 'Empty slot');
@@ -166,7 +174,7 @@ export function rateSlots(
       }
       if (slot === 'boots' && (p.weights.ms ?? 0) > 0 && !(item.stats.ms ?? 0)) issues.push('No movement speed');
     }
-    return { slot, item, value, rating: Math.min(1.5, value / bench), marginal: full.value - without.value, issues };
+    return { slot, item, value, rating: Math.max(0, Math.min(1.5, marginal / bench)), marginal, issues };
   });
 }
 
@@ -176,8 +184,10 @@ export function statDiff(before: SetEval, after: SetEval): { key: StatKey; label
   const out: { key: StatKey; label: string; delta: number }[] = [];
   for (const k of keys) {
     const d = (after.gear[k] ?? 0) - (before.gear[k] ?? 0);
-    if (Math.abs(d) < 0.5) continue;
-    out.push({ key: k, label: STAT_BY_KEY[k]?.label ?? k, delta: Math.round(d) });
+    // Flask charges per second are fractions: a whole one is a lot.
+    const step = k === 'flaskCharges' ? 0.01 : 1;
+    if (Math.abs(d) < step / 2) continue;
+    out.push({ key: k, label: STAT_BY_KEY[k]?.label ?? k, delta: step === 1 ? Math.round(d) : Number(d.toFixed(2)) });
   }
   const order = (k: StatKey) => ['defence', 'resist', 'offence', 'utility'].indexOf(STAT_BY_KEY[k]?.group ?? 'utility');
   return out.sort((a, b) => order(a.key) - order(b.key) || Math.abs(b.delta) - Math.abs(a.delta));

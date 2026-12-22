@@ -12,11 +12,29 @@ export interface DpsPoint {
   /** PoB Configuration ticks (enemy pinned, arcane surge…) this was worked out
    *  with; missing = none. Points with different ticks aren't comparable. */
   cfg?: string;
+  /** PoB's own figure, when it also counted Sigil of Power stages (left out of `dps`). */
+  withSigil?: number;
   /** Worked out before the overlay tracked DPS; time and value are approximate. */
   rough?: boolean;
 }
 
 const KEEP = 600;
+
+const SIGIL_STAGES = 'sigilOfPowerStages';
+
+/** How much Sigil of Power raises the figures in a save (1 = not at all). PoB
+ *  counts one stage as soon as you own the skill, but in game the stages come
+ *  and go, so the chart leaves them out: otherwise picking up the staff looks
+ *  like a permanent damage gain. */
+function sigilBoost(xml: string): number {
+  if (!/<Buffs\b[^>]*buffList="[^"]*Sigil of Power/.test(xml)) return 1;
+  const count = (tag: string) => xml.match(new RegExp(`<${tag}\\b[^>]*name="${SIGIL_STAGES}"[^>]*>`))?.[0].match(/number="(\d+)"/)?.[1];
+  const stages = Math.min(4, Number(count('Input') ?? count('Placeholder') ?? 1));
+  const gem = xml.match(/<Gem\b[^>]*nameSpec="Sigil of Power"[^>]*>/)?.[0];
+  // The save has the gem's own level; + spell levels on gear add about 3.
+  const level = (Number(gem?.match(/\blevel="(\d+)"/)?.[1]) || 1) + 3;
+  return 1 + (stages * (10 + Math.floor((level - 1) / 4))) / 100;
+}
 
 /** The Configuration options ticked in the build, as one comparable string.
  *  Quest rewards are part of the character, not a fight setting. */
@@ -28,7 +46,7 @@ export function configKey(xml: string): string {
   const out: string[] = [];
   for (const m of (set?.[2] ?? body).matchAll(/<Input\b([^>]*?)\/?>/g)) {
     const attr = Object.fromEntries([...m[1].matchAll(/(\w+)="([^"]*)"/g)].map((a) => [a[1], a[2]]));
-    if (!attr.name || attr.name.startsWith('quest') || attr.boolean === 'false') continue;
+    if (!attr.name || attr.name.startsWith('quest') || attr.name === SIGIL_STAGES || attr.boolean === 'false') continue;
     out.push(`${attr.name}=${attr.boolean ?? attr.number ?? attr.string ?? ''}`);
   }
   return out.sort().join(';');
@@ -40,6 +58,7 @@ export function dpsFromBuild(xml: string, savedAt: number): DpsPoint[] {
   const stat = (k: string) => Number(xml.match(new RegExp(`<PlayerStat stat="${k}" value="([^"]+)"`))?.[1]);
   const level = Number(xml.match(/<Build [^>]*\blevel="(\d+)"/)?.[1]) || 0;
   const cfg = configKey(xml);
+  const boost = sigilBoost(xml);
   const found = new Map<string, number>();
   const main = mainSkillName(xml);
   if (main) found.set(main, stat('CombinedDPS') || stat('TotalDPS'));
@@ -50,7 +69,7 @@ export function dpsFromBuild(xml: string, savedAt: number): DpsPoint[] {
   }
   return [...found]
     .filter(([, dps]) => Number.isFinite(dps) && dps >= 1)
-    .map(([skill, dps]) => ({ t: savedAt, skill, dps: Math.round(dps), level, ...(cfg && { cfg }) }));
+    .map(([skill, dps]) => ({ t: savedAt, skill, dps: Math.round(dps / boost), level, ...(cfg && { cfg }), ...(boost > 1 && { withSigil: Math.round(dps) }) }));
 }
 
 /** Two points on the same line: same skill, both with or both without fight bonuses. */
@@ -60,6 +79,10 @@ const sameLine = (a: DpsPoint, b: DpsPoint) => a.skill === b.skill && !a.cfg ===
  *  save read again, or a re-save that didn't change the damage. */
 export function addDpsPoint(list: DpsPoint[], p: DpsPoint): DpsPoint[] {
   const last = list.filter((x) => sameLine(x, p)).at(-1);
+  // The same damage, stored before Sigil of Power was left out: correct it in place.
+  if (last && p.withSigil && !last.withSigil && p.t >= last.t && Math.abs(last.dps - p.withSigil) <= 2) {
+    return list.map((x) => (x === last ? { ...p, t: x.t } : x));
+  }
   if (last && (p.t <= last.t || (Math.abs(p.dps - last.dps) <= 2 && p.level === last.level && p.cfg === last.cfg))) return list;
   return [...list, p].sort((a, b) => a.t - b.t).slice(-KEEP);
 }
@@ -93,7 +116,7 @@ export function dpsBothWays(points: DpsPoint[], skill: string): { fight: DpsBoth
     if (f) fight.push(f);
     else if (n && ratio) fight.push({ ...n, dps: Math.round(n.dps * ratio), est: true });
     if (n) plain.push(n);
-    else if (f && ratio) plain.push({ ...f, dps: Math.round(f.dps / ratio), cfg: undefined, est: true });
+    else if (f && ratio) plain.push({ ...f, dps: Math.round(f.dps / ratio), cfg: undefined, withSigil: undefined, est: true });
   }
   return { fight, plain };
 }
@@ -126,13 +149,14 @@ const EARLIER: Record<string, { dps: DpsPoint[]; score: EarlierScore[] }> = {
       ...save(sgt(22, '21:31'), 85, [48644, 63862], [125714, 165047]),
       ...save(sgt(23, '03:15'), 86, [60332, 79209], [153090, 200990]),
     ],
-    // Gear in those saves, scored with the current weights (SCORE_REV 2).
+    // Gear in those saves, scored with the current weights (SCORE_REV 3).
     score: [
-      { t: sgt(20, '18:00'), level: 68, score: 6333, life: 367, es: 493, res: [87, 79, 116, 0] },
-      { t: sgt(22, '17:13'), level: 81, score: 8635, life: 439, es: 1473, res: [88, 176, 98, 85] },
-      { t: sgt(22, '17:43'), level: 82, score: 8912, life: 668, es: 1473, res: [87, 113, 96, 85] },
-      { t: sgt(22, '21:29'), level: 85, score: 9226, life: 633, es: 1513, res: [87, 113, 96, 63] },
-      { t: sgt(22, '21:31'), level: 85, score: 9468, life: 633, es: 1513, res: [87, 113, 96, 63] },
+      { t: sgt(20, '18:00'), level: 68, score: 6448, life: 367, es: 493, res: [87, 79, 116, 0] },
+      { t: sgt(22, '17:13'), level: 81, score: 8749, life: 439, es: 1473, res: [78, 166, 78, 85] },
+      { t: sgt(22, '17:43'), level: 82, score: 9137, life: 668, es: 1473, res: [77, 103, 76, 85] },
+      { t: sgt(22, '21:29'), level: 85, score: 9451, life: 633, es: 1513, res: [77, 103, 76, 63] },
+      { t: sgt(22, '21:31'), level: 85, score: 9693, life: 633, es: 1513, res: [77, 103, 76, 63] },
+      { t: sgt(23, '03:15'), level: 86, score: 9952, life: 431, es: 1442, res: [78, 82, 73, 68] },
     ],
   },
 };

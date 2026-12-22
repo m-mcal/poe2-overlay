@@ -71,7 +71,7 @@
       seen = label;
       const x = at.get(t)!;
       // Leave out a day that would run into the one before it.
-      if (!days.length || x - days[days.length - 1].x > W * 0.12) days.push({ x, label });
+      if (!days.length || x - days[days.length - 1].x > W * 0.22) days.push({ x, label });
     }
     return { lines, days, legend: names.map((name) => lines.filter((l) => l.name === name)) };
   });
@@ -154,7 +154,8 @@
   .card:hover { border-color: color-mix(in srgb, var(--c-accent) 50%, transparent); }
   .head { display: flex; justify-content: space-between; align-items: baseline; gap: 2px 6px; flex-wrap: wrap; }
   .title { font-weight: 600; color: var(--c-accent); }
-  .legend { display: flex; flex-direction: column; gap: 1px; }
+  .legend { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .legend .key { flex-wrap: wrap; row-gap: 0; }
   .key { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
   .key i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
   .key b { font-variant-numeric: tabular-nums; }
