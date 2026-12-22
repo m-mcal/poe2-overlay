@@ -17,6 +17,7 @@
   } from '#lib/gear/gear.svelte.js';
   import { evalSet, rateSlots } from '#lib/gear/score.js';
   import { SCORE_REV } from '#lib/gear/profiles.js';
+  import { dpsBothWays, type DpsBoth } from '#lib/gear/dps.js';
   import TrendChart, { type TrendSeries } from './TrendChart.svelte';
   import { GEAR_SLOT_LABEL, GEAR_SLOTS } from '#lib/gear/items.js';
 
@@ -150,46 +151,26 @@
     return [...p.singles, ...p.combos].sort((a, b) => b.gainPct - a.gainPct).slice(0, 3);
   });
 
-  /** When DPS was last saved with, and without, fight bonuses ticked in PoB. */
-  const dpsNewest = $derived.by(() => {
-    const t = { full: 0, plain: 0 };
-    for (const p of ch.dps ?? []) {
-      if (p.cfg) t.full = Math.max(t.full, p.t);
-      else t.plain = Math.max(t.plain, p.t);
-    }
-    return t;
-  });
-  let dpsPick = $state<boolean | null>(null);
-  /** Show DPS with fight bonuses: your choice, else whichever is most up to date. */
-  const dpsFull = $derived(dpsPick ?? (dpsNewest.full > 0 && dpsNewest.full >= dpsNewest.plain));
-  const dpsChoices = $derived(dpsNewest.full && dpsNewest.plain
-    ? [
-        { label: 'In a fight', on: dpsFull, pick: () => (dpsPick = true) },
-        { label: 'No bonuses', on: !dpsFull, pick: () => (dpsPick = false) },
-      ]
-    : undefined);
-  const dpsCaption = $derived(
-    !dpsFull
-      ? 'Path of Building with no fight bonuses ticked, so lower than in a real fight'
-      : dpsNewest.full < dpsNewest.plain
-        ? 'Your last save had no fight bonuses ticked in Path of Building, so it isn\'t on this line'
-        : 'With fight bonuses up: crits, Arcane Surge, enemy pinned',
-  );
-  /** DPS per PoB save, one line for each of the three skills saved last. */
+  /** DPS per PoB save for the three skills saved last, each with and without fight bonuses. */
   const dpsSeries = $derived.by((): TrendSeries[] => {
-    const pts = (ch.dps ?? []).filter((p) => !!p.cfg === dpsFull);
+    const pts = ch.dps ?? [];
     const recent = [...new Set([...pts].reverse().map((p) => p.skill))].slice(0, 3);
-    return [...new Set(pts.map((p) => p.skill))].filter((s) => recent.includes(s)).map((name) => ({
-      name,
-      points: pts.filter((p) => p.skill === name).map((p, i, own) => {
-        const split = i > 0 && own[i - 1].cfg !== p.cfg;
-        return {
-          t: p.t, v: p.dps, split,
-          when: p.rough ? `About ${new Date(p.t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : undefined,
-          notes: [`Level ${p.level}`, ...(p.rough ? ['Rough figure'] : []), ...(split ? ['Different fight bonuses ticked in PoB'] : [])],
-        };
-      }),
-    }));
+    return [...new Set(pts.map((p) => p.skill))].filter((s) => recent.includes(s)).flatMap((name) => {
+      const both = dpsBothWays(pts, name);
+      const line = (kind: string, own: DpsBoth[], dash: boolean): TrendSeries => ({
+        name, kind, dash,
+        points: own.map((p, i) => {
+          const prev = own[i - 1];
+          const split = !!prev && !prev.est && !p.est && prev.cfg !== p.cfg;
+          return {
+            t: p.t, v: p.dps, split, est: p.est,
+            when: p.rough ? `About ${new Date(p.t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : undefined,
+            notes: [`Level ${p.level}`, ...(p.rough ? ['Rough figure'] : []), ...(p.est ? ['~ = estimate, not in that save'] : []), ...(split ? ['Different fight bonuses ticked in PoB'] : [])],
+          };
+        }),
+      });
+      return [line('in a fight', both.fight, false), line('no bonuses', both.plain, true)].filter((s) => s.points.length);
+    });
   });
   /** Gear score each time it changed, from the Gear tab's Progress log. */
   const scoreSeries = $derived.by((): TrendSeries[] => {
@@ -389,7 +370,7 @@
         </button>
       {/if}
       {#if dpsSeries.length}
-        <TrendChart title="DPS" series={dpsSeries} caption={dpsCaption} choices={dpsChoices} onopen={() => open('gear')} />
+        <TrendChart title="DPS" series={dpsSeries} caption="Solid: in a fight (crits, Arcane Surge, enemy pinned). Dashed: no bonuses." onopen={() => open('gear')} />
       {/if}
       {#if scoreSeries.length}
         <TrendChart title="Gear score" zoom series={scoreSeries} caption="Damage and defence from your gear only, one dot per change" onopen={() => open('gear')} />
