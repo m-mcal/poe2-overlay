@@ -27,6 +27,8 @@ export function styleDefences(style: DefenceStyle): ('es' | 'evasion' | 'armour'
 export interface BuildProfile {
   id: string;
   name: string;
+  /** SCORE_REV the weights belong to. */
+  rev?: number;
   defence: DefenceStyle;
   weights: Partial<Record<StatKey, number>>;
   /** Elemental resist cap (75 unless your tree/gear raises max res). */
@@ -43,25 +45,54 @@ export interface BuildProfile {
   weaponPlan?: { weapon1?: string; offhand?: string };
 }
 
+/** Bumped when scoring changes enough that older scores can't be compared. */
+export const SCORE_REV = 2;
+
+/** Plant Oracle weights before SCORE_REV 2, to spot ones you changed yourself. */
+const PLANT_ORACLE_V1: Partial<Record<StatKey, number>> = {
+  spellLevels: 80, spellDmg: 3, castSpeed: 7, spellCrit: 2, critChance: 1.5, spellCritBonus: 2.5, critBonus: 2,
+  elemDmg: 1, extraDmg: 3, es: 1, esPct: 1, life: 1.3, lifePct: 1, mana: 0.3,
+  fireRes: 3, coldRes: 3, lightRes: 3, chaosRes: 1.5, physSpellLevels: 70, extraLightning: 5, ms: 10,
+  spirit: 2.5, rarity: 0.5, int: 0.4, dex: 0.25, str: 0.25, esRecharge: 0.8, esRechargeStart: 0.8,
+  manaRegen: 0.3, evasion: 0.05, armour: 0.05,
+};
+
+/** A saved Plant Oracle profile moved to the current weights, keeping any you set by hand. */
+export function upgradeProfile(p: BuildProfile): BuildProfile {
+  if (p.id !== 'plant-oracle' || p.rev === SCORE_REV) return p;
+  const weights = { ...p.weights };
+  for (const [k, v] of Object.entries(presetById('plant-oracle').weights)) {
+    const key = k as StatKey;
+    if (weights[key] === undefined || weights[key] === PLANT_ORACLE_V1[key]) weights[key] = v;
+  }
+  return { ...p, weights, rev: SCORE_REV };
+}
+
 const CASTER: Partial<Record<StatKey, number>> = {
   spellLevels: 80, spellDmg: 3, castSpeed: 7, spellCrit: 2, critChance: 1.5, spellCritBonus: 2.5, critBonus: 2,
-  elemDmg: 1, extraDmg: 3,
+  elemDmg: 1, extraDmg: 3, extraPhys: 3, moreSpellDmg: 3,
 };
 
 export const PRESETS: BuildProfile[] = [
   {
     id: 'plant-oracle',
     name: 'Plant Oracle, wand + focus',
+    rev: SCORE_REV,
     defence: 'es',
     resCap: 75,
     chaosTarget: 40,
+    // Measured in Path of Building on Mark's level 86 build (23 Dec 2026, fight
+    // bonuses on), with 1% more damage worth as much as 1% more Life + ES.
+    // 1% of that pool is about 22 flat ES on gear, so a stat is worth
+    // 22 x the % damage one unit of it adds.
     weights: {
-      ...CASTER,
-      es: 1, esPct: 1, life: 1.3, lifePct: 1, mana: 0.3,
-      fireRes: 3, coldRes: 3, lightRes: 3, chaosRes: 1.5,
-      physSpellLevels: 70, extraLightning: 5, ms: 10, spirit: 2.5, rarity: 0.5,
-      int: 0.4, dex: 0.25, str: 0.25, esRecharge: 0.8, esRechargeStart: 0.8, manaRegen: 0.3,
-      evasion: 0.05, armour: 0.05,
+      spellLevels: 290, physSpellLevels: 290, moreSpellDmg: 21.5, spellDmg: 2.8, castSpeed: 8.5,
+      spellCrit: 3.2, critChance: 3.2, critBonus: 3.2, spellCritBonus: 3.2,
+      extraPhys: 14, extraDmg: 3, extraLightning: 1.7, elemDmg: 0,
+      es: 1, esPct: 0.15, life: 0.5, lifePct: 0.75, mana: 0.3, manaRegen: 0.6, manaEff: 2.2,
+      fireRes: 6, coldRes: 6, lightRes: 6, chaosRes: 2,
+      ms: 10, spirit: 2.5, rarity: 0.5, int: 0.4, dex: 0.25, str: 0.5,
+      esRecharge: 0.8, esRechargeStart: 0.8, evasion: 0.05, armour: 0.05,
     },
     targets: {
       weapon1: 'Wand (Bone Wand or similar): +Physical Spell levels, Spell Damage, extra Lightning, Cast Speed, Spell Crit. A Chiming Staff on weapon set 2 still carries Sigil of Power',
@@ -140,7 +171,7 @@ export function presetById(id: string): BuildProfile {
  *  "% of a good item" rating, not for anything the trade search relies on. */
 export const SLOT_CAPS: Record<GearSlot, Partial<Record<StatKey, number>>> = {
   weapon1: {
-    spellLevels: 5, physSpellLevels: 5, minionLevels: 5, attackLevels: 4, spellDmg: 110, castSpeed: 40,
+    spellLevels: 5, physSpellLevels: 5, minionLevels: 5, attackLevels: 4, spellDmg: 110, moreSpellDmg: 45, extraPhys: 25, castSpeed: 40,
     spellCrit: 90, spellCritBonus: 55, extraLightning: 55, elemDmg: 60, attackSpeed: 25, critChance: 35,
     critBonus: 35, minionDmg: 90, mana: 150, int: 40, dex: 40, str: 40,
   },

@@ -8,9 +8,9 @@ export type StatKey =
   | 'fireRes' | 'coldRes' | 'lightRes' | 'chaosRes'
   | 'str' | 'dex' | 'int' | 'spirit' | 'ms'
   | 'spellLevels' | 'physSpellLevels' | 'elemSpellLevels' | 'minionLevels' | 'attackLevels'
-  | 'spellDmg' | 'castSpeed' | 'spellCrit' | 'critChance' | 'critBonus' | 'spellCritBonus'
-  | 'extraLightning' | 'extraDmg' | 'elemDmg' | 'minionDmg' | 'minionSpeed' | 'attackSpeed'
-  | 'rarity' | 'esRecharge' | 'esRechargeStart' | 'manaRegen';
+  | 'spellDmg' | 'moreSpellDmg' | 'castSpeed' | 'spellCrit' | 'critChance' | 'critBonus' | 'spellCritBonus'
+  | 'extraLightning' | 'extraPhys' | 'extraDmg' | 'elemDmg' | 'minionDmg' | 'minionSpeed' | 'attackSpeed'
+  | 'rarity' | 'esRecharge' | 'esRechargeStart' | 'manaRegen' | 'manaEff';
 
 export type StatMap = Partial<Record<StatKey, number>>;
 
@@ -48,12 +48,14 @@ export const STATS: StatDef[] = [
   { key: 'minionLevels', label: '+ Minion levels', group: 'offence', tradeId: 'explicit.stat_2162097452' },
   { key: 'attackLevels', label: '+ Attack skill levels', group: 'offence' },
   { key: 'spellDmg', label: 'Spell damage', group: 'offence', tradeId: 'explicit.stat_2974417149' },
+  { key: 'moreSpellDmg', label: '% more spell damage', group: 'offence' },
   { key: 'castSpeed', label: 'Cast speed', group: 'offence', tradeId: 'explicit.stat_2891184298' },
   { key: 'spellCrit', label: 'Spell crit chance', group: 'offence', tradeId: 'explicit.stat_737908626' },
   { key: 'critChance', label: 'Crit chance', group: 'offence', tradeId: 'explicit.stat_587431675' },
   { key: 'critBonus', label: 'Crit damage bonus', group: 'offence', tradeId: 'explicit.stat_3556824919' },
   { key: 'spellCritBonus', label: 'Spell crit damage bonus', group: 'offence', tradeId: 'explicit.stat_274716455' },
   { key: 'extraLightning', label: 'Damage as extra lightning', group: 'offence', tradeId: 'explicit.stat_3278136794' },
+  { key: 'extraPhys', label: 'Damage as extra physical', group: 'offence' },
   { key: 'extraDmg', label: 'Damage as extra (other)', group: 'offence' },
   { key: 'elemDmg', label: 'Elemental damage', group: 'offence', tradeId: 'explicit.stat_3141070085' },
   { key: 'minionDmg', label: 'Minion damage', group: 'offence', tradeId: 'explicit.stat_1589917703' },
@@ -63,6 +65,7 @@ export const STATS: StatDef[] = [
   { key: 'esRecharge', label: 'ES recharge rate', group: 'defence', tradeId: 'explicit.stat_2339757871' },
   { key: 'esRechargeStart', label: 'Faster ES recharge', group: 'defence', tradeId: 'explicit.stat_1782086450' },
   { key: 'manaRegen', label: 'Mana regen', group: 'utility', tradeId: 'explicit.stat_789117908' },
+  { key: 'manaEff', label: 'Mana cost efficiency', group: 'utility' },
 ];
 
 export const STAT_BY_KEY = Object.fromEntries(STATS.map((s) => [s.key, s])) as Record<StatKey, StatDef>;
@@ -100,7 +103,8 @@ const RULES: Rule[] = [
   { re: /^\+?(\d+) to Level of all (?:Fire|Cold|Lightning) Spell Skills$/i, to: ['elemSpellLevels'] },
   { re: /^\+?(\d+) to Level of all Minion Skills$/i, to: ['minionLevels'] },
   { re: /^\+?(\d+) to Level of all (?:Melee|Projectile|Attack) Skills$/i, to: ['attackLevels'] },
-  { re: /^(\d+)% (?:increased|more) Spell Damage$/i, to: ['spellDmg'] },
+  { re: /^(\d+)% increased Spell Damage$/i, to: ['spellDmg'] },
+  { re: /^(\d+)% more Spell Damage$/i, to: ['moreSpellDmg'] },
   { re: /^(\d+)% increased Cast Speed$/i, to: ['castSpeed'] },
   { re: /^(\d+)% increased Critical Hit Chance for Spells$/i, to: ['spellCrit'] },
   { re: /^(\d+)% increased Critical Hit Chance$/i, to: ['critChance'] },
@@ -108,7 +112,8 @@ const RULES: Rule[] = [
   { re: /^(\d+)% increased Critical Spell Damage Bonus$/i, to: ['spellCritBonus'] },
   { re: /^\+?(\d+)% to Critical Damage Bonus$/i, to: ['critBonus'] },
   { re: /^Gain (\d+)% of Damage as Extra Lightning Damage(?: with Spells)?$/i, to: ['extraLightning'] },
-  { re: /^Gain (\d+)% of Damage as Extra (?:Fire|Cold|Chaos|Physical) Damage(?: with Spells)?$/i, to: ['extraDmg'] },
+  { re: /^Gain (\d+)% of Damage as Extra Physical Damage(?: with Spells)?$/i, to: ['extraPhys'] },
+  { re: /^Gain (\d+)% of Damage as Extra (?:Fire|Cold|Chaos) Damage(?: with Spells)?$/i, to: ['extraDmg'] },
   { re: /^(\d+)% increased Elemental Damage$/i, to: ['elemDmg'] },
   { re: /^Minions deal (\d+)% increased Damage$/i, to: ['minionDmg'] },
   { re: /^Minions have (\d+)% increased Attack and Cast Speed$/i, to: ['minionSpeed'] },
@@ -117,6 +122,7 @@ const RULES: Rule[] = [
   { re: /^(\d+)% increased Energy Shield Recharge Rate$/i, to: ['esRecharge'] },
   { re: /^(\d+)% faster start of Energy Shield Recharge$/i, to: ['esRechargeStart'] },
   { re: /^(\d+)% increased Mana Regeneration Rate$/i, to: ['manaRegen'] },
+  { re: /^(\d+)% increased (?:Mana )?Cost Efficiency(?: of Spells)?$/i, to: ['manaEff'] },
 ];
 
 const RES_ONE = /^\+?(-?\d+)% to (Fire|Cold|Lightning|Chaos) Resistance$/i;

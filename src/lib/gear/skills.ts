@@ -76,7 +76,7 @@ export function skillsFromBuild(build: PobBuild, xml: string): TrackedSkill[] {
   return out.sort((a, b) => Number(b.main) - Number(a.main));
 }
 
-const SPELL_STATS: StatKey[] = ['spellLevels', 'spellDmg', 'castSpeed', 'spellCrit', 'spellCritBonus'];
+const SPELL_STATS: StatKey[] = ['spellLevels', 'spellDmg', 'moreSpellDmg', 'castSpeed', 'spellCrit', 'spellCritBonus'];
 const MINION_STATS: StatKey[] = ['minionLevels', 'minionDmg', 'minionSpeed'];
 
 /** The build profile with weights adjusted to the skills you actually use:

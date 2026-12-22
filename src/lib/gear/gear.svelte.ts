@@ -16,11 +16,11 @@ import {
   classForBase, fromPobItem, fromTradeItem, GEAR_SLOT_LABEL, GEAR_SLOTS, loadBaseClasses, parseGameItem,
   type GearItem, type GearSlot, type TradeItem,
 } from './items.js';
-import { presetById, type BuildProfile } from './profiles.js';
+import { presetById, SCORE_REV, upgradeProfile, type BuildProfile } from './profiles.js';
 import { DEFAULT_BASE, evalSet, holdsTwoHander, rateSlots, type CharacterBase } from './score.js';
 import { planUpgrades, searchSlot, type Candidate, type UpgradePlan } from './upgrades.js';
 import { sumStats } from './stats.js';
-import { addDpsPoint, dpsFromBuild, earlierDps, type DpsPoint } from './dps.js';
+import { addDpsPoint, dpsFromBuild, earlierDps, earlierScores, mergeEarlier, type DpsPoint } from './dps.js';
 import { loadGemData, profileForSkills, skillsFromBuild, type TrackedSkill } from './skills.js';
 
 const KEY = 'POE2OVERLAY_GEAR_V1';
@@ -43,6 +43,8 @@ export interface ProgressPoint {
   life: number;
   es: number;
   res: [number, number, number, number];
+  /** SCORE_REV the score was worked out with; missing = 1. */
+  rev?: number;
 }
 
 export interface CharacterGear {
@@ -176,6 +178,7 @@ export async function loadGear(): Promise<void> {
       if (d.profile) gear.profile = d.profile;
       // Profiles saved before the wand + focus plan (17 Dec) pick it up.
       if (gear.profile.id === 'plant-oracle' && !gear.profile.weaponPlan) gear.profile = presetById('plant-oracle');
+      gear.profile = upgradeProfile(gear.profile);
       if (d.budget) gear.budget = { ...gear.budget, ...d.budget };
       gear.sync.linked = !!d.linked;
       if (d.pob) gear.pob = { ...gear.pob, ...d.pob };
@@ -464,11 +467,12 @@ function logProgress() {
     life: Math.round(ev.gear.life ?? 0),
     es: Math.round(ev.gear.es ?? 0),
     res: [ev.res.fireRes, ev.res.coldRes, ev.res.lightRes, ev.res.chaosRes],
+    rev: SCORE_REV,
   };
   const last = c.history[c.history.length - 1];
   // Collapse edits made within 10 minutes at the same level into one point.
-  if (last && last.level === pt.level && pt.t - last.t < 10 * 60 * 1000) c.history[c.history.length - 1] = pt;
-  else if (!last || last.score !== pt.score || last.level !== pt.level) c.history.push(pt);
+  if (last && last.rev === pt.rev && last.level === pt.level && pt.t - last.t < 10 * 60 * 1000) c.history[c.history.length - 1] = pt;
+  else if (!last || last.score !== pt.score || last.rev !== pt.rev || last.level !== pt.level) c.history.push(pt);
   if (c.history.length > 400) c.history.splice(0, c.history.length - 400);
 }
 
@@ -874,13 +878,14 @@ export async function syncFromPob(force = false, reimport = false): Promise<bool
   const c0 = activeChar();
   // Only this character's own saves count towards its damage chart.
   if (match) {
-    const before = c0.dps ?? earlierDps(wantHash);
-    const pt = dpsFromBuild(match.xml, match.f.modified);
-    const after = pt ? addDpsPoint($state.snapshot(before) as DpsPoint[], pt) : before;
-    if (!c0.dps || after.length !== before.length || after.at(-1)?.t !== before.at(-1)?.t) {
-      c0.dps = [...after];
-      await save();
+    const before = ($state.snapshot(c0.dps) ?? []) as DpsPoint[];
+    const after = dpsFromBuild(match.xml, match.f.modified).reduce(addDpsPoint, mergeEarlier(before, earlierDps(wantHash)));
+    const scores = earlierScores(wantHash).filter((e) => !c0.history.some((h) => h.t === e.t && h.rev === SCORE_REV));
+    if (scores.length) {
+      c0.history = [...c0.history, ...scores.map((e) => ({ ...e, rev: SCORE_REV }))].sort((a, b) => a.t - b.t);
     }
+    if (after !== before) c0.dps = after;
+    if (after !== before || scores.length) await save();
   }
   const fresh = pick.f.path === gear.pob.lastPath && pick.f.modified === gear.pob.lastModified && !!c0.skills;
   if (!force && !reimport && fresh) return false;

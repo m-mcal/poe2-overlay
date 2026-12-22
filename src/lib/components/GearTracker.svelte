@@ -14,7 +14,7 @@
     effectiveProfile, pobStaleReasons,
   } from '#lib/gear/gear.svelte.js';
   import { GEAR_SLOT_LABEL, GEAR_SLOTS, parseGameItem, type GearItem, type GearSlot } from '#lib/gear/items.js';
-  import { DEFENCE_LABEL, PRESETS, presetById, type DefenceStyle } from '#lib/gear/profiles.js';
+  import { DEFENCE_LABEL, PRESETS, presetById, type DefenceStyle, SCORE_REV } from '#lib/gear/profiles.js';
   import { activeSlots, compareItems, evalSet, rateSlots } from '#lib/gear/score.js';
   import { STATS, type StatKey } from '#lib/gear/stats.js';
   import type { Swap } from '#lib/gear/upgrades.js';
@@ -560,7 +560,7 @@
               <tr>
                 <td>{new Date(h.t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
                 <td>{h.level}</td>
-                <td>{h.score}</td>
+                <td title={h.rev === SCORE_REV ? undefined : 'Scored the old way, so not comparable with newer scores'}>{h.rev === SCORE_REV ? h.score : '–'}</td>
                 <td>{h.life}</td>
                 <td>{h.es}</td>
                 <td>{h.res.join(' / ')}</td>
@@ -600,7 +600,7 @@
         {#if gear.profile.source}<div class="g-dim">Targets from {gear.profile.source}.</div>{/if}
       </div>
       <div class="g-box">
-        <div class="g-dim">Points per 1 of each stat (1 point is about 1 Energy Shield). Resistances only count up to the cap.</div>
+        <div class="g-dim">Points per 1 of each stat (1 point is about 1 Energy Shield on gear). Resistances only count up to the cap.</div>
         <div class="g-weights">
           {#each STATS as s (s.key)}
             <label class:zero={!gear.profile.weights[s.key]}>
