@@ -20,6 +20,7 @@ import { presetById, type BuildProfile } from './profiles.js';
 import { DEFAULT_BASE, evalSet, holdsTwoHander, rateSlots, type CharacterBase } from './score.js';
 import { planUpgrades, searchSlot, type Candidate, type UpgradePlan } from './upgrades.js';
 import { sumStats } from './stats.js';
+import { addDpsPoint, dpsFromBuild, earlierDps, type DpsPoint } from './dps.js';
 import { loadGemData, profileForSkills, skillsFromBuild, type TrackedSkill } from './skills.js';
 
 const KEY = 'POE2OVERLAY_GEAR_V1';
@@ -59,6 +60,8 @@ export interface CharacterGear {
   skills?: TrackedSkill[];
   /** The PoB build last read for this character, to tell when it's out of date. */
   pob?: { file: string; savedAt: number; level: number; gear: Partial<Record<GearSlot, string>> };
+  /** DPS from each PoB save of this character, oldest first. */
+  dps?: DpsPoint[];
 }
 
 export interface BudgetSettings {
@@ -869,6 +872,16 @@ export async function syncFromPob(force = false, reimport = false): Promise<bool
   }
   st.found = pick.f.path.split(/[\\/]/).pop() ?? pick.f.path;
   const c0 = activeChar();
+  // Only this character's own saves count towards its damage chart.
+  if (match) {
+    const before = c0.dps ?? earlierDps(wantHash);
+    const pt = dpsFromBuild(match.xml, match.f.modified);
+    const after = pt ? addDpsPoint($state.snapshot(before) as DpsPoint[], pt) : before;
+    if (!c0.dps || after.length !== before.length || after.at(-1)?.t !== before.at(-1)?.t) {
+      c0.dps = [...after];
+      await save();
+    }
+  }
   const fresh = pick.f.path === gear.pob.lastPath && pick.f.modified === gear.pob.lastModified && !!c0.skills;
   if (!force && !reimport && fresh) return false;
   try {
