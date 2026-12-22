@@ -25,6 +25,7 @@
   import { startRemnantWatch, toggleRemnantPrices } from '#lib/price/remnantScan.js';
   import { startTrialWatch, toggleTrialAdvice } from '#lib/trial/trialScan.svelte.js';
   import TrialOfChaos from '#lib/components/TrialOfChaos.svelte';
+  import CraftingBases from '#lib/components/CraftingBases.svelte';
   import PermanentRewards from '#lib/components/PermanentRewards.svelte';
   import StashRegex from '#lib/components/StashRegex.svelte';
   import PoE1Regex from '#lib/components/PoE1Regex.svelte';
@@ -236,6 +237,7 @@
   let campaignSub = $state<'zones' | 'rewards'>('zones');
   // Maps tab: map runs or the Trial of Chaos modifier list.
   let mapsSub = $state<'runs' | 'trial'>('runs');
+  let craftingSub = $state<'bases' | 'guides'>('bases');
   const offlineWindow = $derived(!overlayState.gameRunning && !overlayState.standalone);
   // The dashboard is the first thing you see (the window lives on a second screen).
   let mainView = $state<ViewId>('dashboard');
@@ -3159,7 +3161,19 @@
               <StashRegex />
             {/if}
           {:else if mainView === 'crafting'}
-            <CraftingGuide />
+            <div class="camp-wrap">
+              <div class="camp-views">
+                <button class="camp-view" class:active={craftingSub === 'bases'} onclick={() => (craftingSub = 'bases')} type="button">Bases to pick up</button>
+                <button class="camp-view" class:active={craftingSub === 'guides'} onclick={() => (craftingSub = 'guides')} type="button">Crafting guides</button>
+              </div>
+              <div class="camp-body">
+                {#if craftingSub === 'bases'}
+                  <CraftingBases />
+                {:else}
+                  <CraftingGuide />
+                {/if}
+              </div>
+            </div>
           {:else if mainView === 'timer'}
             <SpeedrunTimer />
           {:else if mainView === 'addons'}
