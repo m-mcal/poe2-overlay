@@ -157,6 +157,28 @@ Once you hit maps, keep going to these nine, in this order, and refund Boundless
 | **Sudden Escalation** | 112 | 8% increased Cast Speed if you've dealt a Critical Hit Recently / 25% increased Spell Damage if you've dealt a Critical Hit Recently |
 | **Cut to the Bone** | 120 | 25% increased Critical Spell Damage Bonus / 40% increased Magnitude of Impales inflicted with Spells |
 
+## Levels 86-94: jewel socket and damage picks
+
+After level 85, take a fourth jewel socket, then Cower Before the First Ones and Comradery. This order comes from your level 85 tree (Path of Building save, 22 Dec 2026), so the starting nodes are ones that tree already has. The damage gains are simulated with the 22 Dec gear and all fight bonuses on, not measured in game.
+
+![Tree map for levels 86-87: jewel socket next to Constricting](https://raw.githubusercontent.com/m-mcal/poe2-overlay/main/guides/builds/img/plant-oracle/after85-jewel-socket.png)
+
+![Tree map for levels 88-90: Cower Before the First Ones](https://raw.githubusercontent.com/m-mcal/poe2-overlay/main/guides/builds/img/plant-oracle/after85-cower.png)
+
+![Tree map for levels 91-94: Comradery](https://raw.githubusercontent.com/m-mcal/poe2-overlay/main/guides/builds/img/plant-oracle/after85-comradery.png)
+
+![Tree map for the bosses-only option: Direct Approach](https://raw.githubusercontent.com/m-mcal/poe2-overlay/main/guides/builds/img/plant-oracle/after85-direct-approach.png)
+
+| Levels | Target | Path (click in this order) | Gain |
+|---|---|---|---|
+| 86-87 | **Jewel Socket** next to Constricting | From Constricting: Physical Damage and Increased Duration, then the socket below it | About +8.5% with a Ruby (critical damage bonus, plant damage, damage against fully broken armour) |
+| 88-90 | **Cower Before the First Ones** | From the Intelligence node: Damage, Physical Damage, then Cower | About +7.5% |
+| 90 | Level 20 Entangle and Thrashing Vines gems | Needs 86 Strength | Gem levels |
+| 91-94 | **Comradery** | From the Strength node: three Damage and Minion Damage nodes, then Comradery | About +8.5% |
+| Bosses only (3 points) | **Direct Approach** | From the Intelligence node near Power of the Storm: two Critical Damage nodes, then Direct Approach | About +12% on bosses, +5% in maps |
+
+Your three existing jewel sockets sit next to Desensitisation, Cut to the Bone and Touch of the Grave. In game, type a notable's name in the passive tree search box to find each spot.
+
 ## Mapping stages
 
 No 1.0 Plant Oracle guide splits maps into stages yet. This plan puts the endgame notables above, Raxx’s gear targets and the 1.0 atlas guides from [ConquestCapped](https://conquestcapped.com/guides/path-of-exile-2/endgame/) and [outputlag](https://outputlag.com/guides/path-of-exile-2-1-0-endgame-atlas-guide-waystones/) on one timeline. Levels are approximate. DPS is Entangle in PoB against a pinnacle boss with nothing ticked (see DPS benchmarks below).
