@@ -285,7 +285,7 @@ export interface SceneEvent {
 }
 
 /** Pull every [SCENE] Set Source transition (with its log timestamp) from a
- *  batch of lines — used by the PoE2 campaign timer for automatic act splits. */
+ *  batch of lines — used by the PoE2 campaign guide's auto-progress. */
 function extractSceneEvents(lines: string[]): SceneEvent[] {
   const events: SceneEvent[] = [];
   for (const line of lines) {
@@ -303,9 +303,8 @@ export interface AreaIdEvent {
 }
 
 /** Pull every "Generating level..." area id transition (with its log
- *  timestamp) from a batch of lines — used by the PoE1 campaign timer for
- *  automatic act splits (PoE1's area ids encode the act number directly,
- *  e.g. "1_3_town" / "2_8_1", so no scene-name table is needed there). */
+ *  timestamp) from a batch of lines — used by the PoE1 leveling guide's
+ *  auto-progress. */
 function extractAreaIdEvents(lines: string[]): AreaIdEvent[] {
   const events: AreaIdEvent[] = [];
   for (const line of lines) {

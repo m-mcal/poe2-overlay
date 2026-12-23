@@ -17,8 +17,6 @@
 ▁COMP AS S ▁STA SH ▁SE AR CH @stash
 ▁COMP AS S ▁FIND @stash
 ▁COMP AS S ▁C RA F T ING @crafting
-▁COMP AS S ▁A D D ▁ON S @addons
-▁COMP AS S ▁A D D ON S @addons
 ▁COMP AS S ▁FIRST ▁S K I LL @skill1
 ▁COMP AS S ▁SECOND ▁S K I LL @skill2
 ▁COMP AS S ▁TH IR D ▁S K I LL @skill3
@@ -53,16 +51,6 @@
 ▁COMP AS S ▁RE AD ▁A M UL ET @amuletstats
 ▁COMP AS S ▁RE AD ▁ R ING S @ringsstats
 ▁COMP AS S ▁RE AD ▁BE L T @beltstats
-▁COMP AS S ▁START ▁TIME R @timerstart
-▁COMP AS S ▁RE S U ME ▁TIME R @timerstart
-▁COMP AS S ▁ST O P ▁TIME R @timerstop
-▁COMP AS S ▁PA U SE ▁TIME R @timerstop
-▁COMP AS S ▁RE S ET ▁TIME R @timerreset
-▁COMP AS S ▁TIME R @timer
-▁COMP AS S ▁RU N ▁TIME @timerstatus
-▁COMP AS S ▁SP LI T @timersplit
-▁COMP AS S ▁MAN U AL ▁TIME R @timermodemanual
-▁COMP AS S ▁A U T O ▁TIME R @timermodecampaign
 ▁COMP AS S ▁C LI CK ▁THROUGH ▁ON @clickthroughon
 ▁COMP AS S ▁C LI CK ▁THROUGH ▁OF F @clickthroughoff
 ▁COMP AS S ▁LO CK ▁OVER LA Y @clickthroughon

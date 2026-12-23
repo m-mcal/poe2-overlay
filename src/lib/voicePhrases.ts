@@ -11,7 +11,6 @@ export type VoicePhrase = string;
 
 export type VoicePhraseGroup =
   | 'objectives'
-  | 'timer'
   | 'navigation'
   | 'overlay'
   | 'buildInfo'
@@ -20,12 +19,11 @@ export type VoicePhraseGroup =
   | 'other';
 
 export const VOICE_GROUP_ORDER: readonly VoicePhraseGroup[] = [
-  'objectives', 'timer', 'navigation', 'overlay', 'buildInfo', 'equipment', 'decoder', 'other',
+  'objectives', 'navigation', 'overlay', 'buildInfo', 'equipment', 'decoder', 'other',
 ];
 
 export const VOICE_GROUP_LABEL_KEYS: Record<Exclude<VoicePhraseGroup, 'other'>, string> = {
   objectives: 'voice_group_objectives',
-  timer: 'voice_group_timer',
   navigation: 'voice_group_navigation',
   overlay: 'voice_group_overlay',
   buildInfo: 'voice_group_build_info',
@@ -40,13 +38,11 @@ export const VOICE_PHRASE_GROUPS: Record<string, VoicePhraseGroup> = {
   rewards: 'navigation',
   campaign: 'navigation',
   build: 'navigation',
-  timer: 'navigation',
   leveling: 'navigation',
   gems: 'navigation',
   tree: 'navigation',
   stash: 'navigation',
   crafting: 'navigation',
-  addons: 'navigation',
   skill1: 'buildInfo',
   skill2: 'buildInfo',
   skill3: 'buildInfo',
@@ -80,13 +76,6 @@ export const VOICE_PHRASE_GROUPS: Record<string, VoicePhraseGroup> = {
   amuletstats: 'equipment',
   ringsstats: 'equipment',
   beltstats: 'equipment',
-  timerstart: 'timer',
-  timerstop: 'timer',
-  timerreset: 'timer',
-  timerstatus: 'timer',
-  timersplit: 'timer',
-  timermodemanual: 'timer',
-  timermodecampaign: 'timer',
   clickthroughon: 'overlay',
   clickthroughoff: 'overlay',
   hideoverlay: 'overlay',
@@ -119,13 +108,11 @@ export const VOICE_PHRASE_EXAMPLES: Record<string, string> = {
   rewards: 'compass rewards',
   campaign: 'compass campaign',
   build: 'compass show build',
-  timer: 'compass timer',
   leveling: 'compass leveling',
   gems: 'compass gems',
   tree: 'compass tree',
   stash: 'compass search',
   crafting: 'compass crafting',
-  addons: 'compass add ons',
   skill1: 'compass first skill',
   skill2: 'compass second skill',
   skill3: 'compass third skill',
@@ -159,13 +146,6 @@ export const VOICE_PHRASE_EXAMPLES: Record<string, string> = {
   amuletstats: 'compass read amulet',
   ringsstats: 'compass read rings',
   beltstats: 'compass read belt',
-  timerstart: 'compass start timer',
-  timerstop: 'compass stop timer',
-  timerreset: 'compass reset timer',
-  timerstatus: 'compass run time',
-  timersplit: 'compass split',
-  timermodemanual: 'compass manual timer',
-  timermodecampaign: 'compass auto timer',
   clickthroughon: 'compass click through on',
   clickthroughoff: 'compass click through off',
   hideoverlay: 'compass hide overlay',
@@ -192,13 +172,11 @@ export const VOICE_PHRASE_LABEL_KEYS: Record<string, string> = {
   rewards: 'voice_phrase_rewards',
   campaign: 'voice_phrase_campaign',
   build: 'voice_phrase_build',
-  timer: 'voice_phrase_timer',
   leveling: 'voice_phrase_leveling',
   gems: 'voice_phrase_gems',
   tree: 'voice_phrase_tree',
   stash: 'voice_phrase_stash',
   crafting: 'voice_phrase_crafting',
-  addons: 'voice_phrase_addons',
   skill1: 'voice_phrase_skill1',
   skill2: 'voice_phrase_skill2',
   skill3: 'voice_phrase_skill3',
@@ -232,13 +210,6 @@ export const VOICE_PHRASE_LABEL_KEYS: Record<string, string> = {
   amuletstats: 'voice_phrase_amulet_stats',
   ringsstats: 'voice_phrase_rings_stats',
   beltstats: 'voice_phrase_belt_stats',
-  timerstart: 'voice_phrase_timer_start',
-  timerstop: 'voice_phrase_timer_stop',
-  timerreset: 'voice_phrase_timer_reset',
-  timerstatus: 'voice_phrase_timer_status',
-  timersplit: 'voice_phrase_timer_split',
-  timermodemanual: 'voice_phrase_timer_mode_manual',
-  timermodecampaign: 'voice_phrase_timer_mode_campaign',
   clickthroughon: 'voice_phrase_click_through_on',
   clickthroughoff: 'voice_phrase_click_through_off',
   hideoverlay: 'voice_phrase_hide_overlay',

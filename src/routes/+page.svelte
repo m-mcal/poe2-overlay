@@ -33,11 +33,7 @@
   import PoE1LevelingGuide from '#lib/components/PoE1LevelingGuide.svelte';
   import PassiveTreeViewer from '#lib/components/PassiveTreeViewer.svelte';
   import GemLinksViewer from '#lib/components/GemLinksViewer.svelte';
-  import SpeedrunTimer from '#lib/components/SpeedrunTimer.svelte';
   import BuildOverview from '#lib/components/BuildOverview.svelte';
-  import AddonsHub from '#lib/components/addons/AddonsHub.svelte';
-  import AddonsPanel from '#lib/components/addons/AddonsPanel.svelte';
-  import { addonsHost, initAddonsHost } from '#lib/plugins/host.svelte.js';
   import {
     importBuild,
     loadStoredBuild,
@@ -61,9 +57,6 @@
     type LogWatcherState,
   } from '#lib/logWatcher.js';
   import { persistGet, persistSet, persistRemove } from '#lib/persist.js';
-  import { campaignTimer } from '#lib/campaignTimer.svelte.js';
-  import { poe1CampaignTimer } from '#lib/poe1CampaignTimer.svelte.js';
-  import { manualTimer, timerMode } from '#lib/manualTimer.svelte.js';
   import { campaignProgress } from '#lib/campaignProgress.svelte.js';
   import { permanentRewards } from '#lib/permanentRewards.svelte.js';
   import {
@@ -171,7 +164,6 @@
   type SettingsTabId = 'hotkeys' | 'voice' | 'language' | 'appearance' | 'logFile' | 'account' | 'importBuilds' | 'about';
 
   const KOFI_URL = 'https://ko-fi.com/ohitsjudd';
-  const ADDONS_LABEL = 'Add-ons';
   type MainViewId =
     | 'dashboard'
     | 'campaign'
@@ -183,21 +175,14 @@
     | 'rewards'
     | 'stash'
     | 'crafting'
-    | 'timer'
     | 'build'
     | 'leveling'
     | 'tree'
-    | 'gems'
-    | 'addons';
-  // Pinned add-ons get their own top-level view, keyed `addon:<id>`.
-  type ViewId = MainViewId | `addon:${string}`;
+    | 'gems';
 
-  // PoE2 keeps every existing tab; PoE1 mode swaps to just its own leveling
-  // guide (+ addons, which are game-agnostic) plus its own auto-split timer
-  // (poe1CampaignTimer, driven by area-id act prefixes rather than PoE2's
-  // scene-name table — see SpeedrunTimer.svelte for the gameMode branch).
-  const POE2_TABS: MainViewId[] = ['dashboard', 'campaign', 'guide', 'stash', 'wealth', 'selling', 'maps', 'gear', 'crafting', 'timer', 'build', 'addons'];
-  const POE1_TABS: MainViewId[] = ['leveling', 'gems', 'tree', 'stash', 'timer', 'addons'];
+  // PoE2 keeps every existing tab; PoE1 mode swaps to its own leveling guide.
+  const POE2_TABS: MainViewId[] = ['dashboard', 'campaign', 'guide', 'stash', 'wealth', 'selling', 'maps', 'gear', 'crafting', 'build'];
+  const POE1_TABS: MainViewId[] = ['leveling', 'gems', 'tree', 'stash'];
   const visibleTabs = $derived<MainViewId[]>(gameMode.current === 'poe1' ? POE1_TABS : POE2_TABS);
   /** Listings whose price should change, for the Selling tab's badge. */
   const sellingToChange = $derived.by(() => {
@@ -240,7 +225,7 @@
   let craftingSub = $state<'bases' | 'guides'>('bases');
   const offlineWindow = $derived(!overlayState.gameRunning && !overlayState.standalone);
   // The dashboard is the first thing you see (the window lives on a second screen).
-  let mainView = $state<ViewId>('dashboard');
+  let mainView = $state<MainViewId>('dashboard');
 
   // Account status is only fetched when the tab is actually opened — it makes
   // network calls to exilecompass.com.
@@ -248,29 +233,10 @@
     if (showSettings && activeSettingsTab === 'account') void account.refresh();
   });
 
-  // Enabled, pinned add-ons that contribute a panel — shown as top-level tabs.
-  const pinnedAddons = $derived(
-    addonsHost.installed.filter((a) => a.pinned && a.enabled && a.hasPanel),
-  );
-  const activeAddon = $derived(
-    mainView.startsWith('addon:')
-      ? addonsHost.installed.find((a) => a.id === mainView.slice('addon:'.length)) ?? null
-      : null,
-  );
-
-  // If the active add-on tab is unpinned/disabled/removed, fall back to the hub.
-  $effect(() => {
-    if (mainView.startsWith('addon:')) {
-      const id = mainView.slice('addon:'.length);
-      if (!pinnedAddons.some((a) => a.id === id)) mainView = 'addons';
-    }
-  });
-
   // If the game mode changes and the current tab no longer applies (e.g. a
   // PoE2 tab while in PoE1 mode), snap to that mode's first tab.
   $effect(() => {
-    if (mainView.startsWith('addon:')) return;
-    if (!visibleTabs.includes(mainView as MainViewId)) {
+    if (!visibleTabs.includes(mainView)) {
       mainView = visibleTabs[0];
     }
   });
@@ -281,9 +247,7 @@
   // the actual game used is re-read after awaiting loadGameMode() (idempotent
   // and now safe for concurrent callers, see gameMode.svelte.ts), so this
   // never acts on the module's stale default before the persisted value
-  // settles. campaignTimer.load()/poe1CampaignTimer.load() are idempotent too,
-  // so calling them here preserves "timer restored before watcher state
-  // enables polling" without duplicating work.
+  // settles.
   $effect(() => {
     void gameMode.current; // reactive dependency only — re-read after loadGameMode settles
     let effectCancelled = false;
@@ -295,13 +259,6 @@
       await loadGameMode();
       if (effectCancelled) return;
       const game = gameMode.current;
-      await Promise.all([
-        campaignTimer.load(),
-        poe1CampaignTimer.load(),
-        timerMode.load(),
-        manualTimer.load(),
-      ]);
-      if (effectCancelled) return;
       campaignProgress.load();
       permanentRewards.load();
       loadCampaignAutoProgress();
@@ -642,68 +599,6 @@
     void speak(items.map(describeItemSpoken).join(' '));
   }
 
-  /** The run timer for whichever game is active (each game keeps its own). */
-  function activeTimer() {
-    return gameMode.current === 'poe1' ? poe1CampaignTimer : campaignTimer;
-  }
-
-  /** Elapsed run time as words TTS reads naturally ("1 hour 12 minutes"). */
-  function spokenElapsed(ms: number): string {
-    const totalMinutes = Math.floor(ms / 60000);
-    const hours = Math.floor(totalMinutes / 60);
-    const minutes = totalMinutes % 60;
-    const parts: string[] = [];
-    if (hours > 0) {
-      parts.push(hours === 1 ? m.voice_tts_duration_hours_one() : m.voice_tts_duration_hours({ count: hours.toString() }));
-    }
-    if (minutes > 0 || hours === 0) {
-      parts.push(minutes === 1 ? m.voice_tts_duration_minutes_one() : m.voice_tts_duration_minutes({ count: minutes.toString() }));
-    }
-    return parts.join(' ');
-  }
-
-  /** Timer voice commands act on whichever mode the Timer tab is showing —
-   *  the manual stopwatch and the campaign auto-timer are separate runs, so
-   *  driving the hidden one would be silently wrong. */
-  function handleTimerCommand(action: 'start' | 'stop' | 'reset' | 'status' | 'split') {
-    const timer = timerMode.current === 'manual' ? manualTimer : activeTimer();
-    switch (action) {
-      case 'start': {
-        if (timer.running) { void speak(m.voice_tts_timer_already_running()); return; }
-        const resuming = timer.state === 'paused';
-        timer.start();
-        void speak(resuming ? m.voice_tts_timer_resumed() : m.voice_tts_timer_started());
-        return;
-      }
-      case 'stop': {
-        if (!timer.running) { void speak(m.voice_tts_timer_not_running()); return; }
-        const elapsed = timer.elapsed;
-        timer.pause();
-        void speak(m.voice_tts_timer_paused({ elapsed: spokenElapsed(elapsed) }));
-        return;
-      }
-      case 'reset':
-        timer.reset();
-        void speak(m.voice_tts_timer_reset());
-        return;
-      case 'split': {
-        // Campaign splits come from the game log, not from the player.
-        if (timerMode.current !== 'manual') { void speak(m.voice_tts_timer_split_auto()); return; }
-        const entry = manualTimer.split();
-        if (!entry) { void speak(m.voice_tts_timer_not_running()); return; }
-        void speak(m.voice_tts_timer_split({ label: entry.label, elapsed: spokenElapsed(entry.elapsed) }));
-        return;
-      }
-      default:
-        if (timer.state === 'idle') { void speak(m.voice_tts_timer_not_started()); return; }
-        void speak(
-          timer.running
-            ? m.voice_tts_timer_running({ elapsed: spokenElapsed(timer.elapsed) })
-            : m.voice_tts_timer_paused({ elapsed: spokenElapsed(timer.elapsed) })
-        );
-    }
-  }
-
   /** Voice-driven click-through. Explicit on/off rather than a toggle: while
    *  click-through is on the overlay ignores the mouse, so voice is often the
    *  only way back out — and a toggle that mishears leaves you stuck. */
@@ -715,12 +610,6 @@
     await setClickThrough(enabled);
     await refreshStatus();
     void speak(enabled ? m.voice_tts_click_through_on() : m.voice_tts_click_through_off());
-  }
-
-  function setTimerMode(mode: 'manual' | 'campaign') {
-    timerMode.set(mode);
-    mainView = 'timer';
-    void speak(mode === 'manual' ? m.voice_tts_timer_mode_manual() : m.voice_tts_timer_mode_campaign());
   }
 
   function speakUniques() {
@@ -864,8 +753,6 @@
       case 'tree': voiceNavigate('tree', 'poe1'); break;
       case 'stash': voiceNavigate('stash'); break;
       case 'crafting': voiceNavigate('crafting', 'poe2'); break;
-      case 'addons': voiceNavigate('addons'); break;
-      case 'timer': voiceNavigate('timer'); break;
       case 'skill1': speakNthSkill(1); break;
       case 'skill2': speakNthSkill(2); break;
       case 'skill3': speakNthSkill(3); break;
@@ -899,13 +786,6 @@
       case 'amuletstats': speakSlotStats(['amulet']); break;
       case 'ringsstats': speakSlotStats(['ring1', 'ring2']); break;
       case 'beltstats': speakSlotStats(['belt']); break;
-      case 'timerstart': handleTimerCommand('start'); break;
-      case 'timerstop': handleTimerCommand('stop'); break;
-      case 'timerreset': handleTimerCommand('reset'); break;
-      case 'timerstatus': handleTimerCommand('status'); break;
-      case 'timersplit': handleTimerCommand('split'); break;
-      case 'timermodemanual': setTimerMode('manual'); break;
-      case 'timermodecampaign': setTimerMode('campaign'); break;
       case 'clickthroughon': void applyClickThrough(true); break;
       case 'clickthroughoff': void applyClickThrough(false); break;
       case 'hideoverlay': void setHidden(true); break;
@@ -1122,7 +1002,6 @@
     if (actionId === 'toggleClickThrough') return m.hotkey_toggle_clickthrough();
     if (actionId === 'toggleHidden') return m.hotkey_toggle_hidden();
     if (actionId === 'refreshStatus') return m.hotkey_refresh_status();
-    if (actionId === 'toggleCampaignTimer') return m.hotkey_toggle_campaign_timer();
     if (actionId === 'campaignCompleteNext') return m.hotkey_campaign_complete_next();
     if (actionId === 'campaignUndoLast') return m.hotkey_campaign_undo_last();
     if (actionId === 'toggleActDecoder') return m.hotkey_toggle_act_decoder();
@@ -1169,10 +1048,6 @@
       requestAnimationFrame(() => requestAnimationFrame(showWindow));
       setTimeout(showWindow, 350);
     }
-
-    // Load installed add-ons up front so pinned panels can appear as top-level
-    // tabs without first visiting the Add-ons hub.
-    void initAddonsHost();
 
     // Restore which game the overlay targets and sync it to Rust — before the
     // first auto-attach poll fires below where possible (Rust already defaults
@@ -1288,7 +1163,6 @@
         if (shouldPersist) await saveWatcherState(state, polledGame);
         if (polledGame === 'poe1') {
           for (const e of areaIdEvents) {
-            poe1CampaignTimer.handleAreaId(e.areaId, e.timeMs);
             advanceLevelingEdge(e.areaId);
           }
           if (areaId && areaId !== lastAreaId) {
@@ -1307,7 +1181,6 @@
             void scanMaps(polledPath);
           }
           for (const s of scenes) {
-            campaignTimer.handleScene(s.scene, s.timeMs);
             handleCampaignAutoProgressScene(s.scene);
           }
           for (const d of dialogue) handleCampaignAutoProgressDialogue(d.speaker, d.text);
@@ -1464,8 +1337,6 @@
   const GLOBAL_ACTIONS: Partial<Record<HotkeyActionId, () => void | Promise<void>>> = {
     toggleClickThrough: async () => { await toggleClickThrough(); await refreshStatus(); },
     toggleHidden: () => toggleHidden(),
-    toggleCampaignTimer: () =>
-      timerMode.current === 'manual' ? manualTimer.toggle() : activeTimer().toggle(),
     // Same hotkeys drive whichever guide is active: PoE2's campaign progress,
     // or PoE1's leveling progress.
     campaignCompleteNext: () => {
@@ -3031,36 +2902,6 @@
             </svg>
           </button>
           {/if}
-          {#if visibleTabs.includes('timer')}
-          <button
-            class="view-tab view-tab-icon"
-            class:active={mainView === 'timer'}
-            onclick={() => (mainView = 'timer')}
-            title={m.nav_timer()}
-            aria-label={m.nav_timer()}
-            type="button"
-          >
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" />
-              <polyline points="12 7 12 12 15.5 14" />
-            </svg>
-          </button>
-          {/if}
-          <button
-            class="view-tab view-tab-icon"
-            class:active={mainView === 'addons'}
-            onclick={() => (mainView = 'addons')}
-            title={ADDONS_LABEL}
-            aria-label={ADDONS_LABEL}
-            type="button"
-          >
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 22v-5" />
-              <path d="M9 8V2" />
-              <path d="M15 8V2" />
-              <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
-            </svg>
-          </button>
           <button
             class="tab-options-btn"
             class:active={showSettings}
@@ -3074,27 +2915,6 @@
             </svg>
           </button>
         </div>
-
-        <!-- Pinned add-on sub-nav (kept separate so it never squeezes core tabs) -->
-        {#if pinnedAddons.length > 0}
-          <div class="addon-subnav">
-            <span class="addon-subnav-label" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 22v-5" /><path d="M9 8V2" /><path d="M15 8V2" />
-                <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
-              </svg>
-            </span>
-            {#each pinnedAddons as addon (addon.id)}
-              <button
-                class="addon-subtab"
-                class:active={mainView === `addon:${addon.id}`}
-                onclick={() => (mainView = `addon:${addon.id}`)}
-                title={addon.panelTitle ?? addon.name}
-                type="button"
-              >{addon.panelTitle ?? addon.name}</button>
-            {/each}
-          </div>
-        {/if}
 
         <!-- Tab content -->
         <div
@@ -3176,12 +2996,6 @@
                 {/if}
               </div>
             </div>
-          {:else if mainView === 'timer'}
-            <SpeedrunTimer />
-          {:else if mainView === 'addons'}
-            <AddonsHub />
-          {:else if mainView.startsWith('addon:')}
-            <AddonsPanel addon={activeAddon} showHeader={false} />
           {:else}
             <!-- An error boundary keeps a malformed imported build from throwing
                  during render and locking the whole overlay (no clicks register).
@@ -4382,7 +4196,7 @@
     color: var(--c-accent);
   }
 
-  /* Icon-only tab (timer): narrow + centred instead of taking a full flex share,
+  /* Icon-only tab: narrow + centred instead of taking a full flex share,
      so it frees horizontal space for the labelled tabs. */
   .view-tab-icon {
     flex: 0 0 auto;
@@ -4391,55 +4205,6 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-  }
-
-  /* Pinned add-on sub-nav — a secondary tier below the core tabs so add-ons
-     get their own row instead of squeezing Campaign/Stash/etc. */
-  .addon-subnav {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 2px 0;
-    flex-wrap: wrap;
-    flex-shrink: 0;
-  }
-
-  .addon-subnav-label {
-    display: inline-flex;
-    align-items: center;
-    color: color-mix(in srgb, var(--c-accent) 55%, transparent);
-    padding-right: 2px;
-  }
-
-  .addon-subtab {
-    flex: 0 1 auto;
-    max-width: 140px;
-    height: 20px;
-    padding: 0 9px;
-    border: 1px solid color-mix(in srgb, var(--c-accent) 24%, transparent);
-    border-radius: var(--radius);
-    background: color-mix(in srgb, var(--c-mid) 80%, transparent);
-    color: color-mix(in srgb, var(--c-accent) 80%, #fff 20%);
-    font-family: var(--font-ui);
-    font-size: 8px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    cursor: pointer;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    transition: color 0.12s, border-color 0.12s, background 0.12s;
-  }
-
-  .addon-subtab:hover {
-    color: var(--c-red-bright);
-    border-color: color-mix(in srgb, var(--c-red) 45%, transparent);
-  }
-
-  .addon-subtab.active {
-    color: var(--c-on-accent);
-    background: var(--c-red);
-    border-color: var(--c-red);
   }
 
   .view-tab:hover {

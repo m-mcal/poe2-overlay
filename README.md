@@ -8,7 +8,7 @@ features ported from [Qutm](https://github.com/Vyary/qutm) (Apache-2.0).
 
 Everything in Exile Compass (campaign checklist with Client.txt auto-progress,
 permanent rewards tracker, stash regex, crafting guides, PoB / BuildPlanner
-build view, run timer), plus:
+build view), except its run timer and community add-ons, plus:
 
 - **Zone layouts (PoE2).** A small widget that shows where the exit, boss,
   waypoint and points of interest usually are in the campaign zone you just
