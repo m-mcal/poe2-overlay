@@ -1226,6 +1226,8 @@
         if (boundsSaveTimer) clearTimeout(boundsSaveTimer);
         boundsSaveTimer = setTimeout(async () => {
           try {
+            // Minimized, Windows reports a tiny size far off-screen.
+            if (await win.isMinimized()) return;
             const pos = await win.outerPosition();
             const size = await win.outerSize();
             await persistSet(
