@@ -284,6 +284,11 @@ function ensureEvents(): Promise<void> {
   return eventsLoaded;
 }
 
+/** Load this league's saved chart events (also used by the Maps tab's gear markers). */
+export function loadWealthEvents(): Promise<void> {
+  return ensureEvents();
+}
+
 /** Add an event to the chart (and save it). */
 export async function addWealthEvent(ev: WealthEvent): Promise<void> {
   await ensureEvents();

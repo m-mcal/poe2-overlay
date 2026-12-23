@@ -4,6 +4,7 @@
   // instance = one run), so it includes everything since the league started.
   // Time in a map counts only while you're inside it, not hideout trips.
   import { onMount } from 'svelte';
+  import { loadWealthEvents, wealth, type WealthEvent } from '#lib/wealth.svelte.js';
   import { hiddenRun, loadLeagueWindows, loadMaps, maps, scanMaps, setMapHidden, setRunHidden } from '#lib/maps.svelte.js';
   import { dayKey, fmtDur, inWindow, mapName, runKey, runMs, waystoneTier, windowStats, type MapRun } from '#lib/maps/mapRuns.js';
 
@@ -14,6 +15,7 @@
       if (maps.path) void scanMaps(maps.path);
     });
     void loadLeagueWindows();
+    void loadWealthEvents();
     const t = setInterval(() => (now = Date.now()), 60 * 1000);
     return () => clearInterval(t);
   });
@@ -88,6 +90,32 @@
   const W = 600;
   const H = 130;
   const PAD = { l: 34, r: 24, t: 6, b: 16 };
+  /** Gear put on within this long of the previous piece shares one marker. */
+  const GEAR_GROUP_MS = 60 * 60 * 1000;
+  type GearGroup = { t: number; end: number; events: WealthEvent[] };
+  /** This league's gear changes (recorded since the Wealth tab's gear markers, 19 Dec), grouped. */
+  const gearGroups = $derived.by(() => {
+    const w = maps.current;
+    if (!w) return [] as GearGroup[];
+    const out: GearGroup[] = [];
+    for (const e of wealth.events) {
+      if (e.kind !== 'gear' || e.t < w.start) continue;
+      const g = out[out.length - 1];
+      if (g && e.t - g.end <= GEAR_GROUP_MS) {
+        g.events.push(e);
+        g.end = e.t;
+      } else out.push({ t: e.t, end: e.t, events: [e] });
+    }
+    return out;
+  });
+  let openGear = $state<number | null>(null);
+  const gearLines = (g: GearGroup) => g.events.flatMap((e) => e.lines.map((l) => l.text));
+  function gearTitle(g: GearGroup): string {
+    const n = gearLines(g).length;
+    const span = g.end > g.t ? `${when(g.t)} to ${new Date(g.end).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : when(g.t);
+    return `${n} gear change${n === 1 ? '' : 's'}, ${span}`;
+  }
+
   const trend = $derived.by(() => {
     if (!maps.current) return null;
     const pts = maps.runs
@@ -117,7 +145,14 @@
       const dx = x(i);
       if (!days.length || dx - days[days.length - 1].x > 38) days.push({ x: dx, label: shortDay(k) });
     });
+    // Gear markers sit between the last run before the change and the first after it.
+    const gear = gearGroups.map((g, gi) => {
+      const idx = pts.findIndex((p) => p.r.t >= g.t);
+      const gx = idx === -1 ? x(pts.length - 1) + 4 : idx === 0 ? x(0) - 4 : (x(idx - 1) + x(idx)) / 2;
+      return { i: gi, x: gx, title: `${gearTitle(g)}:\n${gearLines(g).join('\n')}\n(click to pin this note)` };
+    });
     return {
+      gear,
       dots: pts.map((p, i) => ({ x: x(i), y: y(p.ms), over: p.ms > yMax, key: runKey(p.r), title: `${mapName(p.r.area)} ${tierLabel(p.r.level)}, ${when(p.r.t)}: ${fmtDur(p.ms)} (click to leave this run out)` })),
       line: avg.map((a, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(a).toFixed(1)}`).join(' '),
       // Waystone tier of each run as a step line on its own scale (right axis, T1-T16).
@@ -219,7 +254,29 @@
         {/each}
         <path d={trend.tierLine} class="m-tierline" />
         <path d={trend.line} class="m-avg" />
+        {#each trend.gear as g (g.i)}
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+          <g class="m-gear" class:open={openGear === g.i} onclick={() => (openGear = openGear === g.i ? null : g.i)}>
+            <title>{g.title}</title>
+            <line x1={g.x} x2={g.x} y1={PAD.t + 8} y2={H - PAD.b} class="m-gear-line" />
+            <rect x={g.x - 7} y={PAD.t - 6} width="14" height="14" fill="transparent" />
+            <text x={g.x} y={PAD.t + 6} class="m-gear-mark" text-anchor="middle">◆</text>
+          </g>
+        {/each}
       </svg>
+      {#if openGear !== null && gearGroups[openGear]}
+        {@const g = gearGroups[openGear]}
+        <div class="m-gear-note">
+          <div class="m-sec-row">
+            <b>◆ {gearTitle(g)}</b>
+            <button class="m-hide" title="Close" onclick={() => (openGear = null)}>×</button>
+          </div>
+          {#each gearLines(g) as l, i (i)}<div>{l}</div>{/each}
+        </div>
+      {/if}
+      {#if gearGroups.length}
+        <p class="m-dim m-gear-key"><span class="m-gear-mark-txt">◆</span> = gear upgrade (pieces within an hour grouped); hover or click one for what changed</p>
+      {/if}
     {/if}
 
     <div class="m-cols">
@@ -416,6 +473,19 @@
   .m-axis { fill: color-mix(in srgb, var(--c-primary) 50%, transparent); font-size: 8px; }
   .m-dot { fill: color-mix(in srgb, var(--c-primary) 45%, transparent); }
   .m-dot { cursor: pointer; }
+  .m-gear { cursor: pointer; }
+  .m-gear-line { stroke: #8fbf7f; stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.7; vector-effect: non-scaling-stroke; }
+  .m-gear-mark { fill: #8fbf7f; font-size: 11px; }
+  .m-gear:hover .m-gear-line, .m-gear.open .m-gear-line { opacity: 1; stroke-dasharray: none; }
+  .m-gear-mark-txt { color: #8fbf7f; }
+  .m-gear-key { margin-top: -4px; }
+  .m-gear-note {
+    background: var(--c-mid);
+    border-left: 3px solid #8fbf7f;
+    border-radius: 4px;
+    padding: 4px 8px;
+    line-height: 1.4;
+  }
   .m-dot:hover { fill: var(--c-accent); }
   .m-dot.over { fill: #d0644a; }
   .m-tierline { fill: none; stroke: #6fa8dc; stroke-width: 1.5; stroke-opacity: 0.85; vector-effect: non-scaling-stroke; }
