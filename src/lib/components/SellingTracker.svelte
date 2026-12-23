@@ -158,7 +158,7 @@
         </button>
         {#if showGone}
           <button class="s-link s-dim" onclick={clearGone}>clear</button>
-          {#each selling.gone as g (g.at + g.name)}
+          {#each selling.gone as g, i (i)}
             <div class="s-gone-row">
               <span>{g.name}{#if g.count > 1} ×{g.count}{/if}</span>
               <span class="s-dim">{money(g.amount, g.currency)} · listed {dur(g.listedFor)} · gone {ago(g.at)}</span>

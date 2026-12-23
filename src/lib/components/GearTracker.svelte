@@ -556,7 +556,7 @@
         <table class="g-table">
           <thead><tr><th>When</th><th>Lvl</th><th>Score</th><th>Life</th><th>ES</th><th>F/C/L/Ch res</th></tr></thead>
           <tbody>
-            {#each [...char.history].reverse().slice(0, 30) as h (h.t)}
+            {#each [...char.history].reverse().slice(0, 30) as h, i (i)}
               <tr>
                 <td>{new Date(h.t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
                 <td>{h.level}</td>

@@ -2479,6 +2479,14 @@ pub fn run() {
         .manage(SettingsStore::default())
         .manage(TtsOfflineState::new())
         .plugin(tauri_plugin_opener::init())
+        // Closing the main window quits the app. Hidden widgets (the preloaded
+        // price check, the hideout button) would otherwise keep it running with
+        // no window, and single-instance then swallows every new launch.
+        .on_window_event(|window, event| {
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
+                window.app_handle().exit(0);
+            }
+        })
         .setup(|app| {
             price::init_log(app.handle());
             // Window is built here (not in tauri.conf.json) so transparency can be
