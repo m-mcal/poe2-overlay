@@ -1145,7 +1145,7 @@ async fn resolve_registry_addons(path: Option<String>) -> Result<Vec<RegistryAdd
 
 const WINDOW_BOUNDS_KEY: &str = "EXILECOMPASS_WINDOW_BOUNDS_V1";
 
-#[derive(serde::Deserialize)]
+#[derive(serde::Serialize, serde::Deserialize)]
 struct WindowBounds {
     x: i32,
     y: i32,
@@ -1186,9 +1186,63 @@ fn restore_window_bounds(app: &AppHandle, window: &WebviewWindow) {
         })
         .unwrap_or(false);
 
+    apply_window_bounds(window, &b, on_monitor);
+    log_window_bounds("restored", window, &b);
+
+    // Windows can still rescale the window once it settles on a monitor with
+    // another display scale, so look again shortly after and correct it.
+    let window = window.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        let size_ok = window
+            .outer_size()
+            .map(|s| s.width == b.width && s.height == b.height)
+            .unwrap_or(true);
+        if !size_ok && !window.is_minimized().unwrap_or(false) {
+            log_window_bounds("size drifted", &window, &b);
+            apply_window_bounds(&window, &b, on_monitor);
+        }
+    });
+}
+
+/// Move first, then size: crossing to a monitor with a different display scale
+/// makes Windows rescale the window, which would undo a size set beforehand.
+/// The rescale can nudge the position too, so that is set once more at the end.
+fn apply_window_bounds(window: &WebviewWindow, b: &WindowBounds, move_window: bool) {
+    let position = tauri::PhysicalPosition::new(b.x, b.y);
+    if move_window {
+        let _ = window.set_position(position);
+    }
     let _ = window.set_size(tauri::PhysicalSize::new(b.width, b.height));
-    if on_monitor {
-        let _ = window.set_position(tauri::PhysicalPosition::new(b.x, b.y));
+    if move_window {
+        let _ = window.set_position(position);
+    }
+}
+
+fn log_window_bounds(what: &str, window: &WebviewWindow, saved: &WindowBounds) {
+    let size = window.outer_size().unwrap_or_default();
+    let pos = window.outer_position().unwrap_or_default();
+    price::plog(&format!(
+        "[window] {what}: saved {}x{} at {},{}; now {}x{} at {},{} scale {}",
+        saved.width, saved.height, saved.x, saved.y,
+        size.width, size.height, pos.x, pos.y,
+        window.scale_factor().unwrap_or(1.0),
+    ));
+}
+
+/// Save the bounds as the window closes, so a resize just before closing isn't
+/// lost to the frontend's debounce. A minimized window reports a tiny size far
+/// off-screen, which must not replace the real one.
+fn save_window_bounds(window: &tauri::Window) {
+    if window.is_minimized().unwrap_or(false) {
+        return;
+    }
+    let (Ok(pos), Ok(size)) = (window.outer_position(), window.outer_size()) else {
+        return;
+    };
+    let bounds = WindowBounds { x: pos.x, y: pos.y, width: size.width, height: size.height };
+    if let Ok(raw) = serde_json::to_string(&bounds) {
+        let _ = store_set(window.app_handle().clone(), WINDOW_BOUNDS_KEY.to_string(), raw);
     }
 }
 
@@ -2483,8 +2537,13 @@ pub fn run() {
         // price check, the hideout button) would otherwise keep it running with
         // no window, and single-instance then swallows every new launch.
         .on_window_event(|window, event| {
-            if window.label() == "main" && matches!(event, tauri::WindowEvent::Destroyed) {
-                window.app_handle().exit(0);
+            if window.label() != "main" {
+                return;
+            }
+            match event {
+                tauri::WindowEvent::CloseRequested { .. } => save_window_bounds(window),
+                tauri::WindowEvent::Destroyed => window.app_handle().exit(0),
+                _ => {}
             }
         })
         .setup(|app| {
