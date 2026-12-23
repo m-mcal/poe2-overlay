@@ -356,6 +356,7 @@
           {/if}
         </tbody>
       </table>
+      {#if !tab && wealth.holdings.gearForSale}<p class="w-dim w-note">{wealth.holdings.gearForSale} piece{wealth.holdings.gearForSale === 1 ? '' : 's'} of gear for sale {wealth.holdings.gearForSale === 1 ? 'is' : 'are'} not counted (see the Selling tab).</p>{/if}
       {#if askingTotal}<p class="w-dim w-note">Includes {fmt(askingTotal)} of items for sale, valued at your asking prices.</p>{/if}
       {#if unpriced}<p class="w-dim w-note">{unpriced} item{unpriced === 1 ? '' : 's'} without a poe.ninja price {unpriced === 1 ? 'is' : 'are'} not counted.</p>{/if}
 
