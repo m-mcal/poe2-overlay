@@ -114,7 +114,7 @@
       {#if tip}<line x1={tip.x} x2={tip.x} y1="0" y2={H} class="cross" />{/if}
       {#each chart.lines as s (s.id)}
         <path d={s.d} class="line" class:dash={s.dash} style:stroke={s.color} />
-        {#each s.dots as d (d.p.t)}
+        {#each s.dots as d, i (i)}
           <line x1={d.x} x2={d.x} y1={d.y} y2={d.y} class="dot" class:small={s.dash || s.dots.length > 40} style:stroke={s.color} />
         {/each}
       {/each}

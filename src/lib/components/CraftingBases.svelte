@@ -47,7 +47,7 @@
 
 {#snippet list(items: CraftBase[], style: LabelStyle | null, own: boolean)}
   <ul>
-    {#each items as b (b.name)}
+    {#each items as b, i (i)}
       <li>
         <span class="label" style={css(style)}>{b.name}</span>
         <span class="lvl" title={b.budgetIlvl ? `Best from item level ${b.ilvl}. The filter also shows it from ${b.budgetIlvl}, with a smaller label.` : `Shows from item level ${b.ilvl}`}>
