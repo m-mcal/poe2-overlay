@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-22T18:48+08:00",
- "divEx": 301.2,
- "chaosEx": 10.94,
+ "updated": "2026-12-23T18:47+08:00",
+ "divEx": 312.4,
+ "chaosEx": 11.33,
  "minChaos": 2,
  "styles": {
   "own": {
@@ -41,63 +41,69 @@
  },
  "own": [
   {
-   "name": "Vile Robe",
+   "name": "Sacramental Robe",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 60.2
-  },
-  {
-   "name": "Sekhema Sandals",
-   "ilvl": 82,
-   "budgetIlvl": 75,
-   "ex": 52.3
-  },
-  {
-   "name": "Ancestral Tiara",
-   "ilvl": 82,
-   "budgetIlvl": 75,
-   "ex": 10.9
+   "ex": 22.7
   },
   {
    "name": "Kamasan Tiara",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 10.9
+   "ex": 11.3
   },
   {
-   "name": "Sacramental Robe",
+   "name": "Sekhema Sandals",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 10.9
+   "ex": 11.3
   },
   {
    "name": "Sirenscale Gloves",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 10.9
+   "ex": 11.3
   },
   {
    "name": "Feathered Raiment",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 8.0
+   "ex": 9.5
   },
   {
-   "name": "Searing Wand",
-   "ilvl": 81,
-   "budgetIlvl": null,
+   "name": "Ancestral Tiara",
+   "ilvl": 82,
+   "budgetIlvl": 75,
+   "ex": 7.0
+  },
+  {
+   "name": "Vile Robe",
+   "ilvl": 82,
+   "budgetIlvl": 75,
    "ex": 5.0
-  },
-  {
-   "name": "Frigid Wand",
-   "ilvl": 81,
-   "budgetIlvl": null,
-   "ex": 4.5
   },
   {
    "name": "Druidic Focus",
    "ilvl": 81,
    "budgetIlvl": 75,
+   "ex": 4.0
+  },
+  {
+   "name": "Tasalian Focus",
+   "ilvl": 81,
+   "budgetIlvl": 75,
+   "ex": 3.0
+  },
+  {
+   "name": "Frigid Wand",
+   "ilvl": 81,
+   "budgetIlvl": null,
+   "ex": 2.0
+  },
+  {
+   "name": "Searing Wand",
+   "ilvl": 81,
+   "budgetIlvl": null,
    "ex": 2.0
   },
   {
@@ -105,18 +111,6 @@
    "ilvl": 81,
    "budgetIlvl": null,
    "ex": 2.0
-  },
-  {
-   "name": "Withered Wand",
-   "ilvl": 81,
-   "budgetIlvl": 75,
-   "ex": 2.0
-  },
-  {
-   "name": "Tasalian Focus",
-   "ilvl": 81,
-   "budgetIlvl": 75,
-   "ex": 1.5
   },
   {
    "name": "Attuned Wand",
@@ -149,6 +143,12 @@
    "ex": 1.0
   },
   {
+   "name": "Withered Wand",
+   "ilvl": 81,
+   "budgetIlvl": 75,
+   "ex": 1.0
+  },
+  {
    "name": "Acrid Wand",
    "ilvl": 81,
    "budgetIlvl": null,
@@ -165,27 +165,12 @@
   {
    "name": "Greatsword",
    "ilvl": 82,
-   "ex": 273.5
+   "ex": 107.6
   },
   {
    "name": "Warmonger Bow",
    "ilvl": 82,
-   "ex": 196.9
-  },
-  {
-   "name": "Khanda",
-   "ilvl": 82,
-   "ex": 32.8
-  },
-  {
-   "name": "Massive Mitts",
-   "ilvl": 82,
-   "ex": 32.8
-  },
-  {
-   "name": "Crescent Dagger",
-   "ilvl": 82,
-   "ex": 21.9
+   "ex": 28.3
   }
  ]
 }
