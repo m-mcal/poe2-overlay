@@ -9,15 +9,33 @@
   let now = $state(Date.now());
   let busy = $state(false);
   let failed = $state(false);
+  // What the last press of the button found. Prices change once a day, so the
+  // usual answer is "nothing newer", which has to be said or it looks broken.
+  let result = $state<{ text: string; bad: boolean } | null>(null);
+  const clock = (t: number) => new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  // The daily price run starts 18:23 in Singapore and is done by about 19:00 (11:00 UTC).
+  const dailyAt = clock(Date.UTC(2026, 0, 1, 11));
 
-  async function refresh() {
+  async function refresh(pressed = false) {
     if (busy) return;
     busy = true;
-    const v = await fetchBases();
+    if (pressed) result = null;
+    // A press shows "Checking…" long enough to be seen; the download itself is near instant.
+    const [v] = await Promise.all([fetchBases(), pressed ? new Promise((r) => setTimeout(r, 500)) : null]);
+    const isNew = !!v && v.updated !== data.updated;
     failed = !v;
     if (v) data = v;
     busy = false;
     now = Date.now();
+    if (pressed) {
+      result = !v
+        ? { text: `Couldn't check at ${clock(now)}. Is the internet working?`, bad: true }
+        : isNew
+          ? { text: `Checked at ${clock(now)}: new prices loaded.`, bad: false }
+          : { text: `Checked at ${clock(now)}: these are the newest prices. New ones come in once a day, around ${dailyAt}.`, bad: false };
+    } else if (isNew || failed) {
+      result = null;
+    }
   }
 
   onMount(() => {
@@ -68,9 +86,10 @@
 <div class="bases">
   <div class="head">
     <span class:old>Prices from {updated}{#if old} (out of date){/if}</span>
-    {#if failed}<span class="old">Couldn't check for newer prices</span>{/if}
-    <button type="button" onclick={() => void refresh()} disabled={busy}>{busy ? 'Checking…' : 'Check again'}</button>
+    {#if failed && !result}<span class="old">Couldn't check for newer prices</span>{/if}
+    <button type="button" onclick={() => void refresh(true)} disabled={busy}>{busy ? 'Checking…' : 'Check for new prices'}</button>
   </div>
+  <div class="result" class:old={result?.bad} role="status">{result?.text ?? ''}</div>
 
   <section>
     <h3>Your crafting bases <small>{data.own.length}</small></h3>
@@ -116,6 +135,12 @@
     padding: 2px 8px;
     cursor: pointer;
   }
+  .result {
+    font-size: 11px;
+    color: var(--c-accent);
+    margin-top: 4px;
+  }
+  .result.old,
   .old {
     color: var(--c-warning);
   }
