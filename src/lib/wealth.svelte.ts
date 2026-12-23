@@ -8,7 +8,7 @@
 import { persistGet, persistSet } from '#lib/persist.js';
 import { checkOverviews, overviews } from '#lib/price/overviews.js';
 import { league, loadLeague } from '#lib/price/league.js';
-import { countByName, countByTab, fetchPublicItems, RateLimited } from '#lib/publicStash.js';
+import { countByName, countByTab, fetchPublicItems, RateLimited, type PublicItem } from '#lib/publicStash.js';
 import { TradeServerError } from '#lib/price/tradeHttp.js';
 import { updateListings } from '#lib/selling.svelte.js';
 
@@ -25,6 +25,10 @@ export interface Holdings {
   /** Listings with a real asking price (not a 9999-mirror placeholder),
    *  used to value items poe.ninja has no price for, e.g. rares for sale. */
   listings?: Listing[];
+  /** Pieces of gear listed for a real price, left out of everything above:
+   *  an asking price can change, so it isn't wealth until it sells. Missing
+   *  on a sync saved before gear for sale was left out. */
+  gearForSale?: number;
 }
 
 export interface Listing {
@@ -300,6 +304,7 @@ async function loadHoldings(lg: string): Promise<Holdings> {
         syncedAt: Number(h.syncedAt) || 0,
         listings: Array.isArray(h.listings) ? h.listings : [],
         tabs: h.tabs && typeof h.tabs === 'object' ? h.tabs : undefined,
+        gearForSale: h.gearForSale,
       };
     } catch { /* fresh sheet */ }
   }
@@ -337,6 +342,51 @@ export function thinSeries(pts: Point[], now = Date.now()): Point[] {
     if (now - p[0] < FULL_RES_MS || !next || Math.floor(next[0] / THIN_MS) !== Math.floor(p[0] / THIN_MS)) out.push(p);
   }
   return out;
+}
+
+/** Gear listed for a real price, e.g. in a merchant tab. Gear in a tab with a
+ *  9999-mirror style placeholder isn't for sale and still counts. */
+export function isGearForSale(it: PublicItem): boolean {
+  return it.gear && !!it.price && !isPlaceholderPrice(it.price.amount, it.price.currency);
+}
+
+/** Tabs that hold nothing but gear for sale. */
+export function saleOnlyTabs(items: PublicItem[]): string[] {
+  const kept = new Set(items.filter((it) => !isGearForSale(it)).map((it) => it.tab));
+  return [...new Set(items.map((it) => it.tab))].filter((t): t is string => !!t && !kept.has(t));
+}
+
+/** Take the given tabs' worth out of a saved total. */
+function withoutTabs(div: number, tabs: Record<string, number>, drop: string[]): [number, Record<string, number>] {
+  const kept = Object.fromEntries(Object.entries(tabs).filter(([t]) => !drop.includes(t)));
+  const gone = drop.reduce((s, t) => s + (tabs[t] ?? 0), 0);
+  return [Number(Math.max(0, div - gone).toFixed(4)), kept];
+}
+
+export function pointWithoutTabs(p: Point, drop: string[]): Point {
+  if (!p[3]) return p;
+  const [div, tabs] = withoutTabs(p[1], p[3], drop);
+  return [p[0], div, p[2], tabs];
+}
+
+export function snapshotWithoutTabs(s: Snapshot, drop: string[]): Snapshot {
+  if (!s.tabs) return s;
+  const [div, tabs] = withoutTabs(s.div, s.tabs, drop);
+  return { ...s, div, tabs };
+}
+
+/** Once, when gear for sale stops counting: take the sale tabs out of the
+ *  saved history too, so the chart doesn't show a drop that never happened.
+ *  The history as it was is kept under a "_WITH_SALE_GEAR" key. */
+async function dropSaleGearFromHistory(drop: string[]): Promise<void> {
+  if (!drop.length) return;
+  const lg = wealth.league;
+  await persistSet(`${seriesKey(lg)}_WITH_SALE_GEAR`, JSON.stringify($state.snapshot(wealth.series)));
+  await persistSet(`${logKey(lg)}_WITH_SALE_GEAR`, JSON.stringify($state.snapshot(wealth.log)));
+  wealth.series = ($state.snapshot(wealth.series) as Point[]).map((p) => pointWithoutTabs(p, drop));
+  wealth.log = ($state.snapshot(wealth.log) as Snapshot[]).map((s) => snapshotWithoutTabs(s, drop));
+  await persistSet(seriesKey(lg), JSON.stringify($state.snapshot(wealth.series)));
+  await saveLog();
 }
 
 async function recordPoint(): Promise<void> {
@@ -406,12 +456,19 @@ export async function syncNow(manual = false): Promise<void> {
   try {
     const items = await fetchPublicItems(wealth.league, wealth.account);
     const prev = $state.snapshot(wealth.holdings) as Holdings;
+    // The last sync still counted gear for sale (saved by an older version).
+    const oldCount = prev.syncedAt > 0 && prev.gearForSale === undefined;
     failures = 0;
     retryAt = 0;
     rateLimited = false;
-    wealth.holdings.items = countByName(items);
-    wealth.holdings.tabs = countByTab(items);
-    wealth.holdings.listings = items
+    // Currency prices first: they tell a real asking price from a placeholder.
+    await refreshPrices();
+    const owned = items.filter((it) => !isGearForSale(it));
+    if (oldCount) await dropSaleGearFromHistory(saleOnlyTabs(items));
+    wealth.holdings.items = countByName(owned);
+    wealth.holdings.tabs = countByTab(owned);
+    wealth.holdings.gearForSale = items.length - owned.length;
+    wealth.holdings.listings = owned
       .filter((it) => it.price && !isPlaceholderPrice(it.price.amount, it.price.currency))
       .map((it) => ({ name: it.name, count: it.count, amount: it.price!.amount, currency: it.price!.currency, tab: it.tab }));
     wealth.holdings.syncedAt = Date.now();
@@ -423,9 +480,8 @@ export async function syncNow(manual = false): Promise<void> {
     );
     wealth.error = items.length ? '' : 'No public listings found for this account in this league yet.';
     await saveHoldings();
-    await refreshPrices();
     // What came in or went out since the last sync, as a chart marker.
-    if (items.length && prev.syncedAt && Object.keys(prev.items).length) {
+    if (items.length && !oldCount && prev.syncedAt && Object.keys(prev.items).length) {
       const minDiv = Math.max(totalDiv(prev) * 0.01, 2 / (divineInEx() || 1e9));
       const ev = stashEvent(diffHoldings(prev, $state.snapshot(wealth.holdings) as Holdings), minDiv);
       if (ev) await addWealthEvent(ev);
@@ -469,7 +525,9 @@ export async function startWealthSync(): Promise<void> {
   ]);
   void refreshPrices();
   const tick = () => {
-    if (Date.now() - wealth.holdings.syncedAt >= SYNC_MS - 5000) void syncNow();
+    // A sync saved by an older version still counts gear for sale: redo it now.
+    const outdated = wealth.holdings.gearForSale === undefined;
+    if (outdated || Date.now() - wealth.holdings.syncedAt >= SYNC_MS - 5000) void syncNow();
   };
   tick();
   setInterval(tick, 60 * 1000);
