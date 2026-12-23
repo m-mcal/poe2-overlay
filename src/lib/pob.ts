@@ -669,7 +669,7 @@ export function loadStoredBuild(): PobBuild | null {
 }
 
 /** Fired on the window whenever the active build is saved or cleared, so the
- *  addon host can push the change to open panels (see AddonsPanel). */
+ *  Gear tab can pick up the change. */
 export const BUILD_CHANGED_EVENT = 'exilecompass:build-changed';
 
 function emitBuildChanged(): void {

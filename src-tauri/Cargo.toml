@@ -31,7 +31,6 @@ rustls = { version = "0.23", default-features = false, features = ["ring"] }
 futures-util = "0.3"
 tar = "0.4"
 bzip2 = "0.6"
-zip = { version = "9", default-features = false, features = ["deflate"] }
 cpal = "0.18"
 # TTS playback on a user-chosen output device (ElevenLabs MP3 + SAPI WAV).
 # 0.23 shares cpal 0.18 with the voice-command capture above; only the two
