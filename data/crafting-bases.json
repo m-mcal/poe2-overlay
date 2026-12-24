@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-23T18:47+08:00",
- "divEx": 312.4,
- "chaosEx": 11.33,
+ "updated": "2026-12-24T18:47+08:00",
+ "divEx": 290.9,
+ "chaosEx": 12.19,
  "minChaos": 2,
  "styles": {
   "own": {
@@ -44,43 +44,31 @@
    "name": "Sacramental Robe",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 22.7
-  },
-  {
-   "name": "Kamasan Tiara",
-   "ilvl": 82,
-   "budgetIlvl": 75,
-   "ex": 11.3
+   "ex": 12.2
   },
   {
    "name": "Sekhema Sandals",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 11.3
+   "ex": 12.2
   },
   {
    "name": "Sirenscale Gloves",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 11.3
-  },
-  {
-   "name": "Feathered Raiment",
-   "ilvl": 82,
-   "budgetIlvl": 75,
-   "ex": 9.5
+   "ex": 12.2
   },
   {
    "name": "Ancestral Tiara",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 7.0
+   "ex": 10.0
   },
   {
-   "name": "Vile Robe",
+   "name": "Feathered Raiment",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 5.0
+   "ex": 8.5
   },
   {
    "name": "Druidic Focus",
@@ -89,10 +77,22 @@
    "ex": 4.0
   },
   {
-   "name": "Tasalian Focus",
+   "name": "Kamasan Tiara",
+   "ilvl": 82,
+   "budgetIlvl": 75,
+   "ex": 4.0
+  },
+  {
+   "name": "Attuned Wand",
+   "ilvl": 81,
+   "budgetIlvl": null,
+   "ex": 2.0
+  },
+  {
+   "name": "Bone Wand",
    "ilvl": 81,
    "budgetIlvl": 75,
-   "ex": 3.0
+   "ex": 2.0
   },
   {
    "name": "Frigid Wand",
@@ -101,9 +101,15 @@
    "ex": 2.0
   },
   {
-   "name": "Searing Wand",
+   "name": "Siphoning Wand",
    "ilvl": 81,
    "budgetIlvl": null,
+   "ex": 2.0
+  },
+  {
+   "name": "Tasalian Focus",
+   "ilvl": 81,
+   "budgetIlvl": 75,
    "ex": 2.0
   },
   {
@@ -111,18 +117,6 @@
    "ilvl": 81,
    "budgetIlvl": null,
    "ex": 2.0
-  },
-  {
-   "name": "Attuned Wand",
-   "ilvl": 81,
-   "budgetIlvl": null,
-   "ex": 1.0
-  },
-  {
-   "name": "Bone Wand",
-   "ilvl": 81,
-   "budgetIlvl": 75,
-   "ex": 1.0
   },
   {
    "name": "Dueling Wand",
@@ -137,9 +131,15 @@
    "ex": 1.0
   },
   {
-   "name": "Siphoning Wand",
+   "name": "Searing Wand",
    "ilvl": 81,
    "budgetIlvl": null,
+   "ex": 1.0
+  },
+  {
+   "name": "Vile Robe",
+   "ilvl": 82,
+   "budgetIlvl": 75,
    "ex": 1.0
   },
   {
@@ -165,12 +165,7 @@
   {
    "name": "Greatsword",
    "ilvl": 82,
-   "ex": 107.6
-  },
-  {
-   "name": "Warmonger Bow",
-   "ilvl": 82,
-   "ex": 28.3
+   "ex": 91.4
   }
  ]
 }
