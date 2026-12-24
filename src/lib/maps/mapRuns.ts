@@ -65,6 +65,26 @@ export function waystoneTier(level: number): number {
   return Math.max(1, Math.min(16, level - 64));
 }
 
+/** Runs either side looked at to tell a +1 area level from a higher tier. */
+const TIER_WINDOW = 15;
+
+/** Waystone tier of each run (by runKey). Irradiated and map-boss (Overseer)
+ *  nodes add +1 area level, so a T15 waystone can open a level 80 map, the
+ *  same level as a plain T16. The log only has the level, so look at the
+ *  runs around it: a level-L run counts as the lower tier (L - 65) when runs
+ *  nearby were at L - 1 (that tier without the bonus) and none at L + 1 (the
+ *  higher tier with the bonus). */
+export function inferTiers(runs: MapRun[]): Map<string, number> {
+  const out = new Map<string, number>();
+  runs.forEach((r, i) => {
+    const near = runs.slice(Math.max(0, i - TIER_WINDOW), i + TIER_WINDOW + 1);
+    const lower = near.some((n) => n.level === r.level - 1) && !near.some((n) => n.level === r.level + 1);
+    const tier = lower && r.level > 65 ? waystoneTier(r.level - 1) : waystoneTier(r.level);
+    out.set(runKey(r), tier);
+  });
+  return out;
+}
+
 /** "MapHiddenGrotto" → "Hidden Grotto", "MapHideoutFelled_Claimable" → "Hideout Felled". */
 export function mapName(id: string): string {
   const core = id

@@ -6,7 +6,7 @@
   import { onMount } from 'svelte';
   import { loadWealthEvents, wealth, type WealthEvent } from '#lib/wealth.svelte.js';
   import { hiddenRun, loadLeagueWindows, loadMaps, maps, scanMaps, setMapHidden, setRunHidden } from '#lib/maps.svelte.js';
-  import { dayKey, fmtDur, inWindow, mapName, runKey, runMs, waystoneTier, windowStats, type MapRun } from '#lib/maps/mapRuns.js';
+  import { dayKey, fmtDur, inWindow, mapName, inferTiers, runKey, runMs, windowStats, type MapRun } from '#lib/maps/mapRuns.js';
 
   let now = $state(Date.now());
 
@@ -30,13 +30,15 @@
   const cur = $derived(maps.current ? windowStats(maps.runs, maps.current, now, msOf) : null);
   const prev = $derived(maps.previous ? windowStats(maps.runs, maps.previous, now, msOf) : null);
   const avgMs = $derived(cur && cur.total ? cur.ms / cur.total : 0);
-  const tierLabel = (level: number) => `T${waystoneTier(level)}`;
+  const tiers = $derived(inferTiers(maps.runs));
+  const tierOf = (r: MapRun) => tiers.get(runKey(r)) ?? 1;
+  const tierLabel = (r: MapRun) => `T${tierOf(r)}`;
   /** Per map, or per waystone tier (with each map's highest tier shown). */
   const perMap = $derived.by(() => {
     const leagueRuns = maps.current ? maps.runs.filter((r) => inWindow(r, maps.current!)) : [];
     const acc = new Map<string, { key: string; label: string; count: number; ms: number; tiers: Set<number> }>();
     for (const r of leagueRuns) {
-      const tier = waystoneTier(r.level);
+      const tier = tierOf(r);
       const key = group === 'map' ? r.area : String(tier);
       const v = acc.get(key) ?? { key, label: group === 'map' ? mapName(r.area) : `Tier ${tier}`, count: 0, ms: 0, tiers: new Set<number>() };
       v.count++;
@@ -153,17 +155,17 @@
     });
     return {
       gear,
-      dots: pts.map((p, i) => ({ x: x(i), y: y(p.ms), over: p.ms > yMax, key: runKey(p.r), title: `${mapName(p.r.area)} ${tierLabel(p.r.level)}, ${when(p.r.t)}: ${fmtDur(p.ms)} (click to leave this run out)` })),
+      dots: pts.map((p, i) => ({ x: x(i), y: y(p.ms), over: p.ms > yMax, key: runKey(p.r), title: `${mapName(p.r.area)} ${tierLabel(p.r)}, ${when(p.r.t)}: ${fmtDur(p.ms)} (click to leave this run out)` })),
       line: avg.map((a, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(a).toFixed(1)}`).join(' '),
       // Waystone tier of each run as a step line on its own scale (right axis, T1-T16).
       tierLine: pts
         .map((p, i) => {
-          const ty = yTier(waystoneTier(p.r.level)).toFixed(1);
+          const ty = yTier(tierOf(p.r)).toFixed(1);
           return i ? `H${x(i).toFixed(1)} V${ty}` : `M${x(i).toFixed(1)},${ty}`;
         })
         .join(' '),
       tierTicks: [1, 4, 8, 12, 16].map((t) => ({ y: yTier(t), label: `T${t}` })),
-      lastTier: waystoneTier(pts[pts.length - 1].r.level),
+      lastTier: tierOf(pts[pts.length - 1].r),
       ticks,
       days,
       count: pts.length,
@@ -336,7 +338,7 @@
         <div class="m-list">
         {#each recent as r (r.area + r.seed)}
           <div class="m-row">
-            <span>{mapName(r.area)} <b class="m-tier" title={`Area level ${r.level}`}>{tierLabel(r.level)}</b> <span class="m-dim">{when(r.t)}</span></span>
+            <span>{mapName(r.area)} <b class="m-tier" title={`Area level ${r.level}${r.level - 64 !== tierOf(r) ? ' (+1 from an irradiated or map boss node)' : ''}`}>{tierLabel(r)}</b> <span class="m-dim">{when(r.t)}</span></span>
             <span class="m-run-end">
               <span title={isOpen(r) ? 'You are in this map (time so far)' : 'Time spent inside this map'}>{fmtDur(msOf(r))}{isOpen(r) ? ' …' : ''}</span>
               <button class="m-hide" title="Leave just this run out (e.g. you were AFK) of all counts, times and charts" onclick={() => setRunHidden(runKey(r), true)}>×</button>
