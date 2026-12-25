@@ -355,6 +355,10 @@ mod win {
         if unsafe { GetForegroundWindow() } != hwnd {
             return Ok(None);
         }
+        // Read the mouse with the picture: text recognition takes a moment, and
+        // by then it may already be over something else.
+        let mut mouse = POINT::default();
+        let mouse = unsafe { GetCursorPos(&mut mouse) }.is_ok().then_some(mouse);
         let (origin, frame, capture) = take(hwnd)?;
         let quick = recognize(&frame, 1)?;
         // Found by its pictures, not by text: your army panel plus enemy badges.
@@ -379,10 +383,7 @@ mod win {
         }
         scan.battle = battle;
         if panel != Panel::Remnant {
-            let mut p = POINT::default();
-            if unsafe { GetCursorPos(&mut p) }.is_ok() {
-                scan.cursor = Some((p.x - origin.x, p.y - origin.y));
-            }
+            scan.cursor = mouse.map(|p| (p.x - origin.x, p.y - origin.y));
         }
         Ok(Some((panel, scan)))
     }

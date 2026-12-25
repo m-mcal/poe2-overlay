@@ -320,7 +320,7 @@ const TAG_WORD: Record<Tag, string> = {
 export function reasonFor(place: number, mine: Line, theirs: Line): string {
   const s = mine[place];
   if (!s) return '';
-  if (isSiege(s)) return "Place this first. Troops can't use this area";
+  if (isSiege(s)) return "Kept for the siege weapon. Place it first";
   const { troop } = s;
   const partner = mine[isFront(place) ? place + 4 : place - 4]?.troop;
   if (isFront(place) && partner === SIEGE) return 'Guards the siege weapon behind it';

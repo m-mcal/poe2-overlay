@@ -47,6 +47,8 @@ pub struct FieldBadge {
 pub struct BattleView {
     pub army: Vec<ArmySlot>,
     pub field: Vec<FieldBadge>,
+    /// The siege weapon tile stands above the army panel: this battle needs one.
+    pub siege: bool,
 }
 
 /// One top-down BGRA picture.
@@ -110,7 +112,35 @@ pub fn read(pic: &Pic) -> BattleView {
     if army.is_empty() {
         return BattleView::default();
     }
-    BattleView { field: field_badges(pic), army }
+    BattleView { field: field_badges(pic), siege: siege_tile(pic), army }
+}
+
+/// The siege weapon's picture: 12x12 cells of brightness, 0-f.
+const SIEGE_TILE: &str = "8999999abbba8abbba89acda8aaaa4659cca8a9ab766abba799997849bba79997653aaba6886445579a9676655858898566655668887546444656776445434656656232223332332";
+
+/// Whether the siege weapon tile is shown above the army panel.
+fn siege_tile(pic: &Pic) -> bool {
+    let s = pic.height as f32 / 1440.0;
+    let sig = pic.signature(6.0 * s, pic.height as f32 - 360.0 * s, 122.0 * s, 108.0 * s);
+    // Leave out the top right corner, where a check mark shows once it's placed.
+    let keep = |i: &usize| i % SIG < 8 || i / SIG > 3;
+    let seen: Vec<f32> = (0..SIG * SIG).filter(keep).map(|i| &sig[i * 3..i * 3 + 3]).map(|c| (c[0] as f32 + c[1] as f32 + c[2] as f32) / 3.0).collect();
+    let known: Vec<f32> = SIEGE_TILE
+        .chars()
+        .enumerate()
+        .filter(|(i, _)| keep(i))
+        .map(|(_, c)| c.to_digit(16).unwrap_or(0) as f32)
+        .collect();
+    // Correlation, so overall brightness doesn't matter.
+    let mean = |v: &[f32]| v.iter().sum::<f32>() / v.len() as f32;
+    let (a, b) = (mean(&seen), mean(&known));
+    let (mut top, mut da, mut db) = (0.0, 0.0, 0.0);
+    for (x, y) in seen.iter().zip(&known) {
+        top += (x - a) * (y - b);
+        da += (x - a) * (x - a);
+        db += (y - b) * (y - b);
+    }
+    da > 0.0 && top / (da * db).sqrt() > 0.75
 }
 
 fn army_slots(pic: &Pic) -> Vec<ArmySlot> {
@@ -152,6 +182,9 @@ fn army_slots(pic: &Pic) -> Vec<ArmySlot> {
     }
     out
 }
+
+/// Height of the "Battlefield" title bar at 1440 px.
+const TITLE: f32 = 74.0;
 
 fn field_badges(pic: &Pic) -> Vec<FieldBadge> {
     let s = pic.height as f32 / 1440.0;
@@ -204,7 +237,12 @@ fn field_badges(pic: &Pic) -> Vec<FieldBadge> {
                 r: 30.0 * s,
                 enemy,
                 count,
-                sig: pic.signature(cx - half, cy - half, half * 2.0, half * 2.0),
+                // Half hidden behind the title bar: no usable picture.
+                sig: if cy - half < TITLE * s && (cx - pic.width as f32 / 2.0).abs() < 400.0 * s {
+                    Vec::new()
+                } else {
+                    pic.signature(cx - half, cy - half, half * 2.0, half * 2.0)
+                },
             });
         }
     }
@@ -214,10 +252,15 @@ fn field_badges(pic: &Pic) -> Vec<FieldBadge> {
 /// Checks for the bronze ring and tells whose troop it is by the colour behind
 /// the portrait. `None` when there is no ring.
 fn badge_side(pic: &Pic, cx: f32, cy: f32, s: f32) -> Option<bool> {
-    let (mut ring, mut orange, mut green) = (0, 0, 0);
+    let (mut ring, mut seen, mut orange, mut green) = (0, 0, 0, 0);
     for k in 0..48 {
         // Leave out the bottom, which the count box covers.
         let a = (150.0 + 240.0 * k as f32 / 47.0).to_radians();
+        // The title bar covers the top edge of the picture.
+        if cy + a.sin() * 33.5 * s < TITLE * s {
+            continue;
+        }
+        seen += 1;
         let p = |r: f32| pic.at((cx + a.cos() * r * s).round() as i32, (cy + a.sin() * r * s).round() as i32);
         if [31.5, 32.5, 33.5].iter().any(|&r| {
             let (r, g, b) = p(r);
@@ -234,7 +277,7 @@ fn badge_side(pic: &Pic, cx: f32, cy: f32, s: f32) -> Option<bool> {
             }
         }
     }
-    (ring >= 32).then_some(orange >= green)
+    (seen >= 4 && ring * 3 >= seen * 2).then_some(orange >= green)
 }
 
 // ------------------------------------------------------------------- numbers
