@@ -32,7 +32,16 @@ export interface Outcome {
   rounds: number;
   /** Damage each enemy place dealt to you, in Power lost. */
   threat: number[];
+  /** Share of the siege weapon's life lost, and of the troop guarding it. */
+  siegeHurt: number;
+  guardHurt: number;
 }
+
+/** Battles against a gate: one area is kept for the siege weapon, which barely
+ *  fights but must survive. Its life isn't published, so prepare() sizes it to
+ *  the army around it. */
+export const SIEGE: Troop = { name: 'Siege weapon', power: 0, life: 1, damage: 0, ranged: false, tags: [] };
+const isSiege = (s: Stack | null | undefined) => s?.troop === SIEGE;
 
 const GUESS = {
   enduranceTaken: 0.8,
@@ -72,13 +81,15 @@ const adjacent = (line: Line, place: number): Stack[] => {
 
 function prepare(line: Line): (Unit | null)[] {
   const vampires = line.filter((s) => s?.troop.tags.includes('vampiric')).length;
+  const fighters = line.filter((s): s is Stack => !!s && !isSiege(s));
+  const typical = fighters.reduce((n, s) => n + s.troop.life * s.count, 0) / Math.max(1, fighters.length);
   return line.map((s, place) => {
     if (!s || s.count <= 0) return null;
     const { troop } = s;
     const near = adjacent(line, place);
     const partner = line[isFront(place) ? place + 4 : place - 4];
     const mult = s.mult ?? 1;
-    let life = troop.life * mult;
+    let life = isSiege(s) ? typical / 2 : troop.life * mult;
     let hit = troop.damage * mult * (troop.hitsTwice ? 2 : 1);
     if (troop.tags.includes('vampiric')) {
       life *= 1 + 0.2 * (vampires - 1);
@@ -163,7 +174,7 @@ export function simulate(mine: Line, theirs: Line): Outcome {
   const foe = prepare(theirs);
   const threat = new Array<number>(PLACES).fill(0);
   let rounds = 0;
-  while (rounds < MAX_ROUNDS && me.some(alive) && foe.some(alive)) {
+  while (rounds < MAX_ROUNDS && me.some((u) => alive(u) && u.hit > 0) && foe.some(alive)) {
     rounds++;
     const dazed = new Set<Unit>();
     dazedBy(me, foe, dazed);
@@ -185,7 +196,7 @@ export function simulate(mine: Line, theirs: Line): Outcome {
   const tally = (side: (Unit | null)[]) => {
     let total = 0, lost = 0, units = 0, gone = 0;
     for (const u of side) {
-      if (!u) continue;
+      if (!u || u.troop === SIEGE) continue;
       total += u.power * u.count;
       lost += u.power * (u.count - u.hp / u.life);
       units += u.count;
@@ -195,31 +206,41 @@ export function simulate(mine: Line, theirs: Line): Outcome {
   };
   const a = tally(me);
   const b = tally(foe);
+  const hurt = (u: Unit | null | undefined) => (u ? 1 - u.hp / (u.life * u.count) : 1);
+  const at = mine.findIndex(isSiege);
+  const siegeHurt = at < 0 ? 0 : hurt(me[at]);
   return {
-    win: !foe.some(alive),
+    win: !foe.some(alive) && siegeHurt < 1,
     lostShare: a.total ? a.lost / a.total : 0,
     killedShare: b.total ? b.lost / b.total : 0,
     lostUnits: a.gone,
     units: a.units,
     rounds,
     threat,
+    siegeHurt,
+    guardHurt: at < 0 || isFront(at) ? 0 : hurt(me[at - 4]),
   };
 }
 
 /** Every guide keeps ranged troops out of the front line, so a front place only
- *  goes to one once no melee stack is left waiting behind. */
+ *  goes to one once no melee stack is left waiting behind. A siege weapon in the
+ *  back line must have someone in front of it. */
 function exposed(line: Line): number {
-  const melee = line.slice(4).filter((s) => s && !s.troop.ranged).length;
-  return Math.min(melee, line.slice(0, 4).filter((s) => s?.troop.ranged).length);
+  const melee = line.slice(4).filter((s) => s && !isSiege(s) && !s.troop.ranged).length;
+  const at = line.findIndex(isSiege);
+  const unguarded = at >= 4 && !line[at - 4] ? 1 : 0;
+  return unguarded + Math.min(melee, line.slice(0, 4).filter((s) => s?.troop.ranged).length);
 }
 
 /** Lower is better. */
 const cost = (o: Outcome, line: Line) =>
-  (o.win ? o.lostShare : 2 - o.killedShare + o.lostShare) + o.rounds * 1e-4 + exposed(line) * 5;
+  (o.win ? o.lostShare : 2 - o.killedShare + o.lostShare) + o.rounds * 1e-4 + exposed(line) * 5
+  + o.siegeHurt + o.guardHurt * 0.3;
 
 /** A sensible first guess: melee in front, toughest first, the rest behind. */
-function opening(stacks: Stack[]): Line {
+function opening(stacks: Stack[], siege: number | null): Line {
   const line: Line = new Array(PLACES).fill(null);
+  if (siege !== null) line[siege] = { troop: SIEGE, count: 1 };
   const order = [...stacks].sort((a, b) =>
     Number(a.troop.ranged) - Number(b.troop.ranged) || b.troop.life * b.count - a.troop.life * a.count);
   const fill = [1, 2, 0, 3, 5, 6, 4, 7];
@@ -227,7 +248,9 @@ function opening(stacks: Stack[]): Line {
   const back = [5, 6, 4, 7, 1, 2, 0, 3];
   for (const s of order) {
     const p = (s.troop.ranged ? back : fill).find((i) => !line[i]);
+    // No area left: it waits on the bench, past the eight places.
     if (p !== undefined) line[p] = s;
+    else line.push(s);
   }
   return line;
 }
@@ -235,26 +258,31 @@ function opening(stacks: Stack[]): Line {
 export interface Plan {
   line: Line;
   outcome: Outcome;
+  /** Stacks there's no room for. */
+  bench: Stack[];
 }
 
 /** Best placement found: repeated best-swap from several fixed starts, so the
- *  same armies always give the same answer. */
-export function bestPlacement(stacks: Stack[], theirs: Line): Plan {
+ *  same armies always give the same answer. `siege` is the place kept for the
+ *  siege weapon, if this battle has one. */
+export function bestPlacement(stacks: Stack[], theirs: Line, siege: number | null = null): Plan {
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const seen = new Map<string, Outcome>();
-  const run = (line: Line) => {
+  const run = (full: Line) => {
+    const line = full.slice(0, PLACES);
     const key = line.map((s) => (s ? stacks.indexOf(s) : '-')).join();
     let o = seen.get(key);
     if (!o) seen.set(key, (o = simulate(line, theirs)));
     return o;
   };
-  let best: Plan | null = null;
+  let best: { line: Line; outcome: Outcome } | null = null;
   for (let start = 0; start < 5; start++) {
-    let line = opening(stacks.slice(0, PLACES));
+    let line = opening(stacks, siege);
     if (start) {
-      for (let i = PLACES - 1; i > 0; i--) {
+      for (let i = line.length - 1; i > 0; i--) {
         const j = Math.floor(rnd() * (i + 1));
+        if (i === siege || j === siege) continue;
         [line[i], line[j]] = [line[j], line[i]];
       }
     }
@@ -263,8 +291,8 @@ export function bestPlacement(stacks: Stack[], theirs: Line): Plan {
       let next: Line | null = null;
       let nextOut = now;
       for (let i = 0; i < PLACES; i++) {
-        for (let j = i + 1; j < PLACES; j++) {
-          if (line[i] === line[j]) continue;
+        for (let j = i + 1; j < line.length; j++) {
+          if (line[i] === line[j] || i === siege || j === siege) continue;
           const tryLine = [...line];
           [tryLine[i], tryLine[j]] = [tryLine[j], tryLine[i]];
           const o = run(tryLine);
@@ -280,7 +308,8 @@ export function bestPlacement(stacks: Stack[], theirs: Line): Plan {
     }
     if (!best || cost(now, line) < cost(best.outcome, best.line) - 1e-9) best = { line, outcome: now };
   }
-  return best!;
+  const { line, outcome } = best!;
+  return { line: line.slice(0, PLACES), outcome, bench: line.slice(PLACES).filter((s): s is Stack => !!s) };
 }
 
 const TAG_WORD: Record<Tag, string> = {
@@ -291,17 +320,19 @@ const TAG_WORD: Record<Tag, string> = {
 export function reasonFor(place: number, mine: Line, theirs: Line): string {
   const s = mine[place];
   if (!s) return '';
+  if (isSiege(s)) return "Place this first. Troops can't use this area";
   const { troop } = s;
-  const boost = troop.beside === 'fire' || troop.beside === 'lightning';
-  const near = adjacent(mine, place).filter((n) => !boost || !n.troop.ranged).map((n) => n.troop.name);
   const partner = mine[isFront(place) ? place + 4 : place - 4]?.troop;
+  if (isFront(place) && partner === SIEGE) return 'Guards the siege weapon behind it';
+  const boost = troop.beside === 'fire' || troop.beside === 'lightning';
+  const near = adjacent(mine, place).filter((n) => !isSiege(n)).filter((n) => !boost || !n.troop.ranged).map((n) => n.troop.name);
   const all = [...new Set(near)];
   const names = all.length > 2 ? `the ${all.length} troops around it` : all.join(' and ');
   if (troop.beside && near.length) {
     const gives = { endurance: 'Gives Endurance to', heal: 'Heals', fire: 'Adds fire damage to', lightning: 'Adds lightning damage to' }[troop.beside];
     return `${gives} ${names}`;
   }
-  if (troop.aligned && partner) return `Inspires ${partner.name} in its column`;
+  if (troop.aligned && partner && partner !== SIEGE) return `Inspires ${partner.name} in its column`;
   if (troop.ahead && !isFront(place) && partner) return `Boosts ${partner.name} in front of it`;
   const c = column(place);
   const facing = [c, c - 1, c + 1]
@@ -321,5 +352,5 @@ export function reasonFor(place: number, mine: Line, theirs: Line): string {
     return troop.life >= 1200 ? 'Tough: holds the front' : 'Fights in the front line';
   }
   if (troop.ranged) return 'Shoots from behind the front line';
-  return partner ? `Reserve: steps up if ${partner.name} falls` : 'Kept out of the first clash';
+  return partner && partner !== SIEGE ? `Reserve: steps up if ${partner.name} falls` : 'Kept out of the first clash';
 }

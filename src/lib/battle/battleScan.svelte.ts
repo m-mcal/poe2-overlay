@@ -10,7 +10,7 @@ import { emit, listen } from '@tauri-apps/api/event';
 import { persistGet, persistSet } from '#lib/persist.js';
 import { sigDistance } from '#lib/trial/trialMods.js';
 import { fitPlaces } from './layout.js';
-import { bestPlacement, PLACES, reasonFor, type Line, type Plan, type Stack } from './sim.js';
+import { bestPlacement, PLACES, reasonFor, SIEGE, type Line, type Plan, type Stack } from './sim.js';
 import { findTroop, troopByName, type Troop } from './troops.js';
 
 const AUTO_KEY = 'POE2OVERLAY_BATTLE_AUTO_V1';
@@ -37,7 +37,7 @@ export interface BattlePayload {
   at: number;
   notice?: string;
   /** Tags on your army panel. */
-  army: { x: number; y: number; w: number; h: number; name?: string; place?: number; unread?: boolean }[];
+  army: { x: number; y: number; w: number; h: number; name?: string; place?: number; unread?: boolean; bench?: boolean }[];
   /** Tags on enemy badges. */
   enemies: { x: number; y: number; r: number; name?: string }[];
   /** Your areas on the field, numbered 1-8 (1-4 front). */
@@ -48,7 +48,23 @@ export interface BattlePayload {
   todoEnemy: number;
 }
 
-export const battleWatch = $state({ enabled: true, learned: 0 });
+export const battleWatch = $state({
+  enabled: true,
+  learned: 0,
+  /** Area (0-7) the siege weapon stands on in this battle, picked by hand. */
+  siege: null as number | null,
+});
+/** The enemy line-up the siege choice was made for; another battle clears it. */
+let siegeFor = '';
+let lineup = '';
+
+const readLineup = () => [...enemy.entries()].sort((a, b) => a[0] - b[0]).map(([p, k]) => `${p}:${k.count}`).join();
+
+/** Mark (or clear) the area taken by the siege weapon. */
+export function setSiege(place: number | null) {
+  battleWatch.siege = place;
+  siegeFor = lineup;
+}
 
 let started = false;
 let library: Library = { army: {}, field: {} };
@@ -165,8 +181,9 @@ function solve() {
   for (const [place, k] of enemy) theirs[place] = stackOf(k) ?? { troop: UNKNOWN, count: Math.max(1, k.count) };
   if (!mine.length || !enemy.size) return null;
   const tag = (s: Stack | null) => (s ? `${s.troop.name}*${s.count}*${s.mult ?? 1}` : '-');
-  const key = `${mine.map((m) => `${m.slot}:${tag(m.stack)}`).join()}|${theirs.map(tag).join()}`;
-  if (solved?.key !== key) solved = { key, plan: bestPlacement(mine.map((m) => m.stack), theirs), mine };
+  const { siege } = battleWatch;
+  const key = `${siege}|${mine.map((m) => `${m.slot}:${tag(m.stack)}`).join()}|${theirs.map(tag).join()}`;
+  if (solved?.key !== key) solved = { key, plan: bestPlacement(mine.map((m) => m.stack), theirs, siege), mine };
   return { ...solved, theirs };
 }
 
@@ -178,6 +195,7 @@ function buildPayload(): BattlePayload {
   const todoEnemy = [...enemy.values()].filter((k) => !k.name).length;
   const answer = todoArmy ? null : solve();
   const placeOf = new Map<number, number>();
+  const benched = new Set<number>();
   const payload: BattlePayload = {
     at: Date.now(), army: [], enemies: [], spots: [], todoArmy, todoEnemy,
   };
@@ -185,17 +203,21 @@ function buildPayload(): BattlePayload {
     const { plan, mine, theirs } = answer;
     plan.line.forEach((s, place) => {
       const from = mine.find((m) => m.stack === s);
-      if (!s || !from) return;
-      placeOf.set(from.slot, place);
+      if (!s || (!from && s.troop !== SIEGE)) return;
+      if (from) placeOf.set(from.slot, place);
       payload.spots.push({ ...spots[place], place, name: s.troop.name, count: s.count, why: reasonFor(place, plan.line, theirs) });
     });
+    for (const m of mine) if (plan.bench.includes(m.stack)) benched.add(m.slot);
     const o = plan.outcome;
     const edge = powerOf(plan.line) / Math.max(1, powerOf(theirs));
     const worst = o.threat.indexOf(Math.max(...o.threat));
     const target = !todoEnemy && o.lostUnits > 0 ? theirs[worst]?.troop.name : undefined;
+    const siegeRisk = o.siegeHurt >= 0.3;
     payload.summary = {
-      headline: !o.win ? 'Your troops alone may lose this' : edge >= 5 ? 'Easy win' : o.lostShare < 0.25 ? 'Your troops should win' : 'Close fight',
-      detail: !o.win
+      headline: siegeRisk ? 'Siege weapon at risk' : !o.win ? 'Your troops alone may lose this' : edge >= 5 ? 'Easy win' : o.lostShare < 0.25 ? 'Your troops should win' : 'Close fight',
+      detail: siegeRisk
+        ? 'Protect it with your own character. If it falls before the gate does, you lose the battle.'
+        : !o.win
         ? 'This layout does the most damage before they fall. Help out with your own character.'
         : o.lostUnits
           ? `Estimated losses: about ${o.lostUnits} of ${o.units} troops.`
@@ -204,7 +226,7 @@ function buildPayload(): BattlePayload {
     };
   }
   payload.army = armyList.map(([slot, k]) => ({
-    x: k.x, y: k.y, w: k.w, h: k.h, name: k.name ?? undefined, place: placeOf.get(slot), unread: k.unread || undefined,
+    x: k.x, y: k.y, w: k.w, h: k.h, name: k.name ?? undefined, place: placeOf.get(slot), unread: k.unread || undefined, bench: benched.has(slot) || undefined,
   }));
   payload.enemies = [...enemy.values()].map((k) => ({ x: k.x, y: k.y, r: k.w, name: k.name ?? undefined }));
   return payload;
@@ -266,6 +288,12 @@ async function onPanel(open: boolean, scan: Scan | null) {
     Object.assign(k, { x: b.x, y: b.y, w: b.r, h: b.r });
     enemy.set(place, k);
   });
+
+  // Some badges can be hidden by a tooltip or the mouse, so only compare full reads.
+  if (badges.length >= enemy.size && badges.every((b) => b.count)) {
+    lineup = readLineup();
+    if (battleWatch.siege !== null && siegeFor !== lineup) battleWatch.siege = null;
+  }
 
   const tip = readTooltip(scan.lines);
   if (tip && scan.cursor) {
