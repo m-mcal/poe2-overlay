@@ -63,7 +63,7 @@
     {/each}
 
     {#each data.enemies as e, i (i)}
-      <div class={e.name ? 'foe' : 'ask'} style="left:{px(e.x)};top:{px(e.y - e.r * 1.75)}">{e.name ?? 'Hover me'}</div>
+      <div class={e.name ? 'foe' : 'ask'} style="left:{px(e.x)};top:{px(e.y - e.r * 1.75 < 80 * dpr ? e.y + e.r * 2.6 : e.y - e.r * 1.75)}">{e.name ?? 'Hover me'}</div>
     {/each}
 
     {#each data.spots as s (s.place)}
@@ -78,6 +78,12 @@
         <div class="notice">{data.notice}</div>
       {:else}
         <div class="title">Troop positions</div>
+        {#if data.siegeAuto !== undefined}
+          <p class="siege">This battle needs a siege weapon. The plan keeps area {data.siegeAuto + 1} for it. If its slot is somewhere else, pick the right number in Maps &gt; Army battles.</p>
+        {/if}
+        {#if data.mismatch}
+          <p class="siege">These enemies don't add up to the game's {data.mismatch.toLocaleString('en')} Power, so a name may be wrong. Hover each enemy again to check.</p>
+        {/if}
         {#if data.todoArmy}
           <p>Hover the {data.todoArmy === 1 ? 'portrait' : `${data.todoArmy} portraits`} marked "Hover me" in your army once each. After that the overlay knows them.</p>
         {:else if data.summary}
@@ -184,6 +190,9 @@
   .summary p {
     margin: 4px 0 0;
     line-height: 1.3;
+  }
+  .summary .siege {
+    color: #ffeebb;
   }
   .title {
     color: #c8aa6e;

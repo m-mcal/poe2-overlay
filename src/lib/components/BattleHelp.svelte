@@ -16,15 +16,15 @@
   </p>
   <div class="siege">
     <span>Siege weapon's area in this battle:</span>
-    <button type="button" class:on={battleWatch.siege === null} onclick={() => setSiege(null)}>None</button>
+    <button type="button" class:on={battleWatch.siege === null} onclick={() => setSiege(null)}>Automatic</button>
     {#each Array(8) as _, i (i)}
       <button type="button" class:on={battleWatch.siege === i} onclick={() => setSiege(i)}>{i + 1}</button>
     {/each}
   </div>
   <p>
-    If the battle needs a siege weapon, pick the area with its slot (1-4 front line, 5-8 behind, counted from the top left).
-    The plan then uses the other seven areas, guards the siege weapon and says which troop to leave out. It clears itself
-    for the next battle.
+    When a battle needs a siege weapon, the plan keeps area 7 for it, puts a guard in front and says which troop to leave
+    out. If the slot is on another area, pick that number here (1-4 front line, 5-8 behind, counted from the top left).
+    It goes back to automatic for the next battle.
   </p>
   <p>
     The game only names a troop in its tooltip, so hover each kind once, yours and the enemy's. The overlay remembers its

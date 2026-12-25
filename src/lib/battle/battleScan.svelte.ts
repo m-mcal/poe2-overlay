@@ -11,11 +11,16 @@ import { persistGet, persistSet } from '#lib/persist.js';
 import { sigDistance } from '#lib/trial/trialMods.js';
 import { fitPlaces } from './layout.js';
 import { bestPlacement, PLACES, reasonFor, SIEGE, type Line, type Plan, type Stack } from './sim.js';
-import { findTroop, troopByName, type Troop } from './troops.js';
+import { findTroop, rankFor, troopByName, type Troop } from './troops.js';
 
 const AUTO_KEY = 'POE2OVERLAY_BATTLE_AUTO_V1';
 /** Learned portraits. The army panel and the field use different pictures. */
-const ICONS_KEY = 'POE2OVERLAY_BATTLE_ICONS_V1';
+const ICONS_KEY = 'POE2OVERLAY_BATTLE_ICONS_V2';
+/** First version: its enemy pictures could be saved under a neighbour's name. */
+const OLD_ICONS_KEY = 'POE2OVERLAY_BATTLE_ICONS_V1';
+/** Where the siege weapon's slot was in the one siege battle seen so far
+ *  (Serpent Clan Stronghold): back line, third column. */
+const USUAL_SIEGE = 6;
 export const BATTLE_KEY = 'POE2OVERLAY_BATTLE_V1';
 export const BATTLE_EVENT = 'battle-advice';
 const SIGS_PER_TROOP = 4;
@@ -26,7 +31,7 @@ interface ArmySlot { index: number; x: number; y: number; w: number; h: number; 
 interface FieldBadge { x: number; y: number; r: number; enemy: boolean; count: number | null; sig: number[] }
 interface Scan extends Rect {
   lines: OcrLine[];
-  battle?: { army: ArmySlot[]; field: FieldBadge[] } | null;
+  battle?: { army: ArmySlot[]; field: FieldBadge[]; siege?: boolean } | null;
   cursor?: [number, number] | null;
 }
 
@@ -43,6 +48,10 @@ export interface BattlePayload {
   /** Your areas on the field, numbered 1-8 (1-4 front). */
   spots: { x: number; y: number; place: number; name: string; count: number; why: string }[];
   summary?: { headline: string; detail: string; target?: string };
+  /** Area kept for the siege weapon without being picked by hand. */
+  siegeAuto?: number;
+  /** Names and counts don't add up to the enemy Power the game shows. */
+  mismatch?: number;
   /** Portraits still to hover. */
   todoArmy: number;
   todoEnemy: number;
@@ -51,7 +60,7 @@ export interface BattlePayload {
 export const battleWatch = $state({
   enabled: true,
   learned: 0,
-  /** Area (0-7) the siege weapon stands on in this battle, picked by hand. */
+  /** Area (0-7) picked by hand for this battle's siege weapon; null = automatic. */
   siege: null as number | null,
 });
 /** The enemy line-up the siege choice was made for; another battle clears it. */
@@ -132,9 +141,7 @@ function countLearned() {
 }
 
 /** The open tooltip: which troop, and its Power line "6 (2,160)". */
-function readTooltip(lines: OcrLine[]): { troop: Troop | null; power?: number; total?: number } | null {
-  let troop: Troop | null = null;
-  for (const l of lines) troop ??= findTroop(l.text);
+function readTooltip(lines: OcrLine[]): Tooltip | null {
   let power: number | undefined;
   let total: number | undefined;
   for (const l of lines) {
@@ -145,21 +152,40 @@ function readTooltip(lines: OcrLine[]): { troop: Troop | null; power?: number; t
       break;
     }
   }
+  // The title is the topmost name; a description further down may name another
+  // troop, so the Power on the card has to fit.
+  const named = [...lines].sort((a, b) => a.y - b.y).flatMap((l) => findTroop(l.text) ?? []);
+  const p = power;
+  const troop = (p ? named.find((n) => rankFor(n, p)) : named[0]) ?? null;
   return troop || power ? { troop, power, total } : null;
 }
 
-async function applyTooltip(kind: Kind, k: Known, tip: NonNullable<ReturnType<typeof readTooltip>>) {
+interface Tooltip { troop: Troop | null; power?: number; total?: number }
+
+/** The last name read without a Power line, to be confirmed by a second read. */
+let unsure: { k: Known; name: string } | null = null;
+
+async function applyTooltip(kind: Kind, k: Known, tip: Tooltip) {
+  const units = tip.power && tip.total && tip.total % tip.power === 0 ? tip.total / tip.power : null;
+  // The card's unit count must be the one under this portrait. Otherwise it's
+  // still the card of the troop the mouse just left.
+  if (units && k.count && units !== k.count) return;
   if (!tip.troop) {
     if (!k.name) k.unread = true;
     return;
   }
-  k.name = tip.troop.name;
+  const { name } = tip.troop;
+  if (!units && !(unsure?.k === k && unsure.name === name)) {
+    unsure = { k, name };
+    return;
+  }
+  unsure = null;
+  k.name = name;
   k.unread = false;
   // Veteran and Elite troops show a higher Power than the base troop.
-  const ratio = tip.power ? tip.power / tip.troop.power : 1;
-  k.mult = ratio > 1.05 && ratio <= 3 ? ratio : 1;
-  if (tip.power && tip.total && tip.total % tip.power === 0) k.count = tip.total / tip.power;
-  if (k.sig) await learn(kind, tip.troop.name, k.sig);
+  k.mult = (tip.power && rankFor(tip.troop, tip.power)) || 1;
+  if (units) k.count = units;
+  if (k.sig?.length) await learn(kind, tip.troop.name, k.sig);
 }
 
 // ------------------------------------------------------------------ advice
@@ -172,7 +198,7 @@ function stackOf(k: Known): Stack | null {
 /** Stand-in for an enemy not hovered yet. */
 const UNKNOWN: Troop = { name: 'Unknown troop', power: 7, life: 700, damage: 40, ranged: false, tags: [] };
 
-function solve() {
+function solve(siege: number | null) {
   const mine = [...army.entries()].flatMap(([slot, k]) => {
     const stack = stackOf(k);
     return stack ? [{ slot, stack }] : [];
@@ -181,7 +207,6 @@ function solve() {
   for (const [place, k] of enemy) theirs[place] = stackOf(k) ?? { troop: UNKNOWN, count: Math.max(1, k.count) };
   if (!mine.length || !enemy.size) return null;
   const tag = (s: Stack | null) => (s ? `${s.troop.name}*${s.count}*${s.mult ?? 1}` : '-');
-  const { siege } = battleWatch;
   const key = `${siege}|${mine.map((m) => `${m.slot}:${tag(m.stack)}`).join()}|${theirs.map(tag).join()}`;
   if (solved?.key !== key) solved = { key, plan: bestPlacement(mine.map((m) => m.stack), theirs, siege), mine };
   return { ...solved, theirs };
@@ -189,15 +214,28 @@ function solve() {
 
 const powerOf = (line: Line) => line.reduce((n, s) => n + (s ? s.count * s.troop.power * (s.mult ?? 1) : 0), 0);
 
-function buildPayload(): BattlePayload {
+/** Enemy Power as the game shows it, right of the middle of the power bar. */
+function shownEnemyPower(lines: OcrLine[], width: number, height: number): number | null {
+  const s = height / 1440;
+  const hit = lines.find((l) => {
+    const dx = (l.x + l.w / 2 - width / 2) / s;
+    const y = (l.y + l.h / 2) / s;
+    return dx > 70 && dx < 180 && y > 1225 && y < 1275 && /^[\d,. ]+$/.test(l.text);
+  });
+  const n = Number(hit?.text.replace(/\D/g, ''));
+  return n > 0 ? n : null;
+}
+
+function buildPayload(siegeBattle: boolean, enemyPower: number | null): BattlePayload {
   const armyList = [...army.entries()].sort((a, b) => a[0] - b[0]);
   const todoArmy = armyList.filter(([, k]) => !k.name && !k.unread).length;
   const todoEnemy = [...enemy.values()].filter((k) => !k.name).length;
-  const answer = todoArmy ? null : solve();
+  const answer = todoArmy ? null : solve(battleWatch.siege ?? (siegeBattle ? USUAL_SIEGE : null));
   const placeOf = new Map<number, number>();
   const benched = new Set<number>();
   const payload: BattlePayload = {
     at: Date.now(), army: [], enemies: [], spots: [], todoArmy, todoEnemy,
+    siegeAuto: siegeBattle && battleWatch.siege === null ? USUAL_SIEGE : undefined,
   };
   if (answer) {
     const { plan, mine, theirs } = answer;
@@ -208,6 +246,7 @@ function buildPayload(): BattlePayload {
       payload.spots.push({ ...spots[place], place, name: s.troop.name, count: s.count, why: reasonFor(place, plan.line, theirs) });
     });
     for (const m of mine) if (plan.bench.includes(m.stack)) benched.add(m.slot);
+    if (!todoEnemy && enemyPower && Math.abs(powerOf(theirs) - enemyPower) > 1) payload.mismatch = enemyPower;
     const o = plan.outcome;
     const edge = powerOf(plan.line) / Math.max(1, powerOf(theirs));
     const worst = o.threat.indexOf(Math.max(...o.threat));
@@ -307,7 +346,7 @@ async function onPanel(open: boolean, scan: Scan | null) {
   for (const k of army.values()) if (!k.name && k.sig) k.name = recognise('army', k.sig);
   for (const k of enemy.values()) if (!k.name && k.sig) k.name = recognise('field', k.sig);
 
-  await show(buildPayload(), scan);
+  await show(buildPayload(!!scan.battle.siege, shownEnemyPower(scan.lines, scan.width, scan.height)), scan);
 }
 
 /** Start listening (once), honouring the saved on/off choice. */
@@ -318,6 +357,7 @@ export async function startBattleWatch(): Promise<void> {
   try {
     const saved = JSON.parse((await persistGet(ICONS_KEY)) ?? 'null');
     if (saved) library = { army: saved.army ?? {}, field: saved.field ?? {} };
+    else library.army = JSON.parse((await persistGet(OLD_ICONS_KEY)) ?? '{}').army ?? {};
   } catch { /* start empty */ }
   countLearned();
   // One scan at a time, so a slow one can't overwrite a newer one.

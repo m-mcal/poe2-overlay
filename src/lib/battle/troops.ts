@@ -164,6 +164,12 @@ function editDistance(a: string, b: string): number {
 
 const KEYS = TROOPS.map((x) => ({ key: norm(x.name), troop: x }));
 
+/** Whether a card's Power fits a troop: base, Veteran (+50%) or Elite (+100%).
+ *  Gives the strength multiplier, or null when it belongs to another troop. */
+export function rankFor(troop: Troop, power: number): number | null {
+  return [1, 1.5, 2].find((m) => Math.abs(troop.power * m - power) <= (m === 1 ? 0 : 0.5)) ?? null;
+}
+
 /** The troop a tooltip title names. Allows small OCR slips and a short extra
  *  word around the name (a rank such as "Veteran", or a misread icon). */
 export function findTroop(text: string): Troop | null {
