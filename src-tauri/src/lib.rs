@@ -47,6 +47,7 @@ mod hideout_button;
 mod price;
 mod trade_limit;
 mod remnant;
+mod battle;
 mod trial_icons;
 mod poe_account;
 mod pob_builds;
@@ -1351,6 +1352,9 @@ pub fn run() {
             remnant::trial_watch_set,
             remnant::trial_overlay_show,
             remnant::trial_overlay_hide,
+            remnant::battle_watch_set,
+            remnant::battle_overlay_show,
+            remnant::battle_overlay_hide,
             poe_account::poe_account_open,
             poe_account::poe_account_show,
             poe_account::poe_account_close,

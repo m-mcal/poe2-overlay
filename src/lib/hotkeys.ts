@@ -9,7 +9,8 @@ export type HotkeyActionId =
   | 'priceCheck'
   | 'recordGear'
   | 'remnantPrices'
-  | 'trialAdvice';
+  | 'trialAdvice'
+  | 'battleAdvice';
 
 export interface HotkeyAction {
   id: HotkeyActionId;
@@ -32,6 +33,7 @@ export const HOTKEY_ACTIONS: HotkeyAction[] = [
   { id: 'recordGear', description: 'Record hovered equipped item (Gear tab)', defaultCombo: 'Alt+G', game: 'poe2' },
   { id: 'remnantPrices', description: 'Turn Verisium Remnant reward prices on/off', defaultCombo: 'Alt+V', game: 'poe2' },
   { id: 'trialAdvice', description: 'Turn Trial of Chaos take/avoid chips on/off', defaultCombo: 'Alt+B', game: 'poe2' },
+  { id: 'battleAdvice', description: 'Turn troop position advice on/off', defaultCombo: 'Alt+N', game: 'poe2' },
 ];
 
 const STORAGE_KEY = 'EXILECOMPASS_HOTKEYS_V1';

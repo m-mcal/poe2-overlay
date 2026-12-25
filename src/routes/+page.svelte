@@ -24,6 +24,8 @@
   import { startWealthSync, wealth } from '#lib/wealth.svelte.js';
   import { startRemnantWatch, toggleRemnantPrices } from '#lib/price/remnantScan.js';
   import { startTrialWatch, toggleTrialAdvice } from '#lib/trial/trialScan.svelte.js';
+  import { startBattleWatch, toggleBattleAdvice } from '#lib/battle/battleScan.svelte.js';
+  import BattleHelp from '#lib/components/BattleHelp.svelte';
   import TrialOfChaos from '#lib/components/TrialOfChaos.svelte';
   import CraftingBases from '#lib/components/CraftingBases.svelte';
   import PermanentRewards from '#lib/components/PermanentRewards.svelte';
@@ -220,8 +222,8 @@
   // acts like a normal window; a light in the title bar shows when it's found.
   // Campaign tab: zone notes or permanent rewards (they used to be two tabs).
   let campaignSub = $state<'zones' | 'rewards'>('zones');
-  // Maps tab: map runs or the Trial of Chaos modifier list.
-  let mapsSub = $state<'runs' | 'trial'>('runs');
+  // Maps tab: map runs, the Trial of Chaos modifier list or army battles.
+  let mapsSub = $state<'runs' | 'trial' | 'battle'>('runs');
   let craftingSub = $state<'bases' | 'guides'>('bases');
   const offlineWindow = $derived(!overlayState.gameRunning && !overlayState.standalone);
   // The dashboard is the first thing you see (the window lives on a second screen).
@@ -1009,6 +1011,7 @@
     if (actionId === 'recordGear') return 'Record hovered equipped item (Gear tab)';
     if (actionId === 'remnantPrices') return 'Turn Verisium Remnant reward prices on/off';
     if (actionId === 'trialAdvice') return 'Turn Trial of Chaos take/avoid chips on/off';
+    if (actionId === 'battleAdvice') return 'Turn troop position advice on/off';
     return m.hotkey_toggle_settings();
   }
 
@@ -1028,6 +1031,8 @@
     void startRemnantWatch();
     // Trial of Chaos: rate the modifiers it offers (on by default).
     void startTrialWatch();
+    // Conquerors of Wraeclast: suggest troop positions (on by default).
+    void startBattleWatch();
     // Price check: load its window hidden once the app has settled, so the
     // first Alt+D shows prices at once instead of waiting for a webview to
     // start, the trade stat list to load and poe.ninja to download.
@@ -1379,6 +1384,10 @@
     trialAdvice: () => {
       if (gameMode.current !== 'poe2') return;
       return toggleTrialAdvice();
+    },
+    battleAdvice: () => {
+      if (gameMode.current !== 'poe2') return;
+      return toggleBattleAdvice();
     },
     toggleActDecoder: () => {
       if (gameMode.current === 'poe1') void toggleWidget('act-decoder');
@@ -2959,10 +2968,13 @@
               <div class="camp-views">
                 <button class="camp-view" class:active={mapsSub === 'runs'} onclick={() => (mapsSub = 'runs')} type="button">Map runs</button>
                 <button class="camp-view" class:active={mapsSub === 'trial'} onclick={() => (mapsSub = 'trial')} type="button">Trial of Chaos</button>
+                <button class="camp-view" class:active={mapsSub === 'battle'} onclick={() => (mapsSub = 'battle')} type="button">Army battles</button>
               </div>
               <div class="camp-body">
                 {#if mapsSub === 'trial'}
                   <TrialOfChaos />
+                {:else if mapsSub === 'battle'}
+                  <BattleHelp />
                 {:else}
                   <MapsTracker />
                 {/if}
