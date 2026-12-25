@@ -45,6 +45,8 @@ pub struct RemnantScan {
     pub ms: u64,
     /// Trial of Chaos round panel only: the offered modifier icons.
     pub icons: Vec<crate::trial_icons::IconSlot>,
+    /// Battlefield placement screen only: your army and the troops on the field.
+    pub battle: Option<crate::battle::BattleView>,
     /// Mouse position relative to the client area, physical pixels.
     pub cursor: Option<(i32, i32)>,
 }
@@ -67,6 +69,7 @@ pub fn remnant_scan(app: AppHandle) -> Result<RemnantScan, String> {
 
 static REMNANT_ON: AtomicBool = AtomicBool::new(false);
 static TRIAL_ON: AtomicBool = AtomicBool::new(false);
+static BATTLE_ON: AtomicBool = AtomicBool::new(false);
 static WATCH_STARTED: AtomicBool = AtomicBool::new(false);
 const WATCH_TICK: Duration = Duration::from_millis(1200);
 
@@ -78,6 +81,16 @@ pub enum Panel {
     Remnant,
     /// The Trial of Chaos round panel, or two or more modifier names on screen.
     Trial,
+    /// The Conquerors of Wraeclast troop placement screen.
+    Battle,
+}
+
+/// Which panels the watcher should look for.
+#[derive(Debug, Clone, Copy)]
+pub struct Wanted {
+    pub remnant: bool,
+    pub trial: bool,
+    pub battle: bool,
 }
 
 impl Panel {
@@ -85,6 +98,7 @@ impl Panel {
         match self {
             Panel::Remnant => "remnant-panel",
             Panel::Trial => "trial-panel",
+            Panel::Battle => "battle-panel",
         }
     }
 }
@@ -122,25 +136,38 @@ pub fn trial_watch_set(app: AppHandle, enabled: bool) {
     }
 }
 
+/// Turn the troop position advice on or off (same screen reader).
+#[tauri::command]
+pub fn battle_watch_set(app: AppHandle, enabled: bool) {
+    BATTLE_ON.store(enabled, Ordering::SeqCst);
+    if enabled {
+        ensure_watcher(app);
+    }
+}
+
 fn watch_loop(app: AppHandle) {
     let mut open: Option<Panel> = None;
     let mut misses = 0u32;
     let mut tick = 0u32;
     loop {
         std::thread::sleep(WATCH_TICK);
-        let remnant_on = REMNANT_ON.load(Ordering::SeqCst);
-        let trial_on = TRIAL_ON.load(Ordering::SeqCst);
+        let on = Wanted {
+            remnant: REMNANT_ON.load(Ordering::SeqCst),
+            trial: TRIAL_ON.load(Ordering::SeqCst),
+            battle: BATTLE_ON.load(Ordering::SeqCst),
+        };
         if let Some(p) = open {
             let still_on = match p {
-                Panel::Remnant => remnant_on,
-                Panel::Trial => trial_on,
+                Panel::Remnant => on.remnant,
+                Panel::Trial => on.trial,
+                Panel::Battle => on.battle,
             };
             if !still_on {
                 open = None;
                 let _ = app.emit(p.event(), PanelEvent { open: false, scan: None });
             }
         }
-        if !remnant_on && !trial_on {
+        if !on.remnant && !on.trial && !on.battle {
             continue;
         }
         // Full-detail read when a panel first opens, then every other tick
@@ -148,7 +175,7 @@ fn watch_loop(app: AppHandle) {
         tick = tick.wrapping_add(1);
         let full = open.is_none() || tick % 2 == 0;
         #[cfg(windows)]
-        let found = win::poll(full, remnant_on, trial_on).unwrap_or(None);
+        let found = win::poll(full, on).unwrap_or(None);
         #[cfg(not(windows))]
         let found: Option<(Panel, RemnantScan)> = {
             let _ = full;
@@ -162,7 +189,8 @@ fn watch_loop(app: AppHandle) {
                 }
                 let first = open != Some(panel);
                 open = Some(panel);
-                if first || full {
+                // Hovering a troop only lasts a moment, so battles use every read.
+                if first || full || panel == Panel::Battle {
                     let _ = app.emit(panel.event(), PanelEvent { open: true, scan: Some(scan) });
                 }
             }
@@ -238,6 +266,20 @@ pub fn trial_overlay_hide(app: AppHandle) {
     }
 }
 
+pub const BATTLE_LABEL: &str = "widget-battle-advice";
+
+#[tauri::command]
+pub async fn battle_overlay_show(app: AppHandle, x: i32, y: i32, width: u32, height: u32) -> Result<(), String> {
+    show_layer(&app, BATTLE_LABEL, "widget?widget=battle-advice", "Troop positions", x, y, width, height).await
+}
+
+#[tauri::command]
+pub fn battle_overlay_hide(app: AppHandle) {
+    if let Some(w) = app.get_webview_window(BATTLE_LABEL) {
+        let _ = w.hide();
+    }
+}
+
 #[tauri::command]
 pub async fn remnant_overlay_show(
     app: AppHandle,
@@ -265,7 +307,7 @@ pub fn remnant_overlay_visible(app: AppHandle) -> bool {
 
 #[cfg(windows)]
 mod win {
-    use super::{OcrLine, Panel, RemnantScan};
+    use super::{OcrLine, Panel, RemnantScan, Wanted};
     use std::time::Instant;
     use windows::core::HSTRING;
     use windows::Globalization::Language;
@@ -303,9 +345,10 @@ mod win {
     }
 
     /// Watcher tick: `None` unless the game is in front and a Remnant's
-    /// reward list (or the Trial of Chaos choice) is on screen. `full`
+    /// reward list (or the Trial of Chaos choice, or a battle's placement
+    /// screen) is on screen. `full`
     /// re-reads at the sharper scale.
-    pub fn poll(full: bool, remnant: bool, trial: bool) -> Result<Option<(Panel, RemnantScan)>, String> {
+    pub fn poll(full: bool, on: Wanted) -> Result<Option<(Panel, RemnantScan)>, String> {
         let started = Instant::now();
         let Some(info) = overlay_core::find_poe2_window() else { return Ok(None) };
         let hwnd = HWND(info.hwnd as *mut core::ffi::c_void);
@@ -314,9 +357,16 @@ mod win {
         }
         let (origin, frame, capture) = take(hwnd)?;
         let quick = recognize(&frame, 1)?;
-        let panel = if remnant && quick.iter().any(|l| is_panel_marker(&l.text)) {
+        // Found by its pictures, not by text: your army panel plus enemy badges.
+        let battle = on
+            .battle
+            .then(|| crate::battle::read(&crate::battle::Pic { pixels: &frame.pixels, width: frame.width, height: frame.height }))
+            .filter(|b| b.field.iter().any(|f| f.enemy));
+        let panel = if battle.is_some() {
+            Panel::Battle
+        } else if on.remnant && quick.iter().any(|l| is_panel_marker(&l.text)) {
             Panel::Remnant
-        } else if trial && (trial_hits(&quick) >= 2 || quick.iter().any(|l| is_trial_marker(&l.text))) {
+        } else if on.trial && (trial_hits(&quick) >= 2 || quick.iter().any(|l| is_trial_marker(&l.text))) {
             Panel::Trial
         } else {
             return Ok(None);
@@ -326,6 +376,9 @@ mod win {
         let mut scan = finish(origin, &frame, lines, capture, started);
         if panel == Panel::Trial {
             scan.icons = crate::trial_icons::icon_slots(&scan.lines, &frame.pixels, frame.width, frame.height);
+        }
+        scan.battle = battle;
+        if panel != Panel::Remnant {
             let mut p = POINT::default();
             if unsafe { GetCursorPos(&mut p) }.is_ok() {
                 scan.cursor = Some((p.x - origin.x, p.y - origin.y));
@@ -410,6 +463,7 @@ mod win {
             capture: capture.into(),
             ms: started.elapsed().as_millis() as u64,
             icons: Vec::new(),
+            battle: None,
             cursor: None,
         }
     }

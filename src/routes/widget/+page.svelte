@@ -5,6 +5,7 @@
   import PriceCheckWidget from '#lib/components/PriceCheckWidget.svelte';
   import RemnantPrices from '#lib/components/RemnantPrices.svelte';
   import TrialPicks from '#lib/components/TrialPicks.svelte';
+  import BattleAdvice from '#lib/components/BattleAdvice.svelte';
   import HideoutButton from '#lib/components/HideoutButton.svelte';
 
   // Not using SvelteKit's $app/state page store (unused elsewhere in this
@@ -21,6 +22,8 @@
   <RemnantPrices />
 {:else if widget === 'trial-picks'}
   <TrialPicks />
+{:else if widget === 'battle-advice'}
+  <BattleAdvice />
 {:else if widget === 'hideout-button'}
   <!-- Small clickable button over the game, above the life globe. -->
   <HideoutButton />
