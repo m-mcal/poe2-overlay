@@ -53,6 +53,8 @@
     {#each data.army as a, i (i)}
       {#if a.place !== undefined}
         <div class="num onarmy" class:back={a.place > 3} style="left:{px(a.x + 4)};top:{px(a.y + 4)}">{a.place + 1}</div>
+      {:else if a.bench}
+        <div class="ask" style="left:{px(a.x + a.w / 2)};top:{px(a.y + a.h * 0.35)}">Leave out</div>
       {:else if a.unread}
         <div class="ask" style="left:{px(a.x + a.w / 2)};top:{px(a.y + a.h * 0.35)}">Name not read</div>
       {:else if !a.name}

@@ -1,7 +1,7 @@
 <script lang="ts">
   // Conquerors of Wraeclast: on/off switch and short help for the troop
   // positions shown over the Battlefield screen.
-  import { battleWatch, forgetTroops, setBattleAdvice } from '#lib/battle/battleScan.svelte.js';
+  import { battleWatch, forgetTroops, setBattleAdvice, setSiege } from '#lib/battle/battleScan.svelte.js';
   import { TROOPS } from '#lib/battle/troops.js';
 </script>
 
@@ -13,6 +13,18 @@
   <p>
     Open the Battlefield screen, before you start the battle. Each area on your side gets a number and a troop, and the
     portraits in your army panel get the same numbers. Alt+N turns it on and off.
+  </p>
+  <div class="siege">
+    <span>Siege weapon's area in this battle:</span>
+    <button type="button" class:on={battleWatch.siege === null} onclick={() => setSiege(null)}>None</button>
+    {#each Array(8) as _, i (i)}
+      <button type="button" class:on={battleWatch.siege === i} onclick={() => setSiege(i)}>{i + 1}</button>
+    {/each}
+  </div>
+  <p>
+    If the battle needs a siege weapon, pick the area with its slot (1-4 front line, 5-8 behind, counted from the top left).
+    The plan then uses the other seven areas, guards the siege weapon and says which troop to leave out. It clears itself
+    for the next battle.
   </p>
   <p>
     The game only names a troop in its tooltip, so hover each kind once, yours and the enemy's. The overlay remembers its
@@ -42,6 +54,25 @@
   }
   p {
     margin: 9px 0 0;
+  }
+  .siege {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+    margin-top: 12px;
+  }
+  .siege button {
+    min-width: 30px;
+    padding: 3px 8px;
+    border: 1px solid rgba(160, 174, 192, 0.45);
+    border-radius: 4px;
+    text-decoration: none;
+  }
+  .siege button.on {
+    background: #1f6b3d;
+    border-color: #5fd18a;
+    color: #fff;
   }
   button {
     background: none;
