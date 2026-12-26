@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-25T18:46+08:00",
- "divEx": 312.1,
- "chaosEx": 12.74,
+ "updated": "2026-12-26T18:46+08:00",
+ "divEx": 357.2,
+ "chaosEx": 14.33,
  "minChaos": 2,
  "styles": {
   "own": {
@@ -41,51 +41,63 @@
  },
  "own": [
   {
+   "name": "Feathered Raiment",
+   "ilvl": 82,
+   "budgetIlvl": 75,
+   "ex": 14.3
+  },
+  {
    "name": "Sacramental Robe",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 12.7
+   "ex": 14.3
   },
   {
    "name": "Sirenscale Gloves",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 11.4
+   "ex": 14.3
   },
   {
    "name": "Sekhema Sandals",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 10.0
-  },
-  {
-   "name": "Feathered Raiment",
-   "ilvl": 82,
-   "budgetIlvl": 75,
-   "ex": 8.5
+   "ex": 6.0
   },
   {
    "name": "Kamasan Tiara",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 5.0
+   "ex": 4.5
   },
   {
    "name": "Druidic Focus",
    "ilvl": 81,
    "budgetIlvl": 75,
-   "ex": 3.0
+   "ex": 4.0
   },
   {
    "name": "Frigid Wand",
    "ilvl": 81,
    "budgetIlvl": null,
-   "ex": 2.5
+   "ex": 4.0
   },
   {
    "name": "Attuned Wand",
    "ilvl": 81,
    "budgetIlvl": null,
+   "ex": 3.0
+  },
+  {
+   "name": "Tasalian Focus",
+   "ilvl": 81,
+   "budgetIlvl": 75,
+   "ex": 3.0
+  },
+  {
+   "name": "Ancestral Tiara",
+   "ilvl": 82,
+   "budgetIlvl": 75,
    "ex": 2.0
   },
   {
@@ -101,28 +113,16 @@
    "ex": 2.0
   },
   {
-   "name": "Volatile Wand",
+   "name": "Siphoning Wand",
    "ilvl": 81,
    "budgetIlvl": null,
    "ex": 2.0
   },
   {
-   "name": "Siphoning Wand",
+   "name": "Volatile Wand",
    "ilvl": 81,
    "budgetIlvl": null,
-   "ex": 1.5
-  },
-  {
-   "name": "Tasalian Focus",
-   "ilvl": 81,
-   "budgetIlvl": 75,
-   "ex": 1.5
-  },
-  {
-   "name": "Ancestral Tiara",
-   "ilvl": 82,
-   "budgetIlvl": 75,
-   "ex": 1.0
+   "ex": 2.0
   },
   {
    "name": "Dueling Wand",
@@ -165,7 +165,12 @@
   {
    "name": "Greatsword",
    "ilvl": 82,
-   "ex": 121.0
+   "ex": 48.7
+  },
+  {
+   "name": "Warmonger Bow",
+   "ilvl": 82,
+   "ex": 35.8
   }
  ]
 }
