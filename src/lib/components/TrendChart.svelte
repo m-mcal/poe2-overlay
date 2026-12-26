@@ -93,7 +93,7 @@
   }
 </script>
 
-<div class="card">
+<div class="card" title={caption}>
   <span class="head">
     <span class="title">{title}</span>
     <span class="legend">
@@ -101,7 +101,7 @@
         <span class="key">
           {#if chart.lines.length > 1}<i style:background={group[0].color}></i>{group[0].name}{/if}
           {#each group as s (s.id)}
-            <span><b>{s.last.est ? '~' : ''}{k(s.last.v)}</b>{#if s.kind}<span class="dim">{` ${s.kind}`}</span>{/if}</span>
+            <span>{#if s.dash}<span class="dim">┄&nbsp;</span>{/if}<b>{s.last.est ? '~' : ''}{k(s.last.v)}</b>{#if s.kind}<span class="dim">{` ${s.kind}`}</span>{/if}</span>
           {/each}
           {#if group.every((s) => s.old)}<span class="dim">({ago(group[0].last.t)})</span>{/if}
         </span>
@@ -134,7 +134,6 @@
       <span style:left={`${(d.x / W) * 100}%`} class:end={d.x > W * 0.88} class:mid={d.x > W * 0.06 && d.x <= W * 0.88}>{d.label}</span>
     {/each}
   </span>
-  <span class="dim">{caption}</span>
 </div>
 
 <style>
@@ -161,7 +160,9 @@
   .key b { font-variant-numeric: tabular-nums; }
   .plot {
     position: relative;
-    display: block;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
     width: 100%;
     padding: 0;
     background: none;
@@ -171,7 +172,7 @@
     text-align: left;
     cursor: pointer;
   }
-  svg { width: 100%; height: 56px; display: block; }
+  svg { width: 100%; height: 0; flex: 1 1 48px; min-height: 48px; display: block; }
   .base { stroke: color-mix(in srgb, var(--c-primary) 14%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .line.dash { stroke-dasharray: 4 3; }
   .cross { stroke: color-mix(in srgb, var(--c-primary) 35%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; }

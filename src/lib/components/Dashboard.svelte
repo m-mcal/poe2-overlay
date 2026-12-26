@@ -295,7 +295,7 @@
     <button class="d-tile big" type="button" onclick={() => open('wealth')} title="Open the Wealth tab">
       <span class="d-num">{worth ? fmt(worth, 2) : '–'}<small> div</small></span>
       <span class="d-lbl">
-        account value{#if worth && divEx} ≈ {Math.round(worth * divEx).toLocaleString()} ex{/if}
+        account value{#if worth && divEx}{' '}≈ {Math.round(worth * divEx).toLocaleString()} ex{/if}
       </span>
       {#if dayChange !== null}
         <span class="d-chg" class:up={dayChange > 0} class:down={dayChange < 0}>
@@ -309,7 +309,7 @@
     <button class="d-tile" type="button" onclick={() => open('maps')} title="Open the Maps tab">
       <span class="d-num">{leagueRuns.length}</span>
       <span class="d-lbl">maps this league</span>
-      <span class="d-lbl">{mapsToday} today{#if leagueDay} · day {leagueDay}{/if}</span>
+      <span class="d-lbl">{mapsToday} today{#if leagueDay}{' '}· day {leagueDay}{/if}</span>
     </button>
 
     <button class="d-tile" type="button" onclick={() => open('selling')} title="Open the Selling tab">
@@ -386,21 +386,20 @@
     </div>
   {/if}
 
-  {#if todo.length}
-    <div class="d-sec">What you could do next</div>
-    <div class="d-list">
-      {#each todo as t, i (i)}
-        <button class="d-row link" type="button" onclick={() => open(t.tab)}>
-          <span>{t.text}</span><span class="d-go">›</span>
-        </button>
-      {/each}
-    </div>
-  {/if}
-
   <div class="d-cols">
+    {#if todo.length}
+      <div class="d-col">
+        <div class="d-sec">What you could do next</div>
+        {#each todo as t, i (i)}
+          <button class="d-row link" type="button" onclick={() => open(t.tab)}>
+            <span>{t.text}</span><span class="d-go">›</span>
+          </button>
+        {/each}
+      </div>
+    {/if}
     <div class="d-col">
       <div class="d-sec">
-        Possible upgrades
+        <span title="Your weakest slots, until a search finds better ones">Possible upgrades</span>
         <button
           class="d-btn"
           type="button"
@@ -435,7 +434,6 @@
             <span class="d-val" class:warn={w.rating < 0.5}>{Math.round(w.rating * 100)}%</span>
           </button>
         {/each}
-        <p class="d-dim">Your weakest slots. "Find upgrades" searches the trade site for better ones in budget.</p>
       {:else}
         <p class="d-dim">No gear yet. It comes from Path of Building or your account on the Gear tab.</p>
       {/if}
@@ -484,6 +482,7 @@
     padding-top: 4px;
   }
   .d-tiles { display: flex; flex-wrap: wrap; gap: 6px; }
+  .d-tiles > * { flex: 1 1 auto; }
   .d-tile {
     display: flex;
     flex-direction: column;
@@ -518,7 +517,7 @@
     color: var(--c-accent);
     margin-bottom: 2px;
   }
-  .d-list, .d-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .d-col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .d-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
   .d-row {
     display: flex;
@@ -552,7 +551,14 @@
   }
   .d-btn:disabled { opacity: 0.5; cursor: default; }
   .d-tick { flex: none; }
-  .d-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px; }
+  .d-charts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(max(240px, 34%), 1fr));
+    gap: 6px;
+    flex: 1 0 auto;
+  }
+  /* Two columns at most; a third chart alone on its row takes all of it. */
+  .d-charts > :global(:last-child:nth-child(odd)) { grid-column: 1 / -1; }
   .d-chart {
     display: flex;
     flex-direction: column;
@@ -568,7 +574,8 @@
     min-width: 0;
   }
   .d-chart:hover { border-color: color-mix(in srgb, var(--c-accent) 50%, transparent); }
-  .d-chart svg { width: 100%; height: 56px; display: block; }
+  /* Fills a card made taller by its neighbour or by a tall window. */
+  .d-chart svg { width: 100%; height: 0; flex: 1 1 48px; min-height: 48px; display: block; }
   /* The page scrolls as a whole; cards and charts never squash to fit. */
   .dash > :global(*) { flex-shrink: 0; }
   .d-chart-h { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; flex-wrap: wrap; }

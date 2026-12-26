@@ -109,7 +109,7 @@
     gap: 12px;
     background: var(--c-mid);
     border-radius: 4px;
-    padding: 8px;
+    padding: 7px 8px;
     align-items: start;
   }
   @media (max-width: 520px) {
@@ -119,7 +119,7 @@
   .cc-doll {
     display: grid;
     grid-template-columns: 1.3fr 0.8fr 1.3fr 0.8fr 1.3fr;
-    grid-auto-rows: 32px;
+    grid-auto-rows: 30px;
     grid-template-areas:
       'weap .     helm  amu   off'
       'weap ring1 body  ring2 off'
@@ -162,7 +162,7 @@
   .cc-total { font-size: 20px; font-weight: 700; line-height: 1.1; color: var(--c-accent); font-variant-numeric: tabular-nums; }
   .cc-total small { margin-left: 3px; font-size: 10px; font-weight: 600; }
   .cc-list { display: flex; flex-direction: column; gap: 1px; }
-  .cc-list.all { max-height: 170px; overflow-y: auto; padding-right: 4px; }
+  .cc-list.all { max-height: 110px; overflow-y: auto; padding-right: 4px; }
   .cc-row { display: flex; gap: 6px; align-items: baseline; flex: none; }
   .cc-day { flex: 0 0 38px; }
   .cc-what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
