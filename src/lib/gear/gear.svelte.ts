@@ -11,7 +11,7 @@ import REWARDS_DATA from '#lib/data/rewards.json';
 import { importBuild, resolveCode, zlibInflate } from '#lib/pob.js';
 import { league, loadLeague } from '#lib/price/league.js';
 import { checkOverviews, overviews } from '#lib/price/overviews.js';
-import { addWealthEvent, currencyDiv, divineInEx, priceDiv, totalDiv, wealth } from '#lib/wealth.svelte.js';
+import { addWealthEvent, currencyDiv, divineInEx, loadWealthEvents, priceDiv, totalDiv, wealth } from '#lib/wealth.svelte.js';
 import {
   classForBase, fromPobItem, fromTradeItem, GEAR_SLOT_LABEL, GEAR_SLOTS, loadBaseClasses, parseGameItem,
   type GearItem, type GearSlot, type TradeItem,
@@ -21,6 +21,7 @@ import { DEFAULT_BASE, evalSet, holdsTwoHander, rateSlots, type CharacterBase } 
 import { planUpgrades, searchSlot, type Candidate, type Swap, type UpgradePlan } from './upgrades.js';
 import { sumStats, statsOf } from './stats.js';
 import { addDpsPoint, dpsFromBuild, earlierDps, earlierScores, mergeEarlier, type DpsPoint } from './dps.js';
+import { earlierSpend, nameKey, newSpending, ownedInBuild, spendKey, type Arrival, type Spend } from './spend.js';
 import { loadGemData, profileForSkills, skillsFromBuild, type TrackedSkill } from './skills.js';
 
 const KEY = 'POE2OVERLAY_GEAR_V1';
@@ -64,6 +65,16 @@ export interface CharacterGear {
   pob?: { file: string; savedAt: number; level: number; gear: Partial<Record<GearSlot, string>> };
   /** DPS from each PoB save of this character, oldest first. */
   dps?: DpsPoint[];
+  /** SHA-1 of the character name, as PoB saves it. */
+  nameHash?: string;
+  /** Items and bought gems seen on this character (keys from spend.ts). */
+  seen?: string[];
+  /** New ones, with when they turned up. */
+  arrivals?: Arrival[];
+  /** Payments matched to them. */
+  spend?: Spend[];
+  /** Payments you left out of the total (spendKey). */
+  spendOff?: string[];
 }
 
 export interface BudgetSettings {
@@ -287,6 +298,9 @@ export function newlyEquipped(
 function noteNewGear(prev: Partial<Record<GearSlot, GearItem>>, next: Partial<Record<GearSlot, GearItem>>) {
   const fresh = newlyEquipped(prev, next);
   if (!fresh.length) return;
+  const c = activeChar();
+  c.seen ??= (Object.values(prev) as GearItem[]).map((it) => nameKey(it.name));
+  noteArrivals(c, fresh.map((it) => [nameKey(it.name), it.name]), Date.now());
   const lines = fresh.map((it) => {
     const replaced = prev[it.slot];
     const price = it.rarity === 'Unique' ? priceDiv(it.name) ?? undefined : undefined;
@@ -303,6 +317,60 @@ function noteNewGear(prev: Partial<Record<GearSlot, GearItem>>, next: Partial<Re
     lines,
     div: priced.length ? priced.reduce((s, l) => s + (l.div ?? 0), 0) : undefined,
   });
+}
+
+// ── what the character cost ─────────────────────────────────────────────────
+
+/** Remember what's new on the character, so payments can be matched to it. */
+function noteArrivals(c: CharacterGear, owned: [key: string, name: string][], t: number) {
+  const seen = new Set(c.seen ?? []);
+  const fresh = owned.filter(([k]) => !seen.has(k));
+  if (!fresh.length) return;
+  // The account page may have shown the same item first: don't count it as new twice.
+  const news = fresh.filter(([k, name]) => k.startsWith('gem:') || !seen.has(nameKey(name)));
+  c.seen = [...seen, ...fresh.flatMap(([k, name]) => (k.startsWith('gem:') || k === nameKey(name) ? [k] : [k, nameKey(name)]))].slice(-1500);
+  if (news.length) c.arrivals = [...(c.arrivals ?? []), ...news.map(([, what]) => ({ t, what }))].slice(-60);
+}
+
+/** The same from a PoB save. The first save of a character only takes stock. */
+function noteBuild(c: CharacterGear, xml: string, savedAt: number) {
+  const owned = ownedInBuild(xml);
+  if (!c.seen?.some((k) => /^[0-9a-f]{12}$/.test(k))) {
+    const had = earlierSpend(c.nameHash)?.had ?? owned.flatMap(([k, name]) => (k.startsWith('gem:') ? [k] : [k, nameKey(name)]));
+    c.seen = [...new Set([...(c.seen ?? []), ...had])];
+  }
+  noteArrivals(c, owned, savedAt);
+}
+
+/** Match currency that left the stash to new things on the character. */
+async function settleSpending() {
+  const c = gear.characters[gear.active];
+  if (!c?.arrivals?.length) return;
+  await loadWealthEvents();
+  const add = newSpending(wealth.events, c.arrivals, c.spend ?? [], earlierSpend(c.nameHash)?.until ?? 0);
+  if (!add.length) return;
+  c.spend = [...(c.spend ?? []), ...add].sort((a, b) => a.t - b.t);
+  await save();
+}
+
+/** Everything known to be spent on the active character, newest first. */
+export function spending(): { list: Spend[]; off: number; total: number } {
+  const c = viewChar();
+  const off = new Set(c.spendOff ?? []);
+  const all = [...(earlierSpend(c.nameHash)?.bought ?? []), ...(c.spend ?? [])];
+  const list = all.filter((s) => !off.has(spendKey(s))).sort((a, b) => b.t - a.t);
+  return { list, off: all.length - list.length, total: list.reduce((n, s) => n + s.div, 0) };
+}
+
+export function leaveOutSpend(s: Spend) {
+  const c = activeChar();
+  c.spendOff = [...(c.spendOff ?? []), spendKey(s)];
+  void save();
+}
+
+export function restoreSpend() {
+  activeChar().spendOff = [];
+  void save();
 }
 
 function onGearChanged() {
@@ -906,6 +974,10 @@ export async function syncFromPob(force = false, reimport = false): Promise<bool
   const c0 = activeChar();
   // Only this character's own saves count towards its damage chart.
   if (match) {
+    const seenBefore = c0.seen;
+    c0.nameHash = wantHash;
+    noteBuild(c0, match.xml, match.f.modified);
+    if (c0.seen !== seenBefore) await save();
     const before = ($state.snapshot(c0.dps) ?? []) as DpsPoint[];
     const after = dpsFromBuild(match.xml, match.f.modified).reduce(addDpsPoint, mergeEarlier(before, earlierDps(wantHash)));
     const scores = earlierScores(wantHash).filter((e) => !c0.history.some((h) => h.t === e.t && h.rev === SCORE_REV));
@@ -959,6 +1031,7 @@ let pobTimer: ReturnType<typeof setInterval> | null = null;
 /** Check PoB's builds folder now and every minute (cheap: one folder listing). */
 export function startPobWatch(): void {
   if (pobTimer) return;
-  void syncFromPob(false);
-  pobTimer = setInterval(() => void syncFromPob(false), 60_000);
+  const tick = () => void syncFromPob(false).then(settleSpending);
+  tick();
+  pobTimer = setInterval(tick, 60_000);
 }
