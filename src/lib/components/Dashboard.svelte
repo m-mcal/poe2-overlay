@@ -18,6 +18,7 @@
   import { evalSet, rateSlots } from '#lib/gear/score.js';
   import { SCORE_REV } from '#lib/gear/profiles.js';
   import { dpsBothWays, type DpsBoth } from '#lib/gear/dps.js';
+  import CharacterCard from './CharacterCard.svelte';
   import TrendChart, { type TrendSeries } from './TrendChart.svelte';
   import { GEAR_SLOT_LABEL, GEAR_SLOTS } from '#lib/gear/items.js';
 
@@ -317,6 +318,7 @@
       <span class="d-lbl">{reprice.length ? `${reprice.length} to reprice` : 'prices look fine'}</span>
     </button>
 
+    {#if !hasGear}
     <button class="d-tile" type="button" onclick={() => open('gear')} title="Open the Gear tab">
       <span class="d-num">{level || '–'}</span>
       <span class="d-lbl">{charName ? `${charName}` : 'character level'}</span>
@@ -324,6 +326,7 @@
         {#if resists}{resists.short.length ? `${resists.short.length} resist${resists.short.length === 1 ? '' : 's'} uncapped` : 'resists capped'} · chaos {resists.chaos}%{:else}no gear loaded{/if}
       </span>
     </button>
+    {/if}
 
     {#if divEx}
       <button class="d-tile" type="button" onclick={() => open('wealth')} title="Divine Orb price, from poe.ninja">
@@ -332,6 +335,10 @@
       </button>
     {/if}
   </div>
+
+  {#if hasGear}
+    <CharacterCard name={charName} {level} onopen={() => open('gear')} />
+  {/if}
 
   {#if worthChart || mapChart || dpsSeries.length || scoreSeries.length}
     <div class="d-charts">
