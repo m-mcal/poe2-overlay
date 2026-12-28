@@ -21,6 +21,8 @@ const OLD_ICONS_KEY = 'POE2OVERLAY_BATTLE_ICONS_V1';
 /** Where the siege weapon's slot was in the one siege battle seen so far
  *  (Serpent Clan Stronghold): back line, third column. */
 const USUAL_SIEGE = 6;
+/** Text on screen at the last hover that gave no name. */
+const CARD_KEY = 'POE2OVERLAY_BATTLE_CARD_V1';
 export const BATTLE_KEY = 'POE2OVERLAY_BATTLE_V1';
 export const BATTLE_EVENT = 'battle-advice';
 const SIGS_PER_TROOP = 4;
@@ -44,7 +46,7 @@ export interface BattlePayload {
   /** Tags on your army panel. */
   army: { x: number; y: number; w: number; h: number; name?: string; place?: number; unread?: boolean; bench?: boolean }[];
   /** Tags on enemy badges. */
-  enemies: { x: number; y: number; r: number; name?: string; count?: number }[];
+  enemies: { x: number; y: number; r: number; name?: string; count?: number; unread?: boolean; target?: boolean }[];
   /** Your areas on the field, numbered 1-8 (1-4 front). */
   spots: { x: number; y: number; place: number; name: string; count: number; why: string }[];
   summary?: { headline: string; detail: string; target?: string };
@@ -180,7 +182,7 @@ function countLearned() {
 }
 
 /** The open tooltip: which troop, and its Power line "6 (2,160)". */
-function readTooltip(lines: OcrLine[]): Tooltip | null {
+function readTooltip(lines: OcrLine[], count: number): Tooltip | null {
   let power: number | undefined;
   let total: number | undefined;
   for (const l of lines) {
@@ -192,14 +194,27 @@ function readTooltip(lines: OcrLine[]): Tooltip | null {
     }
   }
   // The title is the topmost name; a description further down may name another
-  // troop, so the Power on the card has to fit.
-  const named = [...lines].sort((a, b) => a.y - b.y).flatMap((l) => findTroop(l.text) ?? []);
-  const p = power;
-  const troop = (p ? named.find((n) => rankFor(n, p)) : named[0]) ?? null;
-  return troop || power ? { troop, power, total } : null;
+  // troop, so the Power on the card has to fit. A digit is easily misread, so
+  // the total divided by the portrait's own count will do as well.
+  const named = [...lines].sort((a, b) => a.y - b.y).flatMap((l) => {
+    const troop = findTroop(l.text);
+    return troop ? [{ troop, text: l.text }] : [];
+  });
+  const each = total && count && total % count === 0 ? total / count : 0;
+  for (const p of [power, each]) {
+    const hit = p ? named.find((n) => rankFor(n.troop, p)) : undefined;
+    if (hit) return { troop: hit.troop, power: p, total };
+  }
+  // Neither fits: a line that is nothing but a name is still the title. The
+  // numbers can't be trusted then, so it takes a second look to confirm.
+  const letters = (t: string) => t.replace(/[^a-z]/gi, '').length;
+  const title = power ? named.find((n) => letters(n.text) - letters(n.troop.name) <= 2) : named[0];
+  if (title) return { troop: title.troop, card: total };
+  return power ? { troop: null, power, total } : null;
 }
 
-interface Tooltip { troop: Troop | null; power?: number; total?: number }
+/** `card`: the total on a card whose numbers don't fit its name. */
+interface Tooltip { troop: Troop | null; power?: number; total?: number; card?: number }
 
 /** The last name read without a Power line, to be confirmed by a second read. */
 let unsure: { k: Known; name: string } | null = null;
@@ -212,6 +227,9 @@ async function applyTooltip(kind: Kind, k: Known, tip: Tooltip) {
   // troop has just as many units.
   const others = [...army.values(), ...enemy.values()].filter((o) => o !== k);
   const twin = !!units && others.some((o) => o.count === units);
+  // Such a card may also belong to the portrait the mouse just left.
+  const { card, troop } = tip;
+  if (card && troop && others.some((o) => o.count && card % o.count === 0 && rankFor(troop, card / o.count))) return;
   if (units && (units !== k.count || twin)) {
     if (units !== k.count && twin) return;
     if (tip.troop && (k.count || others.some((o) => !o.count)) && k.name !== tip.troop.name && !(unsure?.k === k && unsure.name === tip.troop.name)) {
@@ -282,6 +300,7 @@ function buildPayload(siegeBattle: boolean, enemyPower: number | null): BattlePa
   const answer = todoArmy ? null : solve(battleWatch.siege ?? (siegeBattle ? USUAL_SIEGE : null));
   const placeOf = new Map<number, number>();
   const benched = new Set<number>();
+  let killFirst = -1;
   const payload: BattlePayload = {
     at: Date.now(), army: [], enemies: [], spots: [], todoArmy, todoEnemy,
     siegeAuto: siegeBattle && battleWatch.siege === null ? USUAL_SIEGE : undefined,
@@ -300,6 +319,7 @@ function buildPayload(siegeBattle: boolean, enemyPower: number | null): BattlePa
     const edge = powerOf(plan.line) / Math.max(1, powerOf(theirs));
     const worst = o.threat.indexOf(Math.max(...o.threat));
     const target = !todoEnemy && o.lostUnits > 0 ? theirs[worst]?.troop.name : undefined;
+    if (target) killFirst = worst;
     const siegeRisk = o.siegeHurt >= 0.3;
     payload.summary = {
       headline: siegeRisk ? 'Siege weapon at risk' : !o.win ? 'Your troops alone may lose this' : edge >= 5 ? 'Easy win' : o.lostShare < 0.25 ? 'Your troops should win' : 'Close fight',
@@ -316,7 +336,7 @@ function buildPayload(siegeBattle: boolean, enemyPower: number | null): BattlePa
   payload.army = armyList.map(([slot, k]) => ({
     x: k.x, y: k.y, w: k.w, h: k.h, name: (k.count && k.name) || undefined, place: placeOf.get(slot), unread: k.unread || undefined, bench: benched.has(slot) || undefined,
   }));
-  payload.enemies = [...enemy.values()].map((k) => ({ x: k.x, y: k.y, r: k.w, name: (k.count && k.name) || undefined, count: k.count }));
+  payload.enemies = [...enemy.entries()].map(([place, k]) => ({ x: k.x, y: k.y, r: k.w, name: (k.count && k.name) || undefined, count: k.count, unread: k.unread || undefined, target: place === killFirst || undefined }));
   return payload;
 }
 
@@ -383,13 +403,18 @@ async function onPanel(open: boolean, scan: Scan | null) {
     if (battleWatch.siege !== null && siegeFor !== lineup) battleWatch.siege = null;
   }
 
-  const tip = readTooltip(scan.lines);
-  if (tip && scan.cursor) {
+  if (scan.cursor) {
     const [cx, cy] = scan.cursor;
     const mine = [...army.values()].find((k) => cx >= k.x && cx <= k.x + k.w && cy >= k.y && cy <= k.y + k.h);
     const theirs = [...enemy.values()].find((k) => Math.abs(cx - k.x) <= k.w * 1.3 && cy >= k.y - k.w * 1.3 && cy <= k.y + k.w * 2.1);
-    if (mine) await applyTooltip('army', mine, tip);
-    else if (theirs) await applyTooltip('field', theirs, tip);
+    const over = mine ?? theirs;
+    const tip = over && readTooltip(scan.lines, over.count);
+    if (over && tip) await applyTooltip(mine ? 'army' : 'field', over, tip);
+    // Kept on this PC only, to find out why a card couldn't be read.
+    if (over && !over.name) {
+      const lines = scan.lines.map((l) => [l.text, Math.round(l.x), Math.round(l.y)]);
+      await persistSet(CARD_KEY, JSON.stringify({ at: Date.now(), count: over.count, cursor: scan.cursor, tip, lines }));
+    }
   }
   // Same portrait elsewhere on the field: name those straight away too.
   for (const k of army.values()) if (!k.name && k.sig) k.name = recognise('army', k.sig);
