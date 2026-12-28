@@ -28,7 +28,7 @@ const SIGS_PER_TROOP = 4;
 interface Rect { x: number; y: number; width: number; height: number }
 interface OcrLine { text: string; x: number; y: number; w: number; h: number }
 interface ArmySlot { index: number; x: number; y: number; w: number; h: number; count: number | null; sig: number[] }
-interface FieldBadge { x: number; y: number; r: number; enemy: boolean; count: number | null; sig: number[] }
+interface FieldBadge { x: number; y: number; r: number; enemy: boolean; count: number | null; sig: number[]; hidden?: number }
 interface Scan extends Rect {
   lines: OcrLine[];
   battle?: { army: ArmySlot[]; field: FieldBadge[]; siege?: boolean } | null;
@@ -44,7 +44,7 @@ export interface BattlePayload {
   /** Tags on your army panel. */
   army: { x: number; y: number; w: number; h: number; name?: string; place?: number; unread?: boolean; bench?: boolean }[];
   /** Tags on enemy badges. */
-  enemies: { x: number; y: number; r: number; name?: string }[];
+  enemies: { x: number; y: number; r: number; name?: string; count?: number }[];
   /** Your areas on the field, numbered 1-8 (1-4 front). */
   spots: { x: number; y: number; place: number; name: string; count: number; why: string }[];
   summary?: { headline: string; detail: string; target?: string };
@@ -115,33 +115,64 @@ const MATCH: Record<Kind, { max: number; gap: number }> = { army: { max: 14, gap
  *  so that part (of the 12x12 RGB picture) is left out. */
 const clearOfCheckMark = (_: number, i: number) => i >= 12 * 3 * 6 || Math.floor(i / 3) % 12 < 6;
 
+/** Three of the twelve rows: enough to tell troops apart. */
+const LEAST = 12 * 3 * 3;
+/** Marks colours behind the title bar. */
+const HIDDEN = -1;
+
 function distance(kind: Kind, a: number[], b: number[]) {
-  return kind === 'army' ? sigDistance(a.filter(clearOfCheckMark), b.filter(clearOfCheckMark)) : sigDistance(a, b);
+  if (a.length !== b.length) return Infinity;
+  const usable = (_: number, i: number) => a[i] !== HIDDEN && b[i] !== HIDDEN && (kind === 'field' || clearOfCheckMark(_, i));
+  const seen = a.filter(usable);
+  return seen.length < LEAST ? Infinity : sigDistance(seen, b.filter(usable));
 }
+
+const isWhole = (sig: number[]) => !sig.includes(HIDDEN);
+/** The field picture with the rows behind the title bar marked as hidden. */
+const visiblePart = (b: FieldBadge) => b.sig.map((v, i) => (i < (b.hidden ?? 0) * 12 * 3 ? HIDDEN : v));
 
 function recognise(kind: Kind, sig: number[]): string | null {
   const ranked = Object.entries(library[kind])
     .map(([name, sigs]) => ({ name, d: Math.min(...sigs.map((s) => distance(kind, s, sig))) }))
     .sort((a, b) => a.d - b.d);
   const [first, second] = ranked;
-  if (!first || first.d > MATCH[kind].max) return null;
+  // A partly hidden portrait has less to go by, so it has to fit better.
+  if (!first || first.d > (isWhole(sig) ? MATCH[kind].max : 12)) return null;
   return second && second.d - first.d < MATCH[kind].gap ? null : first.name;
 }
 
 async function learn(kind: Kind, name: string, sig: number[]) {
   const mine = library[kind][name] ?? [];
-  if (mine.some((s) => distance(kind, s, sig) < 4)) return;
-  const shelf: Record<string, number[][]> = { ...library[kind], [name]: [sig, ...mine].slice(0, SIGS_PER_TROOP) };
-  // Another troop holding this same picture was a misread; drop it there.
+  const known = mine.some((s) => distance(kind, s, sig) < (isWhole(sig) ? 4 : 12));
+  const shelf: Record<string, number[][]> = { ...library[kind] };
+  if (!known) shelf[name] = [sig, ...mine].slice(0, SIGS_PER_TROOP);
+  // Another troop holding this same picture was a misread; drop it there, even
+  // when this troop already had it: a picture under two names fits neither.
+  let dropped = false;
   for (const [other, sigs] of Object.entries(shelf)) {
-    if (other === name) continue;
+    if (other === name || !isWhole(sig)) continue;
     const kept = sigs.filter((s) => distance(kind, s, sig) >= MATCH[kind].max / 2);
+    if (kept.length === sigs.length) continue;
+    dropped = true;
     if (kept.length) shelf[other] = kept;
     else delete shelf[other];
   }
+  if (known && !dropped) return;
   library = { ...library, [kind]: shelf };
   countLearned();
   await persistSet(ICONS_KEY, JSON.stringify(library));
+}
+
+/** Pictures saved under two troops: the one that has others to go by was the
+ *  misread, so it loses the shared picture. */
+function repair(shelf: Record<string, number[][]>, kind: Kind) {
+  const out: Record<string, number[][]> = {};
+  for (const [name, sigs] of Object.entries(shelf)) {
+    const kept = sigs.filter((s) => !Object.entries(shelf).some(([other, theirs]) =>
+      other !== name && theirs.length < sigs.length && theirs.some((t) => distance(kind, s, t) < MATCH[kind].max / 2)));
+    if (kept.length) out[name] = kept;
+  }
+  return out;
 }
 
 function countLearned() {
@@ -177,10 +208,13 @@ async function applyTooltip(kind: Kind, k: Known, tip: Tooltip) {
   const units = tip.power && tip.total && tip.total % tip.power === 0 ? tip.total / tip.power : null;
   // The card's unit count must be the one under this portrait. Otherwise it's
   // still the card of the troop the mouse just left, or the count was misread:
-  // then a second look at the same card settles it.
-  if (units && k.count && units !== k.count) {
-    if ([...army.values(), ...enemy.values()].some((o) => o !== k && o.count === units)) return;
-    if (tip.troop && !(unsure?.k === k && unsure.name === tip.troop.name)) {
+  // then a second look at the same card settles it. The same goes when another
+  // troop has just as many units.
+  const others = [...army.values(), ...enemy.values()].filter((o) => o !== k);
+  const twin = !!units && others.some((o) => o.count === units);
+  if (units && (units !== k.count || twin)) {
+    if (units !== k.count && twin) return;
+    if (tip.troop && (k.count || others.some((o) => !o.count)) && k.name !== tip.troop.name && !(unsure?.k === k && unsure.name === tip.troop.name)) {
       unsure = { k, name: tip.troop.name };
       return;
     }
@@ -282,7 +316,7 @@ function buildPayload(siegeBattle: boolean, enemyPower: number | null): BattlePa
   payload.army = armyList.map(([slot, k]) => ({
     x: k.x, y: k.y, w: k.w, h: k.h, name: (k.count && k.name) || undefined, place: placeOf.get(slot), unread: k.unread || undefined, bench: benched.has(slot) || undefined,
   }));
-  payload.enemies = [...enemy.values()].map((k) => ({ x: k.x, y: k.y, r: k.w, name: (k.count && k.name) || undefined }));
+  payload.enemies = [...enemy.values()].map((k) => ({ x: k.x, y: k.y, r: k.w, name: (k.count && k.name) || undefined, count: k.count }));
   return payload;
 }
 
@@ -333,9 +367,10 @@ async function onPanel(open: boolean, scan: Scan | null) {
     const place = fit.places[i];
     if (place < 0) return;
     const k = enemy.get(place) ?? blank();
-    const now = recognise('field', b.sig);
+    const sig = visiblePart(b);
+    const now = recognise('field', sig);
     if (now && k.name && now !== k.name) Object.assign(k, blank());
-    k.sig = b.sig;
+    k.sig = sig;
     k.count = b.count ?? k.count;
     k.name ??= now;
     Object.assign(k, { x: b.x, y: b.y, w: b.r, h: b.r });
@@ -370,8 +405,8 @@ export async function startBattleWatch(): Promise<void> {
   battleWatch.enabled = (await persistGet(AUTO_KEY)) !== '0';
   try {
     const saved = JSON.parse((await persistGet(ICONS_KEY)) ?? 'null');
-    if (saved) library = { army: saved.army ?? {}, field: saved.field ?? {} };
-    else library.army = JSON.parse((await persistGet(OLD_ICONS_KEY)) ?? '{}').army ?? {};
+    if (saved) library = { army: repair(saved.army ?? {}, 'army'), field: repair(saved.field ?? {}, 'field') };
+    else library.army = repair(JSON.parse((await persistGet(OLD_ICONS_KEY)) ?? '{}').army ?? {}, 'army');
   } catch { /* start empty */ }
   countLearned();
   // One scan at a time, so a slow one can't overwrite a newer one.

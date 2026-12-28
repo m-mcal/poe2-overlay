@@ -41,6 +41,8 @@ pub struct FieldBadge {
     pub enemy: bool,
     pub count: Option<u32>,
     pub sig: Vec<u8>,
+    /// Rows at the top of `sig` that lie behind the title bar.
+    pub hidden: usize,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -256,11 +258,12 @@ fn field_badges(pic: &Pic) -> Vec<FieldBadge> {
                 r: 30.0 * s,
                 enemy,
                 count,
-                // Half hidden behind the title bar: no usable picture.
-                sig: if cy - half < TITLE * s && (cx - pic.width as f32 / 2.0).abs() < 400.0 * s {
-                    Vec::new()
+                sig: pic.signature(cx - half, cy - half, half * 2.0, half * 2.0),
+                hidden: if (cx - pic.width as f32 / 2.0).abs() < 400.0 * s {
+                    let row = half * 2.0 / SIG as f32;
+                    ((TITLE * s - (cy - half)) / row).ceil().clamp(0.0, SIG as f32) as usize
                 } else {
-                    pic.signature(cx - half, cy - half, half * 2.0, half * 2.0)
+                    0
                 },
             });
         }
