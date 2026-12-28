@@ -37,7 +37,8 @@ pub struct FieldBadge {
     pub x: f32,
     pub y: f32,
     pub r: f32,
-    /// Orange background = enemy, green = yours.
+    /// By where it stands. The colour behind a portrait is the troop's faction,
+    /// which both sides can share.
     pub enemy: bool,
     pub count: Option<u32>,
     pub sig: Vec<u8>,
@@ -243,7 +244,11 @@ fn field_badges(pic: &Pic) -> Vec<FieldBadge> {
             if out.iter().any(|b| (b.x - cx).abs() < 20.0 * s && (b.y - cy).abs() < 20.0 * s) {
                 continue;
             }
-            let Some(enemy) = badge_side(pic, cx, cy, s) else { continue };
+            // The army panel's own count boxes look much the same.
+            let in_panel = cx < 640.0 * s && cy > pic.height as f32 - 235.0 * s;
+            if in_panel || !has_ring(pic, cx, cy, s) {
+                continue;
+            }
             let count = read_number(
                 pic,
                 x0,
@@ -256,7 +261,7 @@ fn field_badges(pic: &Pic) -> Vec<FieldBadge> {
                 x: cx,
                 y: cy,
                 r: 30.0 * s,
-                enemy,
+                enemy: across_field(pic, cx, cy, s),
                 count,
                 sig: pic.signature(cx - half, cy - half, half * 2.0, half * 2.0),
                 hidden: if (cx - pic.width as f32 / 2.0).abs() < 400.0 * s {
@@ -271,10 +276,16 @@ fn field_badges(pic: &Pic) -> Vec<FieldBadge> {
     out
 }
 
-/// Checks for the bronze ring and tells whose troop it is by the colour behind
-/// the portrait. `None` when there is no ring.
-fn badge_side(pic: &Pic, cx: f32, cy: f32, s: f32) -> Option<bool> {
-    let (mut ring, mut seen, mut orange, mut green) = (0, 0, 0, 0);
+/// The two armies face each other across a line that falls 3 px for every 4 px
+/// to the right. Height above it, measured on the screenshots: enemy lines at
+/// about 225 (back) and 445 (front), your front line at about 813.
+fn across_field(pic: &Pic, cx: f32, cy: f32, s: f32) -> bool {
+    (cy - 0.75 * (cx - pic.width as f32 / 2.0)) / s < 630.0
+}
+
+/// The bronze ring around every troop badge.
+fn has_ring(pic: &Pic, cx: f32, cy: f32, s: f32) -> bool {
+    let (mut ring, mut seen) = (0, 0);
     for k in 0..48 {
         // Leave out the bottom, which the count box covers.
         let a = (150.0 + 240.0 * k as f32 / 47.0).to_radians();
@@ -290,16 +301,8 @@ fn badge_side(pic: &Pic, cx: f32, cy: f32, s: f32) -> Option<bool> {
         }) {
             ring += 1;
         }
-        for r in [22.0, 25.0, 28.0] {
-            let (r, g, b) = p(r);
-            if r > 90 && r > g && r - b > 50 {
-                orange += 1;
-            } else if g > 60 && g - r > 20 {
-                green += 1;
-            }
-        }
     }
-    (seen >= 4 && ring * 3 >= seen * 2).then_some(orange >= green)
+    seen >= 4 && ring * 3 >= seen * 2
 }
 
 // ------------------------------------------------------------------- numbers
