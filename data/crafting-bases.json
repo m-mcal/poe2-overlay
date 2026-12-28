@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-27T18:46+08:00",
- "divEx": 377.3,
- "chaosEx": 15.04,
+ "updated": "2026-12-28T18:47+08:00",
+ "divEx": 349.7,
+ "chaosEx": 16.19,
  "minChaos": 2,
  "styles": {
   "own": {
@@ -21,36 +21,20 @@
     90
    ]
   },
-  "sells": {
-   "text": [
-    120,
-    255,
-    140
-   ],
-   "border": [
-    0,
-    150,
-    50
-   ],
-   "bg": [
-    0,
-    0,
-    0
-   ]
-  }
+  "sells": null
  },
  "own": [
+  {
+   "name": "Feathered Raiment",
+   "ilvl": 82,
+   "budgetIlvl": 75,
+   "ex": 16.2
+  },
   {
    "name": "Sacramental Robe",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 15.0
-  },
-  {
-   "name": "Sirenscale Gloves",
-   "ilvl": 82,
-   "budgetIlvl": 75,
-   "ex": 15.0
+   "ex": 16.2
   },
   {
    "name": "Vile Robe",
@@ -59,28 +43,22 @@
    "ex": 10.0
   },
   {
-   "name": "Ancestral Tiara",
-   "ilvl": 82,
-   "budgetIlvl": 75,
-   "ex": 5.0
-  },
-  {
-   "name": "Feathered Raiment",
-   "ilvl": 82,
-   "budgetIlvl": 75,
-   "ex": 5.0
-  },
-  {
    "name": "Sekhema Sandals",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 5.0
+   "ex": 6.0
+  },
+  {
+   "name": "Sirenscale Gloves",
+   "ilvl": 82,
+   "budgetIlvl": 75,
+   "ex": 5.5
   },
   {
    "name": "Kamasan Tiara",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 4.5
+   "ex": 5.0
   },
   {
    "name": "Druidic Focus",
@@ -89,7 +67,7 @@
    "ex": 3.0
   },
   {
-   "name": "Frigid Wand",
+   "name": "Searing Wand",
    "ilvl": 81,
    "budgetIlvl": null,
    "ex": 3.0
@@ -101,16 +79,10 @@
    "ex": 3.0
   },
   {
-   "name": "Volatile Wand",
-   "ilvl": 81,
-   "budgetIlvl": null,
-   "ex": 3.0
-  },
-  {
-   "name": "Dueling Wand",
-   "ilvl": 81,
+   "name": "Ancestral Tiara",
+   "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 2.5
+   "ex": 2.0
   },
   {
    "name": "Attuned Wand",
@@ -125,13 +97,7 @@
    "ex": 2.0
   },
   {
-   "name": "Galvanic Wand",
-   "ilvl": 81,
-   "budgetIlvl": 75,
-   "ex": 2.0
-  },
-  {
-   "name": "Searing Wand",
+   "name": "Frigid Wand",
    "ilvl": 81,
    "budgetIlvl": null,
    "ex": 2.0
@@ -141,6 +107,24 @@
    "ilvl": 81,
    "budgetIlvl": null,
    "ex": 2.0
+  },
+  {
+   "name": "Volatile Wand",
+   "ilvl": 81,
+   "budgetIlvl": null,
+   "ex": 2.0
+  },
+  {
+   "name": "Dueling Wand",
+   "ilvl": 81,
+   "budgetIlvl": 75,
+   "ex": 1.0
+  },
+  {
+   "name": "Galvanic Wand",
+   "ilvl": 81,
+   "budgetIlvl": 75,
+   "ex": 1.0
   },
   {
    "name": "Withered Wand",
@@ -161,11 +145,5 @@
    "ex": null
   }
  ],
- "sells": [
-  {
-   "name": "Greatsword",
-   "ilvl": 82,
-   "ex": 42.6
-  }
- ]
+ "sells": []
 }
