@@ -63,7 +63,15 @@
     {/each}
 
     {#each data.enemies as e, i (i)}
-      <div class={e.name ? 'foe' : 'ask'} style="left:{px(e.x)};top:{px(e.y - e.r * 1.75 < 80 * dpr ? e.y + e.r * 2.6 : e.y - e.r * 1.75)}">{e.name ?? 'Hover me'}</div>
+      <div class={e.name ? 'foe' : 'ask'} style="left:{px(e.x)};top:{px(e.y - e.r * 1.75 < 80 * dpr ? e.y + e.r * 2.6 : e.y - e.r * 1.75)}">{e.name ?? (e.unread ? 'Name not read' : 'Hover me')}</div>
+    {/each}
+
+    {#each data.enemies.filter((e) => e.target) as e (e.x)}
+      <svg class="target" viewBox="-50 -50 100 100" style="left:{px(e.x)};top:{px(e.y)};width:{px(e.r * 3.1)};height:{px(e.r * 3.1)}" aria-hidden="true">
+        <g class="edge"><circle r="38" /><path d="M0-49V-29M0 38V29M-49 0H-29M49 0H29" /></g>
+        <g><circle r="38" /><path d="M0-49V-29M0 38V29M-49 0H-29M49 0H29" /></g>
+      </svg>
+      <div class="killfirst" style="left:{px(e.x + e.r * 1.65)};top:{px(e.y)}">Kill first</div>
     {/each}
 
     {#each data.spots as s (s.place)}
@@ -89,7 +97,7 @@
         {:else if data.summary}
           <div class="headline">{data.summary.headline}</div>
           <p>{data.summary.detail}</p>
-          {#if data.summary.target}<p>Kill first with your character: <b>{data.summary.target}</b></p>{/if}
+          {#if data.summary.target}<p>Kill first with your character: <b>{data.summary.target}</b>, the group with the red target</p>{/if}
           <p>Put each troop on the area with its number. 1-4 is the front line, 5-8 the back.</p>
         {/if}
         {#if data.todoEnemy}<p>{data.todoArmy ? 'Then hover' : 'Hover'} the enemies marked "Hover me" for better advice.</p>{/if}
@@ -100,6 +108,28 @@
 </div>
 
 <style>
+  .target {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    fill: none;
+    stroke: #ff3b30;
+    stroke-width: 5;
+    stroke-linecap: round;
+  }
+  .target .edge {
+    stroke: rgba(0, 0, 0, 0.75);
+    stroke-width: 9;
+  }
+  .killfirst {
+    position: absolute;
+    transform: translateY(-50%);
+    padding: 2px 7px;
+    border-radius: 3px;
+    background: #b3201a;
+    color: #fff;
+    font-size: 18px;
+    white-space: nowrap;
+  }
   .battle {
     position: fixed;
     inset: 0;
