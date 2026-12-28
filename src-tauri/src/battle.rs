@@ -73,6 +73,13 @@ impl Pic<'_> {
         r.max(g).max(b)
     }
 
+    /// Brightness of the white count text; the box's tan border counts as dark.
+    fn ink(&self, x: i32, y: i32) -> i32 {
+        let (r, g, b) = self.at(x, y);
+        let hi = r.max(g).max(b);
+        if hi - r.min(g).min(b) > 25 { 0 } else { hi }
+    }
+
     /// The flat near-black fill of a count box.
     fn box_fill(&self, x: i32, y: i32) -> bool {
         let (r, g, b) = self.at(x, y);
@@ -165,9 +172,9 @@ fn army_slots(pic: &Pic) -> Vec<ArmySlot> {
         }
         let count = read_number(
             pic,
-            (x + 42.0 * s).round() as i32,
+            (x + 41.0 * s).round() as i32,
             (y + 80.0 * s).round() as i32,
-            (x + 84.0 * s).round() as i32,
+            (x + 85.0 * s).round() as i32,
             (y + 97.0 * s).round() as i32,
         );
         out.push(ArmySlot {
@@ -213,8 +220,20 @@ fn field_badges(pic: &Pic) -> Vec<FieldBadge> {
             if lit * 10 < probes.len() * 8 {
                 continue;
             }
-            let deep = (18.0 * s) as i32;
-            if !(0..deep).all(|d| pic.box_fill(x0 + 2, y + d) && pic.box_fill(x - 3, y + d)) {
+            // Below: nothing but fill and white digits. Four digits reach over
+            // the side borders, so the edges can't be checked on their own.
+            let (mut fill, mut text, mut all) = (0, 0, 0);
+            for py in y..y + (21.0 * s) as i32 {
+                for px in x0..x {
+                    all += 1;
+                    if pic.box_fill(px, py) {
+                        fill += 1;
+                    } else if pic.ink(px, py) > 0 {
+                        text += 1;
+                    }
+                }
+            }
+            if fill * 10 < all * 4 || (fill + text) * 100 < all * 95 {
                 continue;
             }
             let cx = x0 as f32 + len as f32 / 2.0;
@@ -225,9 +244,9 @@ fn field_badges(pic: &Pic) -> Vec<FieldBadge> {
             let Some(enemy) = badge_side(pic, cx, cy, s) else { continue };
             let count = read_number(
                 pic,
-                x0 + (4.0 * s).round() as i32,
+                x0,
                 y + (1.0 * s).round() as i32,
-                x - (4.0 * s).round() as i32,
+                x,
                 y + (22.0 * s).round() as i32,
             );
             let half = 21.0 * s;
@@ -379,7 +398,7 @@ fn digit(ink: &Ink, b: (usize, usize, usize, usize)) -> (u8, f32) {
 /// so every possible cut is tried and the best-matching split wins.
 fn read_number(pic: &Pic, x0: i32, y0: i32, x1: i32, y1: i32) -> Option<u32> {
     let (w, h) = ((x1 - x0).max(0) as usize, (y1 - y0).max(0) as usize);
-    let light: Vec<i32> = (y0..y1).flat_map(|y| (x0..x1).map(move |x| (x, y))).map(|(x, y)| pic.light(x, y)).collect();
+    let light: Vec<i32> = (y0..y1).flat_map(|y| (x0..x1).map(move |x| (x, y))).map(|(x, y)| pic.ink(x, y)).collect();
     let top = *light.iter().max()?;
     if top < 120 {
         return None;
@@ -409,11 +428,22 @@ fn read_number(pic: &Pic, x0: i32, y0: i32, x1: i32, y1: i32) -> Option<u32> {
         for j in 1..=n {
             for i in 0..j {
                 let wide = (j - i) as f32;
-                if wide < tall * 0.22 || wide > tall * 0.95 {
+                if wide > tall * 0.95 {
                     continue;
                 }
                 let Some((cost, before)) = best[i].clone() else { continue };
                 let Some(b) = ink.tight(start + i, start + j) else { continue };
+                // The army panel writes 1,055 with a comma: short and low.
+                if wide <= tall * 0.4 && (b.2 - whole.2) as f32 >= tall * 0.5 && (b.3 - b.2) as f32 >= tall * 0.12 {
+                    let total = cost + 0.08 * tall;
+                    if best[j].as_ref().is_none_or(|(c, _)| total < *c) {
+                        best[j] = Some((total, format!("{before},")));
+                    }
+                    continue;
+                }
+                if wide < tall * 0.22 {
+                    continue;
+                }
                 if ((b.3 - b.2) as f32) < tall * 0.6 {
                     continue;
                 }
@@ -430,5 +460,11 @@ fn read_number(pic: &Pic, x0: i32, y0: i32, x1: i32, y1: i32) -> Option<u32> {
         }
         text.push_str(&part);
     }
-    text.parse().ok().filter(|&n| n > 0)
+    // A comma only stands before each group of three digits.
+    let mut groups = text.split(',');
+    let first = groups.next().unwrap_or("");
+    if first.is_empty() || groups.any(|g| g.len() != 3) {
+        return None;
+    }
+    text.replace(',', "").parse().ok().filter(|&n| n > 0)
 }
