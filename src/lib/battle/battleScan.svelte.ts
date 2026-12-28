@@ -111,9 +111,17 @@ function reset() {
 // different ones 24+ and 37+.
 const MATCH: Record<Kind, { max: number; gap: number }> = { army: { max: 14, gap: 7 }, field: { max: 22, gap: 10 } };
 
+/** A placed troop gets a check mark over its army picture's top-right corner,
+ *  so that part (of the 12x12 RGB picture) is left out. */
+const clearOfCheckMark = (_: number, i: number) => i >= 12 * 3 * 6 || Math.floor(i / 3) % 12 < 6;
+
+function distance(kind: Kind, a: number[], b: number[]) {
+  return kind === 'army' ? sigDistance(a.filter(clearOfCheckMark), b.filter(clearOfCheckMark)) : sigDistance(a, b);
+}
+
 function recognise(kind: Kind, sig: number[]): string | null {
   const ranked = Object.entries(library[kind])
-    .map(([name, sigs]) => ({ name, d: Math.min(...sigs.map((s) => sigDistance(s, sig))) }))
+    .map(([name, sigs]) => ({ name, d: Math.min(...sigs.map((s) => distance(kind, s, sig))) }))
     .sort((a, b) => a.d - b.d);
   const [first, second] = ranked;
   if (!first || first.d > MATCH[kind].max) return null;
@@ -122,12 +130,12 @@ function recognise(kind: Kind, sig: number[]): string | null {
 
 async function learn(kind: Kind, name: string, sig: number[]) {
   const mine = library[kind][name] ?? [];
-  if (mine.some((s) => sigDistance(s, sig) < 4)) return;
+  if (mine.some((s) => distance(kind, s, sig) < 4)) return;
   const shelf: Record<string, number[][]> = { ...library[kind], [name]: [sig, ...mine].slice(0, SIGS_PER_TROOP) };
   // Another troop holding this same picture was a misread; drop it there.
   for (const [other, sigs] of Object.entries(shelf)) {
     if (other === name) continue;
-    const kept = sigs.filter((s) => sigDistance(s, sig) >= MATCH[kind].max / 2);
+    const kept = sigs.filter((s) => distance(kind, s, sig) >= MATCH[kind].max / 2);
     if (kept.length) shelf[other] = kept;
     else delete shelf[other];
   }
@@ -168,8 +176,15 @@ let unsure: { k: Known; name: string } | null = null;
 async function applyTooltip(kind: Kind, k: Known, tip: Tooltip) {
   const units = tip.power && tip.total && tip.total % tip.power === 0 ? tip.total / tip.power : null;
   // The card's unit count must be the one under this portrait. Otherwise it's
-  // still the card of the troop the mouse just left.
-  if (units && k.count && units !== k.count) return;
+  // still the card of the troop the mouse just left, or the count was misread:
+  // then a second look at the same card settles it.
+  if (units && k.count && units !== k.count) {
+    if ([...army.values(), ...enemy.values()].some((o) => o !== k && o.count === units)) return;
+    if (tip.troop && !(unsure?.k === k && unsure.name === tip.troop.name)) {
+      unsure = { k, name: tip.troop.name };
+      return;
+    }
+  }
   if (!tip.troop) {
     if (!k.name) k.unread = true;
     return;
@@ -228,8 +243,8 @@ function shownEnemyPower(lines: OcrLine[], width: number, height: number): numbe
 
 function buildPayload(siegeBattle: boolean, enemyPower: number | null): BattlePayload {
   const armyList = [...army.entries()].sort((a, b) => a[0] - b[0]);
-  const todoArmy = armyList.filter(([, k]) => !k.name && !k.unread).length;
-  const todoEnemy = [...enemy.values()].filter((k) => !k.name).length;
+  const todoArmy = armyList.filter(([, k]) => (!k.name || !k.count) && !k.unread).length;
+  const todoEnemy = [...enemy.values()].filter((k) => !k.name || !k.count).length;
   const answer = todoArmy ? null : solve(battleWatch.siege ?? (siegeBattle ? USUAL_SIEGE : null));
   const placeOf = new Map<number, number>();
   const benched = new Set<number>();
@@ -265,9 +280,9 @@ function buildPayload(siegeBattle: boolean, enemyPower: number | null): BattlePa
     };
   }
   payload.army = armyList.map(([slot, k]) => ({
-    x: k.x, y: k.y, w: k.w, h: k.h, name: k.name ?? undefined, place: placeOf.get(slot), unread: k.unread || undefined, bench: benched.has(slot) || undefined,
+    x: k.x, y: k.y, w: k.w, h: k.h, name: (k.count && k.name) || undefined, place: placeOf.get(slot), unread: k.unread || undefined, bench: benched.has(slot) || undefined,
   }));
-  payload.enemies = [...enemy.values()].map((k) => ({ x: k.x, y: k.y, r: k.w, name: k.name ?? undefined }));
+  payload.enemies = [...enemy.values()].map((k) => ({ x: k.x, y: k.y, r: k.w, name: (k.count && k.name) || undefined }));
   return payload;
 }
 
@@ -309,8 +324,7 @@ async function onPanel(open: boolean, scan: Scan | null) {
     // alone doesn't count: the game may dim a portrait once it's placed.
     if (now && k.name && now !== k.name) Object.assign(k, blank());
     k.sig = s.sig;
-    // Keep the full stack size if placing troops counts it down.
-    k.count = Math.max(k.count, s.count ?? 0);
+    k.count = s.count ?? k.count;
     k.name ??= now;
     Object.assign(k, { x: s.x, y: s.y, w: s.w, h: s.h });
     army.set(s.index, k);
