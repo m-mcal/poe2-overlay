@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-28T18:47+08:00",
- "divEx": 349.7,
- "chaosEx": 16.19,
+ "updated": "2026-12-29T18:47+08:00",
+ "divEx": 359.8,
+ "chaosEx": 20.55,
  "minChaos": 2,
  "styles": {
   "own": {
@@ -28,13 +28,13 @@
    "name": "Feathered Raiment",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 16.2
+   "ex": 20.6
   },
   {
    "name": "Sacramental Robe",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 16.2
+   "ex": 20.6
   },
   {
    "name": "Vile Robe",
@@ -43,22 +43,28 @@
    "ex": 10.0
   },
   {
+   "name": "Kamasan Tiara",
+   "ilvl": 82,
+   "budgetIlvl": 75,
+   "ex": 9.0
+  },
+  {
    "name": "Sekhema Sandals",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 6.0
+   "ex": 5.0
   },
   {
    "name": "Sirenscale Gloves",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 5.5
+   "ex": 5.0
   },
   {
-   "name": "Kamasan Tiara",
-   "ilvl": 82,
+   "name": "Bone Wand",
+   "ilvl": 81,
    "budgetIlvl": 75,
-   "ex": 5.0
+   "ex": 3.0
   },
   {
    "name": "Druidic Focus",
@@ -67,15 +73,9 @@
    "ex": 3.0
   },
   {
-   "name": "Searing Wand",
+   "name": "Frigid Wand",
    "ilvl": 81,
    "budgetIlvl": null,
-   "ex": 3.0
-  },
-  {
-   "name": "Tasalian Focus",
-   "ilvl": 81,
-   "budgetIlvl": 75,
    "ex": 3.0
   },
   {
@@ -85,25 +85,7 @@
    "ex": 2.0
   },
   {
-   "name": "Attuned Wand",
-   "ilvl": 81,
-   "budgetIlvl": null,
-   "ex": 2.0
-  },
-  {
-   "name": "Bone Wand",
-   "ilvl": 81,
-   "budgetIlvl": 75,
-   "ex": 2.0
-  },
-  {
-   "name": "Frigid Wand",
-   "ilvl": 81,
-   "budgetIlvl": null,
-   "ex": 2.0
-  },
-  {
-   "name": "Siphoning Wand",
+   "name": "Searing Wand",
    "ilvl": 81,
    "budgetIlvl": null,
    "ex": 2.0
@@ -115,6 +97,12 @@
    "ex": 2.0
   },
   {
+   "name": "Attuned Wand",
+   "ilvl": 81,
+   "budgetIlvl": null,
+   "ex": 1.0
+  },
+  {
    "name": "Dueling Wand",
    "ilvl": 81,
    "budgetIlvl": 75,
@@ -122,6 +110,18 @@
   },
   {
    "name": "Galvanic Wand",
+   "ilvl": 81,
+   "budgetIlvl": 75,
+   "ex": 1.0
+  },
+  {
+   "name": "Siphoning Wand",
+   "ilvl": 81,
+   "budgetIlvl": null,
+   "ex": 1.0
+  },
+  {
+   "name": "Tasalian Focus",
    "ilvl": 81,
    "budgetIlvl": 75,
    "ex": 1.0
