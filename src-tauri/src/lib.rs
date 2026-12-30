@@ -50,6 +50,7 @@ mod remnant;
 mod battle;
 mod trial_icons;
 mod poe_account;
+mod trade_login;
 mod pob_builds;
 mod tts_offline;
 use tts_offline::{
@@ -1355,6 +1356,7 @@ pub fn run() {
             remnant::battle_watch_set,
             remnant::battle_overlay_show,
             remnant::battle_overlay_hide,
+            trade_login::trade_login_open,
             poe_account::poe_account_open,
             poe_account::poe_account_show,
             poe_account::poe_account_close,

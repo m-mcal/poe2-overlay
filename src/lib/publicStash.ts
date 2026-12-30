@@ -51,9 +51,9 @@ interface FetchResult {
 }
 
 const TRADE = 'https://www.pathofexile.com/api/trade2';
-/** The trade search returns at most this many ids per query. */
-const PAGE = 100;
-/** Split searches used when one account has more than PAGE public listings. */
+/** Pause between searches (signed in, the site allows 3 per 5 seconds). */
+const SEARCH_GAP_MS = 2500;
+/** Split searches used when an account has more public listings than two searches return. */
 const CATEGORIES = [
   'currency', 'gem', 'jewel', 'map', 'accessory', 'armour', 'weapon', 'flask', 'card', 'sanctum', 'idol',
 ];
@@ -66,21 +66,49 @@ export class RateLimited extends Error {
   }
 }
 
-async function search(league: string, account: string, category?: string): Promise<SearchResult> {
+/** The trade site won't search by account for signed-out visitors (since 30 Dec
+ *  2026 the account filter alone is "too complex" for them). */
+export class SignInNeeded extends Error {
+  constructor() {
+    super('The trade site now only looks up your listings when you are signed in.');
+  }
+}
+
+async function search(league: string, account: string, order: 'desc' | 'asc', category?: string): Promise<SearchResult> {
   const filters: Record<string, unknown> = {
     trade_filters: { filters: { account: { input: account } } },
   };
   if (category) filters.type_filters = { filters: { category: { option: category } } };
   const body = JSON.stringify({
     query: { status: { option: 'any' }, stats: [{ type: 'and', filters: [] }], filters },
-    sort: { indexed: 'desc' },
+    sort: { indexed: order },
   });
-  const r = await tradeHttp('stash search', 'POST', `${TRADE}/search/poe2/${encodeURIComponent(league)}`, body);
+  const url = `${TRADE}/search/poe2/${encodeURIComponent(league)}`;
+  const r = await tradeHttp('stash search', 'POST', url, body, { signedIn: true });
   if (r.status === 429) throw new RateLimited((Number(r.retry_after) || 60) * 1000);
+  if (r.status === 401 || (r.status === 400 && /logging in/i.test(r.body))) throw new SignInNeeded();
   if (r.status !== 200) throw new Error(`trade search HTTP ${r.status}: ${r.body.slice(0, 200)}`);
   const res = JSON.parse(r.body) as SearchResult;
   if (res.error) throw new Error(res.error.message);
   return res;
+}
+
+/** Listing id -> the search it came from (needed to fetch it). */
+type Found = Map<string, string>;
+
+/** One search returns only the first 50 or so ids, so when there are more,
+ *  also read the list from the other end. Returns the total the site reports. */
+async function searchBothEnds(found: Found, league: string, account: string, category?: string): Promise<number> {
+  const add = (res: SearchResult) => {
+    for (const id of res.result) if (!found.has(id)) found.set(id, res.id);
+  };
+  const newest = await search(league, account, 'desc', category);
+  add(newest);
+  if (newest.total > newest.result.length) {
+    await sleep(SEARCH_GAP_MS);
+    add(await search(league, account, 'asc', category));
+  }
+  return newest.total;
 }
 
 async function fetchIds(ids: string[], queryId: string): Promise<PublicItem[]> {
@@ -114,17 +142,25 @@ async function fetchIds(ids: string[], queryId: string): Promise<PublicItem[]> {
 
 /** Every item the account has listed in public stash tabs in `league`. */
 export async function fetchPublicItems(league: string, account: string): Promise<PublicItem[]> {
-  const first = await search(league, account);
-  if (first.total <= PAGE) return fetchIds(first.result, first.id);
-
-  // Over 100 listings: split by item category and merge.
-  const seen = new Map<string, PublicItem>();
-  for (const cat of CATEGORIES) {
-    await sleep(2500);
-    const res = await search(league, account, cat);
-    for (const it of await fetchIds(res.result, res.id)) seen.set(it.id, it);
+  const found: Found = new Map();
+  const total = await searchBothEnds(found, league, account);
+  // Still not all of them: go through the item categories as well.
+  if (found.size < total) {
+    for (const cat of CATEGORIES) {
+      await sleep(SEARCH_GAP_MS);
+      await searchBothEnds(found, league, account, cat);
+      if (found.size >= total) break;
+    }
   }
-  return [...seen.values()];
+
+  const bySearch = new Map<string, string[]>();
+  for (const [id, queryId] of found) bySearch.set(queryId, [...(bySearch.get(queryId) ?? []), id]);
+  const out: PublicItem[] = [];
+  for (const [queryId, ids] of bySearch) {
+    if (out.length) await sleep(700);
+    out.push(...(await fetchIds(ids, queryId)));
+  }
+  return out;
 }
 
 /** Sum stack sizes per item name, split by stash tab. Items without a tab
