@@ -10,7 +10,7 @@
   import { nicePrice, type Advice } from '#lib/selling/sellItem.js';
   import { exPerDiv, displayAmount } from '#lib/price/pricing.js';
   import { tradeUrl } from '#lib/price/priceChecker.js';
-  import { startWealthSync, syncNow, wealth } from '#lib/wealth.svelte.js';
+  import { signInToTrade, startWealthSync, syncNow, wealth } from '#lib/wealth.svelte.js';
 
   let onlyChanges = $state(false);
   let showGone = $state(false);
@@ -104,8 +104,14 @@
       </div>
     </div>
 
+    {#if wealth.error && (wealth.needsSignIn || !selling.entries.length)}
+      <div class="s-setup">
+        <p>{wealth.error}</p>
+        {#if wealth.needsSignIn}<button onclick={() => void signInToTrade()}>Sign in to the trade site</button>{/if}
+      </div>
+    {/if}
     {#if wealth.error && !selling.entries.length}
-      <div class="s-setup"><p>{wealth.error}</p></div>
+      <!-- the message above says why there is nothing to show -->
     {:else if !selling.entries.length}
       <div class="s-setup">
         <p>Nothing listed for sale yet. Put items in a <b>public</b> stash tab with a price (not a 9999-mirror
@@ -188,6 +194,7 @@
     line-height: 1.45;
   }
   .s-setup p { margin: 0; }
+  .s-setup button { margin-top: 6px; }
   .s-head {
     display: flex;
     justify-content: space-between;
@@ -200,6 +207,7 @@
   .s-ok { color: #8fbf7f; font-weight: 600; font-size: 11px; }
   .s-dim { color: color-mix(in srgb, var(--c-primary) 55%, transparent); }
   .s-btns { display: flex; gap: 6px; align-items: center; }
+  .s-setup button,
   .s-btns button,
   .s-tools button {
     background: var(--c-muted);

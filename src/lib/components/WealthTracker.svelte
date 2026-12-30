@@ -7,7 +7,7 @@
   import MarketWatch from './MarketWatch.svelte';
   import {
     divineInEx, logNow, logToCsv, refreshPrices, valueItems, removeSnapshot, setAccount, setExtraDiv,
-    startWealthSync, syncNow, tabWorths, totalDiv, wealth, type Snapshot, type WealthEvent,
+    signInToTrade, startWealthSync, syncNow, tabWorths, totalDiv, wealth, type Snapshot, type WealthEvent,
   } from '#lib/wealth.svelte.js';
 
   let unit = $state<'div' | 'ex'>('div');
@@ -218,7 +218,10 @@
         <button class="w-btn w-primary" onclick={() => void logNow()} disabled={!divEx} title="Add a dated snapshot of your current worth to the log">Log now</button>
       </div>
     </div>
-    {#if wealth.error}<div class="w-warn">{wealth.error}</div>{/if}
+    {#if wealth.error}<div class="w-warn">
+      {wealth.error}
+      {#if wealth.needsSignIn}<button class="w-btn w-primary" onclick={() => void signInToTrade()}>Sign in to the trade site</button>{/if}
+    </div>{/if}
 
     {#if last}
       <div class="w-deltas">

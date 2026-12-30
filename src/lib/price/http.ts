@@ -14,6 +14,8 @@ export interface HttpOptions {
    * Gear scans) leaves part of each window free so these go out at once.
    */
   interactive?: boolean;
+  /** Send it with your trade site sign-in, if there is one (see trade_login.rs). */
+  signedIn?: boolean;
 }
 
 /**
@@ -22,7 +24,7 @@ export interface HttpOptions {
  * long the answer is a 429 with retry_after, without a request being spent.
  */
 export function priceHttp(method: 'GET' | 'POST', url: string, body?: string, opts: HttpOptions = {}): Promise<HttpResponse> {
-  const call = invoke<HttpResponse>('price_http', { method, url, body: body ?? null, interactive: !!opts.interactive });
+  const call = invoke<HttpResponse>('price_http', { method, url, body: body ?? null, interactive: !!opts.interactive, signedIn: !!opts.signedIn });
   // Never wait forever: a call whose answer got lost (seen with the hidden
   // price-check window) used to leave "Loading poe.ninja prices…" up for good.
   // Rust gives up on the request itself after 20s, plus up to 30s queued for

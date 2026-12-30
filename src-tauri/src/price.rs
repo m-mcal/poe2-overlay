@@ -216,10 +216,12 @@ async fn acquire(kind: Kind, interactive: bool) -> Result<(), u64> {
 
 #[tauri::command]
 pub async fn price_http(
+    app: tauri::AppHandle,
     method: String,
     url: String,
     body: Option<String>,
     interactive: Option<bool>,
+    signed_in: Option<bool>,
 ) -> Result<PriceHttpResponse, String> {
     if !ALLOWED_PREFIXES.iter().any(|p| url.starts_with(p)) {
         return Err(format!("URL not allowed: {url}"));
@@ -248,6 +250,12 @@ pub async fn price_http(
         m => return Err(format!("method not allowed: {m}")),
     }
     .header("Accept", "application/json");
+    let session = if signed_in.unwrap_or(false) { crate::trade_login::session_header(&app, &url) } else { None };
+    let signed = session.is_some();
+    let req = match session {
+        Some(v) => req.header("Cookie", v),
+        None => req,
+    };
     // A trade call the player is waiting on gives up on a stuck connection
     // sooner (the widget retries it once) instead of sitting there for 20s.
     let req = if interactive.unwrap_or(false) && kind.is_some() {
@@ -287,12 +295,13 @@ pub async fn price_http(
         }
     };
     plog(&format!(
-        "{method} {} -> {status} {}B in {}ms{}{}",
+        "{method} {} -> {status} {}B in {}ms{}{}{}",
         short_url(&url),
         body.len(),
         t0.elapsed().as_millis(),
         if waited.as_millis() > 50 { format!(" (waited {}ms for rate limit)", waited.as_millis()) } else { String::new() },
         if interactive.unwrap_or(false) { " [alt+d]" } else { "" },
+        if signed { " [signed in]" } else { "" },
     ));
     Ok(PriceHttpResponse { status, retry_after, rate_limit_ip_state, body })
 }

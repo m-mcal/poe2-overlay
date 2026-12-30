@@ -5,10 +5,12 @@
 // The sync runs in the background from app start (not only while the Wealth
 // tab is open): every SYNC_MS it re-reads the public tabs, and once a day it
 // adds an automatic snapshot to the log.
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { persistGet, persistSet } from '#lib/persist.js';
 import { checkOverviews, overviews } from '#lib/price/overviews.js';
 import { league, loadLeague } from '#lib/price/league.js';
-import { countByName, countByTab, fetchPublicItems, RateLimited, type PublicItem } from '#lib/publicStash.js';
+import { countByName, countByTab, fetchPublicItems, RateLimited, SignInNeeded, type PublicItem } from '#lib/publicStash.js';
 import { TradeServerError } from '#lib/price/tradeHttp.js';
 import { updateListings } from '#lib/selling.svelte.js';
 
@@ -112,6 +114,8 @@ export const wealth = $state({
   events: [] as WealthEvent[],
   syncing: false,
   error: '',
+  /** The last sync failed because the trade site wants you signed in. */
+  needsSignIn: false,
   /** Bumped when poe.ninja prices reload, so price-derived values recompute. */
   priceTick: 0,
 });
@@ -466,6 +470,7 @@ export async function syncNow(manual = false): Promise<void> {
     failures = 0;
     retryAt = 0;
     rateLimited = false;
+    wealth.needsSignIn = false;
     // Currency prices first: they tell a real asking price from a placeholder.
     await refreshPrices();
     const owned = items.filter((it) => !isGearForSale(it));
@@ -498,6 +503,12 @@ export async function syncNow(manual = false): Promise<void> {
       rateLimited = true;
       retryAt = Date.now() + e.waitMs;
       wealth.error = e.message;
+    } else if (e instanceof SignInNeeded) {
+      rateLimited = false;
+      retryAt = Date.now() + SYNC_MS;
+      wealth.needsSignIn = true;
+      const kept = wealth.holdings.syncedAt ? ' Showing your last synced numbers until then.' : '';
+      wealth.error = `${e.message} Sign in once and syncing carries on by itself.${kept}`;
     } else {
       // Back off instead of retrying every minute while the trade site is down.
       failures++;
@@ -514,12 +525,22 @@ export async function syncNow(manual = false): Promise<void> {
   }
 }
 
+/** Open the trade site's sign-in page; the sync runs again when it closes. */
+export async function signInToTrade(): Promise<void> {
+  try {
+    await invoke('trade_login_open');
+  } catch (e) {
+    wealth.error = `Couldn't open the sign-in window: ${e}`;
+  }
+}
+
 let started = false;
 
 /** Load saved state and start the background sync. Safe to call twice. */
 export async function startWealthSync(): Promise<void> {
   if (started) return;
   started = true;
+  void listen('trade-login-closed', () => void syncNow(true)).catch(() => {});
   wealth.league = league() || (await loadLeague());
   wealth.account = (await persistGet(ACCOUNT_KEY)) ?? '';
   [wealth.holdings, wealth.log, wealth.series] = await Promise.all([
