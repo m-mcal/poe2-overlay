@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-30T19:09+08:00",
- "divEx": 361.9,
- "chaosEx": 26.83,
+ "updated": "2026-12-31T18:46+08:00",
+ "divEx": 318.6,
+ "chaosEx": 19.47,
  "minChaos": 2,
  "styles": {
   "own": {
@@ -44,28 +44,28 @@
    "name": "Sacramental Robe",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 26.8
+   "ex": 19.5
   },
   {
    "name": "Feathered Raiment",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 18.5
+   "ex": 15.5
   },
   {
    "name": "Sekhema Sandals",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 7.0
+   "ex": 8.5
   },
   {
-   "name": "Frigid Wand",
-   "ilvl": 81,
-   "budgetIlvl": null,
-   "ex": 5.0
+   "name": "Vile Robe",
+   "ilvl": 82,
+   "budgetIlvl": 75,
+   "ex": 7.5
   },
   {
-   "name": "Searing Wand",
+   "name": "Attuned Wand",
    "ilvl": 81,
    "budgetIlvl": null,
    "ex": 5.0
@@ -77,25 +77,13 @@
    "ex": 5.0
   },
   {
-   "name": "Vile Robe",
-   "ilvl": 82,
-   "budgetIlvl": 75,
-   "ex": 5.0
-  },
-  {
    "name": "Kamasan Tiara",
    "ilvl": 82,
    "budgetIlvl": 75,
    "ex": 4.0
   },
   {
-   "name": "Dueling Wand",
-   "ilvl": 81,
-   "budgetIlvl": 75,
-   "ex": 3.5
-  },
-  {
-   "name": "Volatile Wand",
+   "name": "Frigid Wand",
    "ilvl": 81,
    "budgetIlvl": null,
    "ex": 3.0
@@ -107,31 +95,43 @@
    "ex": 2.5
   },
   {
+   "name": "Tasalian Focus",
+   "ilvl": 81,
+   "budgetIlvl": 75,
+   "ex": 2.5
+  },
+  {
+   "name": "Bone Wand",
+   "ilvl": 81,
+   "budgetIlvl": 75,
+   "ex": 2.0
+  },
+  {
    "name": "Siphoning Wand",
    "ilvl": 81,
    "budgetIlvl": null,
    "ex": 2.0
   },
   {
-   "name": "Tasalian Focus",
+   "name": "Volatile Wand",
    "ilvl": 81,
-   "budgetIlvl": 75,
+   "budgetIlvl": null,
    "ex": 2.0
   },
   {
    "name": "Ancestral Tiara",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 1.0
+   "ex": 1.5
   },
   {
-   "name": "Attuned Wand",
+   "name": "Searing Wand",
    "ilvl": 81,
    "budgetIlvl": null,
-   "ex": 1.0
+   "ex": 1.5
   },
   {
-   "name": "Bone Wand",
+   "name": "Dueling Wand",
    "ilvl": 81,
    "budgetIlvl": 75,
    "ex": 1.0
@@ -165,7 +165,7 @@
   {
    "name": "Greatsword",
    "ilvl": 82,
-   "ex": 80.5
+   "ex": 137.3
   }
  ]
 }
