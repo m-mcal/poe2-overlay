@@ -1,7 +1,7 @@
 {
- "updated": "2027-01-01T18:47+08:00",
- "divEx": 332.8,
- "chaosEx": 18.05,
+ "updated": "2027-01-02T18:47+08:00",
+ "divEx": 334.7,
+ "chaosEx": 18.69,
  "minChaos": 2,
  "styles": {
   "own": {
@@ -28,25 +28,25 @@
    "name": "Sacramental Robe",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 27.1
-  },
-  {
-   "name": "Frigid Wand",
-   "ilvl": 81,
-   "budgetIlvl": null,
-   "ex": 10.0
-  },
-  {
-   "name": "Sekhema Sandals",
-   "ilvl": 82,
-   "budgetIlvl": 75,
-   "ex": 10.0
+   "ex": 18.7
   },
   {
    "name": "Feathered Raiment",
    "ilvl": 82,
    "budgetIlvl": 75,
-   "ex": 8.0
+   "ex": 9.0
+  },
+  {
+   "name": "Sekhema Sandals",
+   "ilvl": 82,
+   "budgetIlvl": 75,
+   "ex": 6.0
+  },
+  {
+   "name": "Kamasan Tiara",
+   "ilvl": 82,
+   "budgetIlvl": 75,
+   "ex": 5.0
   },
   {
    "name": "Sirenscale Gloves",
@@ -61,10 +61,10 @@
    "ex": 5.0
   },
   {
-   "name": "Kamasan Tiara",
-   "ilvl": 82,
-   "budgetIlvl": 75,
-   "ex": 4.0
+   "name": "Attuned Wand",
+   "ilvl": 81,
+   "budgetIlvl": null,
+   "ex": 3.0
   },
   {
    "name": "Dueling Wand",
@@ -73,22 +73,22 @@
    "ex": 3.0
   },
   {
-   "name": "Siphoning Wand",
+   "name": "Tasalian Focus",
    "ilvl": 81,
-   "budgetIlvl": null,
+   "budgetIlvl": 75,
    "ex": 3.0
   },
   {
-   "name": "Attuned Wand",
+   "name": "Frigid Wand",
    "ilvl": 81,
    "budgetIlvl": null,
    "ex": 2.5
   },
   {
-   "name": "Bone Wand",
+   "name": "Siphoning Wand",
    "ilvl": 81,
-   "budgetIlvl": 75,
-   "ex": 2.0
+   "budgetIlvl": null,
+   "ex": 2.5
   },
   {
    "name": "Druidic Focus",
@@ -103,10 +103,10 @@
    "ex": 2.0
   },
   {
-   "name": "Tasalian Focus",
+   "name": "Volatile Wand",
    "ilvl": 81,
-   "budgetIlvl": 75,
-   "ex": 1.5
+   "budgetIlvl": null,
+   "ex": 2.0
   },
   {
    "name": "Ancestral Tiara",
@@ -115,9 +115,15 @@
    "ex": 1.0
   },
   {
-   "name": "Volatile Wand",
+   "name": "Bone Wand",
    "ilvl": 81,
-   "budgetIlvl": null,
+   "budgetIlvl": 75,
+   "ex": 1.0
+  },
+  {
+   "name": "Galvanic Wand",
+   "ilvl": 81,
+   "budgetIlvl": 75,
    "ex": 1.0
   },
   {
@@ -130,12 +136,6 @@
    "name": "Acrid Wand",
    "ilvl": 81,
    "budgetIlvl": null,
-   "ex": null
-  },
-  {
-   "name": "Galvanic Wand",
-   "ilvl": 81,
-   "budgetIlvl": 75,
    "ex": null
   },
   {
